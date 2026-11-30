@@ -44,7 +44,7 @@ export type SyncExecucaoResult = {
     resumo: Record<string, any>;
 };
 
-const MODALIDADES_PADRAO = [6, 8, 9, 4, 5, 7, 12, 1];
+const MODALIDADES_PADRAO = [6, 8, 9, 4, 12, 1, 5, 7];
 
 export function mapModalidadePncp(modalidadeId?: number | null, modalidadeNome?: string | null): string {
     const found = PNCP_MODALIDADES.find((m) => m.id === modalidadeId);
@@ -802,8 +802,8 @@ export async function verificarDocumentosPendentes(limite = 20) {
 export async function executarSincronizacaoPncp(options: SyncOptions = {}): Promise<SyncExecucaoResult> {
     const escopo: EscopoSync = options.escopo || "todos";
     const origemDisparo = options.origemDisparo || "manual";
-    const maxDurationMs = options.maxDurationMs ?? 42000;
-    const maxPaginasPorEscopo = options.maxPaginasPorEscopo ?? 6;
+    const maxDurationMs = options.maxDurationMs ?? 28000;
+    const maxPaginasPorEscopo = options.maxPaginasPorEscopo ?? 14;
     const startMs = Date.now();
 
     const agora = new Date();
@@ -834,7 +834,7 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
             escopo,
             origemDisparo,
             status: "executando",
-            leaseExpiraEm: new Date(Date.now() + 5 * 60 * 1000),
+            leaseExpiraEm: new Date(Date.now() + 3 * 60 * 1000),
         },
     });
 
@@ -850,6 +850,42 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
     const resumo: Record<string, any> = {};
 
     const dentroDoTempo = () => Date.now() - startMs < maxDurationMs;
+
+    const salvarCheckpoint = async (
+        sub: string,
+        data: {
+            modo: "inicial" | "incremental";
+            dataInicioJanela: string;
+            dataFimJanela: string;
+            ultimaPaginaConcluida: number;
+            modalidadeAtual: number | null;
+            concluidoCargaInicial?: boolean;
+            ultimaAtualizacaoSucesso?: Date;
+        }
+    ) => {
+        return prisma.pncpSyncCheckpoint.upsert({
+            where: { escopo: sub },
+            update: {
+                modo: data.modo,
+                dataInicioJanela: data.dataInicioJanela,
+                dataFimJanela: data.dataFimJanela,
+                ultimaPaginaConcluida: data.ultimaPaginaConcluida,
+                modalidadeAtual: data.modalidadeAtual,
+                ...(data.concluidoCargaInicial !== undefined ? { concluidoCargaInicial: data.concluidoCargaInicial } : {}),
+                ...(data.ultimaAtualizacaoSucesso ? { ultimaAtualizacaoSucesso: data.ultimaAtualizacaoSucesso } : {}),
+            },
+            create: {
+                escopo: sub,
+                modo: data.modo,
+                dataInicioJanela: data.dataInicioJanela,
+                dataFimJanela: data.dataFimJanela,
+                ultimaPaginaConcluida: data.ultimaPaginaConcluida,
+                modalidadeAtual: data.modalidadeAtual,
+                concluidoCargaInicial: Boolean(data.concluidoCargaInicial),
+                ultimaAtualizacaoSucesso: data.ultimaAtualizacaoSucesso ?? null,
+            },
+        });
+    };
 
     try {
         const subEscopos: Array<"contratacoes" | "atas" | "contratos" | "pca"> =
@@ -867,40 +903,73 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
 
             let ck = await prisma.pncpSyncCheckpoint.findUnique({ where: { escopo: sub } });
             const modoForcado = Boolean(options.dataInicioOverride && options.dataFimOverride);
+            const modoSub: "inicial" | "incremental" = !modoForcado && ck?.concluidoCargaInicial ? "incremental" : "inicial";
 
             let inicioStr = options.dataInicioOverride || config.dataInicial;
-            let fimStr = options.dataFimOverride || hojeStr;
-            if (!modoForcado && ck?.concluidoCargaInicial && ck.ultimaAtualizacaoSucesso) {
+            const fimStr = options.dataFimOverride || hojeStr;
+            if (modoSub === "incremental" && ck?.ultimaAtualizacaoSucesso) {
                 const overlap = new Date(ck.ultimaAtualizacaoSucesso);
                 overlap.setUTCDate(overlap.getUTCDate() - config.sobreposicaoDias);
                 inicioStr = overlap.toISOString().slice(0, 10);
             }
 
-            const windows = buildWindows(inicioStr, fimStr, 90);
-            resumo[sub] = { janelas: windows.length, consultados: 0, incluidos: 0, atualizados: 0 };
+            const windows = buildWindows(inicioStr, fimStr, 180);
+            resumo[sub] = {
+                modo: modoSub,
+                janelas: windows.length,
+                consultados: 0,
+                incluidos: 0,
+                atualizados: 0,
+                janelasProcessadas: [] as string[],
+            };
 
             let paginasExecutadas = 0;
-            for (const win of windows) {
+            let subInterrompido = false;
+            let errosSub = 0;
+
+            for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+                const win = windows[wIdx];
                 if (!dentroDoTempo() || paginasExecutadas >= maxPaginasPorEscopo) {
+                    subInterrompido = true;
                     temMais = true;
                     break;
                 }
-                if (
-                    !modoForcado &&
-                    ck &&
-                    !ck.concluidoCargaInicial &&
-                    ck.dataFimJanela > win.fim
-                ) {
+
+                // Pula janelas já concluídas na carga inicial
+                if (modoSub === "inicial" && !modoForcado && ck && !ck.concluidoCargaInicial && ck.dataInicioJanela > win.inicio) {
                     continue;
                 }
 
+                resumo[sub].janelasProcessadas.push(`${win.inicio}-${win.fim}`);
+
                 for (const orgao of orgaos) {
                     if (sub === "contratacoes") {
-                        const mods = ck?.modalidadeAtual ? MODALIDADES_PADRAO.filter((m) => m >= ck!.modalidadeAtual!) : MODALIDADES_PADRAO;
-                        for (const modId of mods) {
-                            let pagina = ck && ck.dataInicioJanela === win.inicio && ck.modalidadeAtual === modId ? ck.ultimaPaginaConcluida + 1 : 1;
+                        let modStartIdx = 0;
+                        if (modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio && ck.modalidadeAtual) {
+                            const idx = MODALIDADES_PADRAO.indexOf(ck.modalidadeAtual);
+                            if (idx >= 0) modStartIdx = idx;
+                        }
+
+                        for (let mIdx = modStartIdx; mIdx < MODALIDADES_PADRAO.length; mIdx++) {
+                            const modId = MODALIDADES_PADRAO[mIdx];
+                            if (!dentroDoTempo() || paginasExecutadas >= maxPaginasPorEscopo) {
+                                subInterrompido = true;
+                                temMais = true;
+                                break;
+                            }
+
+                            let pagina =
+                                modoSub === "inicial" &&
+                                !modoForcado &&
+                                ck &&
+                                ck.dataInicioJanela === win.inicio &&
+                                ck.modalidadeAtual === modId
+                                    ? ck.ultimaPaginaConcluida + 1
+                                    : 1;
+
+                            let modConcluida = false;
                             while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
-                                const modoConsulta = ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "publicacao";
+                                const modoConsulta = modoSub === "incremental" ? "atualizacao" : "publicacao";
                                 const res = await fetchContratacoesPorJanela({
                                     modo: modoConsulta,
                                     dataInicial: win.inicio,
@@ -913,11 +982,13 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 paginasExecutadas++;
                                 if (res.error) {
                                     erros++;
-                                    detalhesErros.push({ escopo: sub, etapa: `mod=${modId},pag=${pagina}`, erro: res.error });
+                                    errosSub++;
+                                    detalhesErros.push({ escopo: sub, etapa: `${win.inicio}-${win.fim},mod=${modId},pag=${pagina}`, erro: res.error });
+                                    subInterrompido = true;
+                                    temMais = true;
                                     break;
                                 }
                                 const list = res.data?.data || [];
-                                if (list.length === 0) break;
                                 for (const item of list) {
                                     consultados++;
                                     resumo[sub].consultados++;
@@ -935,32 +1006,51 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                         );
                                     }
                                 }
-                                ck = await prisma.pncpSyncCheckpoint.upsert({
-                                    where: { escopo: sub },
-                                    update: {
-                                        dataInicioJanela: win.inicio,
-                                        dataFimJanela: win.fim,
-                                        ultimaPaginaConcluida: pagina,
-                                        modalidadeAtual: modId,
-                                    },
-                                    create: {
-                                        escopo: sub,
-                                        modo: ck?.concluidoCargaInicial ? "incremental" : "inicial",
-                                        dataInicioJanela: win.inicio,
-                                        dataFimJanela: win.fim,
-                                        ultimaPaginaConcluida: pagina,
-                                        modalidadeAtual: modId,
-                                    },
-                                });
-                                if (!res.data || pagina >= res.data.totalPaginas) break;
-                                pagina++;
+
+                                const totalPaginas = res.data?.totalPaginas ?? 1;
+                                const ultimaPaginaDaMod = list.length === 0 || pagina >= totalPaginas;
+                                if (ultimaPaginaDaMod) {
+                                    modConcluida = true;
+                                    const proxMod = mIdx + 1 < MODALIDADES_PADRAO.length ? MODALIDADES_PADRAO[mIdx + 1] : null;
+                                    const proxWin = proxMod === null && wIdx + 1 < windows.length ? windows[wIdx + 1] : win;
+                                    if (!modoForcado && modoSub === "inicial") {
+                                        ck = await salvarCheckpoint(sub, {
+                                            modo: "inicial",
+                                            dataInicioJanela: proxWin.inicio,
+                                            dataFimJanela: proxWin.fim,
+                                            ultimaPaginaConcluida: 0,
+                                            modalidadeAtual: proxMod,
+                                        });
+                                    }
+                                    break;
+                                } else {
+                                    if (!modoForcado && modoSub === "inicial") {
+                                        ck = await salvarCheckpoint(sub, {
+                                            modo: "inicial",
+                                            dataInicioJanela: win.inicio,
+                                            dataFimJanela: win.fim,
+                                            ultimaPaginaConcluida: pagina,
+                                            modalidadeAtual: modId,
+                                        });
+                                    }
+                                    pagina++;
+                                }
                             }
+
+                            if (!modConcluida && !subInterrompido) {
+                                subInterrompido = true;
+                                temMais = true;
+                            }
+                            if (subInterrompido) break;
                         }
                     } else if (sub === "atas") {
-                        let pagina = 1;
+                        let pagina =
+                            modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
+                                ? ck.ultimaPaginaConcluida + 1
+                                : 1;
                         while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
                             const res = await fetchAtasPorJanela({
-                                modo: ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "atas",
+                                modo: modoSub === "incremental" ? "atualizacao" : "atas",
                                 dataInicial: win.inicio,
                                 dataFinal: win.fim,
                                 cnpj: orgao.cnpj,
@@ -969,11 +1059,13 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             paginasExecutadas++;
                             if (res.error) {
                                 erros++;
-                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                errosSub++;
+                                detalhesErros.push({ escopo: sub, etapa: `${win.inicio}-${win.fim},pag=${pagina}`, erro: res.error });
+                                subInterrompido = true;
+                                temMais = true;
                                 break;
                             }
                             const list = res.data?.data || [];
-                            if (list.length === 0) break;
                             for (const item of list) {
                                 consultados++;
                                 resumo[sub].consultados++;
@@ -981,14 +1073,40 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
                             }
-                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            const totalPaginas = res.data?.totalPaginas ?? 1;
+                            const fimJanela = list.length === 0 || pagina >= totalPaginas;
+                            if (fimJanela) {
+                                const proxWin = wIdx + 1 < windows.length ? windows[wIdx + 1] : win;
+                                if (!modoForcado && modoSub === "inicial") {
+                                    ck = await salvarCheckpoint(sub, {
+                                        modo: "inicial",
+                                        dataInicioJanela: proxWin.inicio,
+                                        dataFimJanela: proxWin.fim,
+                                        ultimaPaginaConcluida: 0,
+                                        modalidadeAtual: null,
+                                    });
+                                }
+                                break;
+                            }
+                            if (!modoForcado && modoSub === "inicial") {
+                                ck = await salvarCheckpoint(sub, {
+                                    modo: "inicial",
+                                    dataInicioJanela: win.inicio,
+                                    dataFimJanela: win.fim,
+                                    ultimaPaginaConcluida: pagina,
+                                    modalidadeAtual: null,
+                                });
+                            }
                             pagina++;
                         }
                     } else if (sub === "contratos") {
-                        let pagina = 1;
+                        let pagina =
+                            modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
+                                ? ck.ultimaPaginaConcluida + 1
+                                : 1;
                         while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
                             const res = await fetchContratosPorJanela({
-                                modo: ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "contratos",
+                                modo: modoSub === "incremental" ? "atualizacao" : "contratos",
                                 dataInicial: win.inicio,
                                 dataFinal: win.fim,
                                 cnpjOrgao: orgao.cnpj,
@@ -997,11 +1115,13 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             paginasExecutadas++;
                             if (res.error) {
                                 erros++;
-                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                errosSub++;
+                                detalhesErros.push({ escopo: sub, etapa: `${win.inicio}-${win.fim},pag=${pagina}`, erro: res.error });
+                                subInterrompido = true;
+                                temMais = true;
                                 break;
                             }
                             const list = res.data?.data || [];
-                            if (list.length === 0) break;
                             for (const item of list) {
                                 consultados++;
                                 resumo[sub].consultados++;
@@ -1009,11 +1129,37 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
                             }
-                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            const totalPaginas = res.data?.totalPaginas ?? 1;
+                            const fimJanela = list.length === 0 || pagina >= totalPaginas;
+                            if (fimJanela) {
+                                const proxWin = wIdx + 1 < windows.length ? windows[wIdx + 1] : win;
+                                if (!modoForcado && modoSub === "inicial") {
+                                    ck = await salvarCheckpoint(sub, {
+                                        modo: "inicial",
+                                        dataInicioJanela: proxWin.inicio,
+                                        dataFimJanela: proxWin.fim,
+                                        ultimaPaginaConcluida: 0,
+                                        modalidadeAtual: null,
+                                    });
+                                }
+                                break;
+                            }
+                            if (!modoForcado && modoSub === "inicial") {
+                                ck = await salvarCheckpoint(sub, {
+                                    modo: "inicial",
+                                    dataInicioJanela: win.inicio,
+                                    dataFimJanela: win.fim,
+                                    ultimaPaginaConcluida: pagina,
+                                    modalidadeAtual: null,
+                                });
+                            }
                             pagina++;
                         }
                     } else if (sub === "pca") {
-                        let pagina = 1;
+                        let pagina =
+                            modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
+                                ? ck.ultimaPaginaConcluida + 1
+                                : 1;
                         while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
                             const res = await fetchPcaPorJanela({
                                 dataInicio: win.inicio,
@@ -1024,11 +1170,13 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             paginasExecutadas++;
                             if (res.error) {
                                 erros++;
-                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                errosSub++;
+                                detalhesErros.push({ escopo: sub, etapa: `${win.inicio}-${win.fim},pag=${pagina}`, erro: res.error });
+                                subInterrompido = true;
+                                temMais = true;
                                 break;
                             }
                             const list = res.data?.data || [];
-                            if (list.length === 0) break;
                             for (const item of list) {
                                 consultados++;
                                 resumo[sub].consultados++;
@@ -1036,31 +1184,48 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
                             }
-                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            const totalPaginas = res.data?.totalPaginas ?? 1;
+                            const fimJanela = list.length === 0 || pagina >= totalPaginas;
+                            if (fimJanela) {
+                                const proxWin = wIdx + 1 < windows.length ? windows[wIdx + 1] : win;
+                                if (!modoForcado && modoSub === "inicial") {
+                                    ck = await salvarCheckpoint(sub, {
+                                        modo: "inicial",
+                                        dataInicioJanela: proxWin.inicio,
+                                        dataFimJanela: proxWin.fim,
+                                        ultimaPaginaConcluida: 0,
+                                        modalidadeAtual: null,
+                                    });
+                                }
+                                break;
+                            }
+                            if (!modoForcado && modoSub === "inicial") {
+                                ck = await salvarCheckpoint(sub, {
+                                    modo: "inicial",
+                                    dataInicioJanela: win.inicio,
+                                    dataFimJanela: win.fim,
+                                    ultimaPaginaConcluida: pagina,
+                                    modalidadeAtual: null,
+                                });
+                            }
                             pagina++;
                         }
                     }
+                    if (subInterrompido) break;
                 }
+                if (subInterrompido) break;
             }
 
-            if (!temMais && erros === 0) {
-                await prisma.pncpSyncCheckpoint.upsert({
-                    where: { escopo: sub },
-                    update: {
-                        modo: "incremental",
-                        concluidoCargaInicial: true,
-                        ultimaPaginaConcluida: 0,
-                        modalidadeAtual: null,
-                        ultimaAtualizacaoSucesso: new Date(),
-                    },
-                    create: {
-                        escopo: sub,
-                        modo: "incremental",
-                        dataInicioJanela: formatPncpDateParam(new Date(`${inicioStr}T00:00:00Z`)),
-                        dataFimJanela: formatPncpDateParam(new Date(`${fimStr}T00:00:00Z`)),
-                        concluidoCargaInicial: true,
-                        ultimaAtualizacaoSucesso: new Date(),
-                    },
+            if (!subInterrompido && errosSub === 0 && windows.length > 0) {
+                const ultimaWin = windows[windows.length - 1];
+                await salvarCheckpoint(sub, {
+                    modo: "incremental",
+                    dataInicioJanela: ultimaWin.inicio,
+                    dataFimJanela: ultimaWin.fim,
+                    ultimaPaginaConcluida: 0,
+                    modalidadeAtual: null,
+                    concluidoCargaInicial: true,
+                    ultimaAtualizacaoSucesso: new Date(),
                 });
             }
         }

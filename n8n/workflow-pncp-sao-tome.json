@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "return [{ json: { escopo: 'todos', origemDisparo: 'n8n', tentativaLote: 1, maxLotes: 12 } }];"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nstaticData.tentativaLote = 1;\nstaticData.maxLotes = 12;\nreturn [{ json: { escopo: 'todos', origemDisparo: 'n8n', tentativaLote: 1, maxLotes: 12 } }];"
       },
       "id": "init-lote",
       "name": "Inicializar Lote PNCP",
@@ -36,9 +36,9 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ escopo: $json.escopo, origemDisparo: 'n8n', verificarLinks: true }) }}",
+        "jsonBody": "={{ JSON.stringify({ escopo: $json.escopo || 'todos', origemDisparo: 'n8n', verificarLinks: true }) }}",
         "options": {
-          "timeout": 55000,
+          "timeout": 45000,
           "retryOnFail": true,
           "maxTries": 3,
           "waitBetweenTries": 5000
@@ -58,10 +58,20 @@
     },
     {
       "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst tentativaAtual = Number(staticData.tentativaLote || 1);\nconst maxLotes = Number(staticData.maxLotes || 12);\nconst temMais = $json.temMais === true;\nconst deveContinuar = temMais && tentativaAtual < maxLotes;\nreturn [{\n  json: {\n    ...$json,\n    escopo: 'todos',\n    tentativaLote: tentativaAtual,\n    maxLotes,\n    deveContinuar,\n    motivoParada: deveContinuar ? null : (!temMais ? 'concluido' : 'limite_lotes_atingido')\n  }\n}];"
+      },
+      "id": "eval-continuidade",
+      "name": "Avaliar Continuidade do Lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.temMais === true && $('Inicializar Lote PNCP').item.json.tentativaLote < $('Inicializar Lote PNCP').item.json.maxLotes }}",
+              "value1": "={{ $json.deveContinuar }}",
               "value2": true
             }
           ]
@@ -71,7 +81,7 @@
       "name": "Há Mais Páginas?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [920, 300]
+      "position": [1120, 300]
     },
     {
       "parameters": {
@@ -82,17 +92,17 @@
       "name": "Aguardar 3s Próximo Lote",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [1160, 200]
+      "position": [1340, 200]
     },
     {
       "parameters": {
-        "jsCode": "const prev = $('Inicializar Lote PNCP').item.json;\nreturn [{ json: { ...prev, tentativaLote: prev.tentativaLote + 1 } }];"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst proximoLote = Number(staticData.tentativaLote || 1) + 1;\nstaticData.tentativaLote = proximoLote;\nreturn [{\n  json: {\n    escopo: 'todos',\n    origemDisparo: 'n8n',\n    tentativaLote: proximoLote,\n    maxLotes: Number(staticData.maxLotes || 12)\n  }\n}];"
       },
       "id": "increment-batch",
       "name": "Incrementar Lote",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1380, 200]
+      "position": [1560, 200]
     },
     {
       "parameters": {
@@ -108,7 +118,7 @@
       "name": "Consultar Status Final",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1160, 420],
+      "position": [1340, 420],
       "credentials": {
         "httpHeaderAuth": {
           "id": "SUBSTITUIR_PELO_ID_CREDENCIAL_N8N",
@@ -125,6 +135,9 @@
       "main": [[{ "node": "Disparar Sincronização PNCP", "type": "main", "index": 0 }]]
     },
     "Disparar Sincronização PNCP": {
+      "main": [[{ "node": "Avaliar Continuidade do Lote", "type": "main", "index": 0 }]]
+    },
+    "Avaliar Continuidade do Lote": {
       "main": [[{ "node": "Há Mais Páginas?", "type": "main", "index": 0 }]]
     },
     "Há Mais Páginas?": {

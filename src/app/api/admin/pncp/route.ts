@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
             dataInicioOverride: action === "reprocessar_periodo" ? body.dataInicio : undefined,
             dataFimOverride: action === "reprocessar_periodo" ? body.dataFim : undefined,
             verificarLinks: true,
-            maxDurationMs: 42000,
+            maxDurationMs: 28000,
         });
         revalidatePaths([
             ...REVALIDATE_GROUPS.licitacoes,
