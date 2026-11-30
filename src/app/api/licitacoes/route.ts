@@ -16,12 +16,19 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");
     const secretaria = searchParams.get("secretaria");
+    const unidade = searchParams.get("unidade");
     const modalidade = searchParams.get("modalidade");
     const ano = searchParams.get("ano");
     const mes = searchParams.get("mes");
+    const dataInicio = searchParams.get("dataInicio");
+    const dataFim = searchParams.get("dataFim");
+    const dataTipo = searchParams.get("dataTipo") === "publicacao" ? "dataPublicacao" : "dataAbertura";
     const query = searchParams.get("query");
     const ataRegistroPreco = searchParams.get("ataRegistroPreco");
     const incluirRascunhos = searchParams.get("incluirRascunhos") === "true";
+    const exportFormat = searchParams.get("export");
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
 
     const session = incluirRascunhos ? await getServerSession(authOptions) : null;
     const where: any = {};
@@ -30,10 +37,23 @@ export async function GET(req: NextRequest) {
     }
     if (status) where.status = status;
     if (secretaria) where.secretaria = { contains: secretaria, mode: "insensitive" };
+    if (unidade) {
+        where.OR = [
+            ...(where.OR || []),
+            { codigoUnidade: unidade },
+            { nomeUnidade: { contains: unidade, mode: "insensitive" } },
+            { secretaria: { contains: unidade, mode: "insensitive" } },
+        ];
+    }
     if (modalidade) where.modalidade = { contains: modalidade, mode: "insensitive" };
     if (ano) where.ano = parseInt(ano, 10);
     if (ataRegistroPreco === "true") where.ataRegistroPreco = true;
-    if (mes && ano) {
+    if (dataInicio || dataFim) {
+        const range: any = {};
+        if (dataInicio) range.gte = new Date(`${dataInicio}T00:00:00Z`);
+        if (dataFim) range.lte = new Date(`${dataFim}T23:59:59Z`);
+        where[dataTipo] = range;
+    } else if (mes && ano) {
         const y = parseInt(ano, 10);
         const m = parseInt(mes, 10);
         if (m >= 1 && m <= 12) {
@@ -43,16 +63,18 @@ export async function GET(req: NextRequest) {
         }
     }
     if (query) {
-        where.OR = [
+        const qFilter = [
             { objeto: { contains: query, mode: "insensitive" } },
             { numero: { contains: query, mode: "insensitive" } },
             { numeroProcesso: { contains: query, mode: "insensitive" } },
+            { numeroControlePncp: { contains: query, mode: "insensitive" } },
             { secretaria: { contains: query, mode: "insensitive" } },
         ];
+        where.AND = [...(where.AND || []), { OR: qFilter }];
     }
 
     try {
-        const [rawItems, total] = await Promise.all([
+        const [rawItems, ultimaSync] = await Promise.all([
             prisma.licitacao.findMany({
                 where,
                 orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
@@ -73,20 +95,97 @@ export async function GET(req: NextRequest) {
                                   },
                               },
                           }
-                        : undefined,
+                        : {
+                              _count: { select: { itens: true, resultados: true, pncpDocumentos: true, contratos: true } },
+                          },
             }),
-            prisma.licitacao.count({ where }),
+            prisma.pncpSyncExecucao.findFirst({
+                where: { status: "concluida" },
+                orderBy: { finalizadoEm: "desc" },
+                select: { finalizadoEm: true, escopo: true },
+            }),
         ]);
 
         // PNTP 8.1: ordenação sequencial por exercício e número do certame
-        const items = [...rawItems].sort((a, b) => {
+        const sorted = [...rawItems].sort((a, b) => {
             if (b.ano !== a.ano) return b.ano - a.ano;
             const diffNum = extrairNumeroSequencial(b.numero) - extrairNumeroSequencial(a.numero);
             if (diffNum !== 0) return diffNum;
             return a.numero.localeCompare(b.numero, "pt-BR");
         });
 
-        return jsonNoStore({ items, total });
+        if (exportFormat === "csv") {
+            const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const header = [
+                "Numero",
+                "Processo",
+                "PNCP",
+                "Ano",
+                "Modalidade",
+                "Situacao",
+                "SituacaoPNCP",
+                "Unidade",
+                "Objeto",
+                "DataAbertura",
+                "DataPublicacao",
+                "ValorEstimado",
+                "ValorHomologado",
+                "LinkPNCP",
+                "EditalURL",
+            ].join(";");
+            const rows = sorted.map((l) =>
+                [
+                    esc(l.numero),
+                    esc(l.numeroProcesso || ""),
+                    esc(l.numeroControlePncp || ""),
+                    l.ano,
+                    esc(l.modalidade),
+                    esc(l.status),
+                    esc(l.situacaoPncp || ""),
+                    esc(l.nomeUnidade || l.secretaria),
+                    esc(l.objeto),
+                    l.dataAbertura ? new Date(l.dataAbertura).toISOString().slice(0, 10) : "",
+                    l.dataPublicacao ? new Date(l.dataPublicacao).toISOString().slice(0, 10) : "",
+                    l.valorEstimado ?? l.valor ?? "",
+                    l.valorHomologado ?? "",
+                    esc(l.linkPncp || ""),
+                    esc(l.editalUrl || ""),
+                ].join(";")
+            );
+            const csvBody = "\uFEFF" + [header, ...rows].join("\r\n");
+            return new NextResponse(csvBody, {
+                status: 200,
+                headers: {
+                    "Content-Type": "text/csv; charset=utf-8",
+                    "Content-Disposition": `attachment; filename="licitacoes_sao_tome_${ano || "todas"}.csv"`,
+                    "Cache-Control": "no-store",
+                },
+            });
+        }
+
+        const total = sorted.length;
+        const totalEstimado = sorted.reduce((acc, l) => acc + (l.valorEstimado ?? l.valor ?? 0), 0);
+        const totalHomologado = sorted.reduce((acc, l) => acc + (l.valorHomologado ?? 0), 0);
+        const unidadesDisponiveis = Array.from(
+            new Set(sorted.map((l) => l.nomeUnidade || l.secretaria).filter(Boolean))
+        ).sort();
+
+        const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1;
+        const limit = limitParam ? Math.min(200, Math.max(1, parseInt(limitParam, 10))) : total || 50;
+        const totalPaginas = Math.max(1, Math.ceil(total / limit));
+        const items = pageParam || limitParam ? sorted.slice((page - 1) * limit, page * limit) : sorted;
+
+        return jsonNoStore({
+            items,
+            total,
+            page,
+            limit,
+            totalPaginas,
+            totalEstimado,
+            totalHomologado,
+            unidadesDisponiveis,
+            ultimaSincronizacao: ultimaSync?.finalizadoEm || null,
+        });
     } catch {
         return jsonNoStore({ error: "Erro interno ao consultar licitações" }, { status: 500 });
     }

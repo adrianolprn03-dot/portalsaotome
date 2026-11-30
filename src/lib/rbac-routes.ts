@@ -193,6 +193,7 @@ export const ADMIN_ROUTE_RULES: readonly AdminRouteRule[] = [
     { prefix: "/admin/pntp", roles: ["admin", "controladoria", "legislacao", "lrf_contas", "financas", "integracao", "editor"] },
     { prefix: "/admin/historico", roles: ["admin", "controladoria", "legislacao", "lrf_contas", "financas", "integracao", "editor"] },
     { prefix: "/admin/importacao", roles: ["admin", "controladoria", "lrf_contas", "financas", "integracao"] },
+    { prefix: "/admin/pncp", roles: ["admin", "controladoria", "lrf_contas", "financas", "integracao", "editor"] },
     { prefix: "/admin/links-externos", roles: ["admin", "controladoria", "lrf_contas", "financas", "integracao"] },
 
     // Publicações, Legislação, Finanças, Contas Públicas, Contratos e Editais

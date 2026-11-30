@@ -75,12 +75,33 @@ export default function AtasRegistroClient() {
                     docParams.set("ano", ano);
                 }
 
-                const [resLic, resDoc] = await Promise.all([
+                const [resLic, resDoc, resPncp] = await Promise.all([
                     fetch(`/api/licitacoes?${licParams.toString()}`, { cache: "no-store" }),
                     fetch(`/api/documentos?${docParams.toString()}`, { cache: "no-store" }),
+                    fetch(`/api/pncp/atas?${ano ? `ano=${ano}` : ""}`, { cache: "no-store" }),
                 ]);
 
                 const mapped: Ata[] = [];
+
+                if (resPncp.ok) {
+                    const dataPncp = await resPncp.json();
+                    for (const ata of dataPncp.items || []) {
+                        mapped.push({
+                            id: ata.id,
+                            numero: `Ata ${ata.numeroAta}/${ata.anoAta} (PNCP)`,
+                            objeto: ata.objeto,
+                            fornecedor: "Registro de Preços Oficial (PNCP)",
+                            cnpj: ata.cnpjOrgao || "08.080.210/0001-49",
+                            valor: 0,
+                            dataRegistro: ata.dataAssinatura || ata.dataPublicacaoPncp || new Date().toISOString(),
+                            dataVencimento: ata.vigenciaFim || new Date().toISOString(),
+                            secretaria: ata.nomeUnidade || "Prefeitura Municipal de São Tomé",
+                            status: ata.cancelado ? "cancelada" : ata.vigenciaFim && new Date(ata.vigenciaFim) < new Date() ? "vencida" : "vigente",
+                            arquivoUrl: ata.pncpDocumentos?.[0]?.urlOriginal || ata.linkPncp || null,
+                            hrefDetalhes: ata.licitacao?.id ? `/transparencia/licitacoes/${ata.licitacao.id}` : ata.linkPncp || null,
+                        });
+                    }
+                }
 
                 if (resLic.ok) {
                     const dataLic = await resLic.json();

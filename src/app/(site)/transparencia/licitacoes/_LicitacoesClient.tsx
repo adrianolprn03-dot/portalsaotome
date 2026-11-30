@@ -87,35 +87,71 @@ const itemVariants = {
 export default function LicitacoesClient() {
     const [licitacoes, setLicitacoes] = useState<Licitacao[]>([]);
     const [loading, setLoading] = useState(true);
+    const [erroConsulta, setErroConsulta] = useState<string | null>(null);
     const [busca, setBusca] = useState("");
     const [statusFiltro, setStatusFiltro] = useState("");
     const [modalidadeFiltro, setModalidadeFiltro] = useState("");
+    const [unidadeFiltro, setUnidadeFiltro] = useState("");
+    const [dataInicioFiltro, setDataInicioFiltro] = useState("");
+    const [dataFimFiltro, setDataFimFiltro] = useState("");
+    const [dataTipoFiltro, setDataTipoFiltro] = useState<"abertura" | "publicacao">("abertura");
     const [anoFiltro, setAnoFiltro] = useState(new Date().getFullYear().toString());
+    const [pagina, setPagina] = useState(1);
+    const [totalPaginas, setTotalPaginas] = useState(1);
+    const [totalRegistros, setTotalRegistros] = useState(0);
+    const [totalEstimadoApi, setTotalEstimadoApi] = useState(0);
+    const [unidadesDisponiveis, setUnidadesDisponiveis] = useState<string[]>([]);
+    const [ultimaSincronizacao, setUltimaSincronizacao] = useState<string | null>(null);
     const [tab, setTab] = useState<"municipal" | "federal">("municipal");
     const [abaVisual, setAbaVisual] = useState<"processos" | "graficos">("processos");
     const [selectedLicitacao, setSelectedLicitacao] = useState<Licitacao | null>(null);
 
+    const buildQueryParams = (extra?: Record<string, string>) => {
+        const query = new URLSearchParams();
+        if (statusFiltro) query.set("status", statusFiltro);
+        if (modalidadeFiltro) query.set("modalidade", modalidadeFiltro);
+        if (unidadeFiltro) query.set("unidade", unidadeFiltro);
+        if (anoFiltro) query.set("ano", anoFiltro);
+        if (dataInicioFiltro) query.set("dataInicio", dataInicioFiltro);
+        if (dataFimFiltro) query.set("dataFim", dataFimFiltro);
+        if (dataInicioFiltro || dataFimFiltro) query.set("dataTipo", dataTipoFiltro);
+        if (busca.trim()) query.set("query", busca.trim());
+        if (extra) {
+            Object.entries(extra).forEach(([k, v]) => query.set(k, v));
+        }
+        return query;
+    };
+
+    useEffect(() => {
+        setPagina(1);
+    }, [statusFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca]);
+
     useEffect(() => {
         const fetchLicitacoes = async () => {
             setLoading(true);
+            setErroConsulta(null);
             try {
-                const query = new URLSearchParams();
-                if (statusFiltro) query.append("status", statusFiltro);
-                if (modalidadeFiltro) query.append("modalidade", modalidadeFiltro);
-                if (anoFiltro) query.append("ano", anoFiltro);
-
-                const res = await fetch(`/api/licitacoes?${query.toString()}`);
+                const query = buildQueryParams({ page: String(pagina), limit: "20" });
+                const res = await fetch(`/api/licitacoes?${query.toString()}`, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 setLicitacoes(data.items || []);
+                setTotalPaginas(data.totalPaginas || 1);
+                setTotalRegistros(data.total || 0);
+                setTotalEstimadoApi(data.totalEstimado || 0);
+                setUnidadesDisponiveis(data.unidadesDisponiveis || []);
+                setUltimaSincronizacao(data.ultimaSincronizacao || null);
             } catch (error) {
                 console.error("Erro ao buscar licitações:", error);
+                setErroConsulta("Não foi possível consultar os processos licitatórios no momento. Tente novamente.");
             } finally {
                 setLoading(false);
             }
         };
-        const timer = setTimeout(fetchLicitacoes, 300);
+        const timer = setTimeout(fetchLicitacoes, 250);
         return () => clearTimeout(timer);
-    }, [statusFiltro, modalidadeFiltro, anoFiltro]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [statusFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca, pagina]);
 
     const formatarMoeda = (valor: number | null) => {
         if (!valor) return "Valor sob consulta";
@@ -126,18 +162,22 @@ export default function LicitacoesClient() {
         setBusca("");
         setStatusFiltro("");
         setModalidadeFiltro("");
+        setUnidadeFiltro("");
+        setDataInicioFiltro("");
+        setDataFimFiltro("");
+        setDataTipoFiltro("abertura");
         setAnoFiltro(new Date().getFullYear().toString());
+        setPagina(1);
     };
 
-    const filtrados = licitacoes.filter((l) => {
-        const b = busca.toLowerCase();
-        return !busca ||
-            l.objeto.toLowerCase().includes(b) ||
-            l.numero.toLowerCase().includes(b) ||
-            l.secretaria.toLowerCase().includes(b);
-    });
+    const filtrados = licitacoes;
 
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
+        if (format === "csv") {
+            const q = buildQueryParams({ export: "csv" });
+            window.open(`/api/licitacoes?${q.toString()}`, "_blank", "noopener,noreferrer");
+            return;
+        }
         const payload = filtrados.map(l => ({
             "Número": l.numero,
             "Nº Processo": l.numeroProcesso || l.numero,
@@ -155,13 +195,12 @@ export default function LicitacoesClient() {
         const filename = `licitacoes_municipais_${anoFiltro}`;
         const title = `Relatório de Licitações e Processos – São Tomé/RN (${anoFiltro})`;
 
-        if (format === "csv") exportToCSV(payload, filename);
-        else if (format === "json") exportToJSON(payload, filename);
+        if (format === "json") exportToJSON(payload, filename);
         else if (format === "xlsx") exportToXLSX(payload, filename);
         else exportToPDF(payload, filename, title);
     };
 
-    const totalEstimado = filtrados.reduce((acc, curr) => acc + (curr.valor || 0), 0);
+    const totalEstimado = totalEstimadoApi || filtrados.reduce((acc, curr) => acc + (curr.valorEstimado ?? curr.valor ?? 0), 0);
 
     // Agrupamento para gráficos
     const dadosPorModalidade = useMemo(() => {
@@ -334,6 +373,7 @@ export default function LicitacoesClient() {
                                     <div className="flex flex-wrap gap-3 items-center">
                                         <div className="relative">
                                             <select
+                                                aria-label="Filtrar por modalidade"
                                                 value={modalidadeFiltro}
                                                 onChange={(e) => setModalidadeFiltro(e.target.value)}
                                                 className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
@@ -344,6 +384,7 @@ export default function LicitacoesClient() {
                                         </div>
                                         <div className="relative">
                                             <select
+                                                aria-label="Filtrar por situação"
                                                 value={statusFiltro}
                                                 onChange={(e) => setStatusFiltro(e.target.value)}
                                                 className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
@@ -352,6 +393,50 @@ export default function LicitacoesClient() {
                                                 {Object.entries(statusConfig).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
                                             </select>
                                         </div>
+                                        <div className="relative">
+                                            <select
+                                                aria-label="Filtrar por unidade compradora"
+                                                value={unidadeFiltro}
+                                                onChange={(e) => setUnidadeFiltro(e.target.value)}
+                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef] max-w-[220px]"
+                                            >
+                                                <option value="">Todas as Unidades</option>
+                                                {unidadesDisponiveis.map((u) => <option key={u} value={u}>{u}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <select
+                                                aria-label="Tipo de data do período"
+                                                value={dataTipoFiltro}
+                                                onChange={(e) => setDataTipoFiltro(e.target.value as "abertura" | "publicacao")}
+                                                className="px-3 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none"
+                                            >
+                                                <option value="abertura">Data de Abertura</option>
+                                                <option value="publicacao">Data de Publicação</option>
+                                            </select>
+                                            <input
+                                                type="date"
+                                                aria-label="Data inicial do período"
+                                                value={dataInicioFiltro}
+                                                onChange={(e) => setDataInicioFiltro(e.target.value)}
+                                                className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
+                                            />
+                                            <input
+                                                type="date"
+                                                aria-label="Data final do período"
+                                                value={dataFimFiltro}
+                                                onChange={(e) => setDataFimFiltro(e.target.value)}
+                                                className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                                        <span>Fonte: Base Municipal + PNCP Oficial · Total filtrado: <strong>{totalRegistros}</strong></span>
+                                        <span>
+                                            {ultimaSincronizacao
+                                                ? `Última sincronização PNCP: ${new Date(ultimaSincronizacao).toLocaleString("pt-BR")}`
+                                                : "Base local sincronizável via PNCP"}
+                                        </span>
                                     </div>
                                 </TransparencyFilters>
                             </motion.div>
@@ -457,6 +542,20 @@ export default function LicitacoesClient() {
                                                 <FaGavel className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-blue-100" size={40} />
                                             </div>
                                             <p className="text-[12px] font-black text-slate-300 uppercase tracking-[0.5em] animate-pulse">Consultando Editais & Atos</p>
+                                        </motion.div>
+                                    ) : erroConsulta ? (
+                                        <motion.div
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            className="bg-red-50 rounded-[2rem] p-12 text-center border border-red-200 space-y-3"
+                                            role="alert"
+                                        >
+                                            <FaCircleExclamation className="text-red-500 text-3xl mx-auto" />
+                                            <h4 className="text-lg font-black text-red-900">Falha ao consultar licitações</h4>
+                                            <p className="text-xs text-red-700">{erroConsulta}</p>
+                                            <button onClick={() => setPagina((p) => p)} className="px-6 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">
+                                                Tentar Novamente
+                                            </button>
                                         </motion.div>
                                     ) : filtrados.length === 0 ? (
                                         <motion.div
@@ -566,13 +665,29 @@ export default function LicitacoesClient() {
                                                         </div>
 
                                                         {/* Action Bar */}
-                                                        <div className="mt-10 flex flex-wrap justify-end gap-5">
+                                                        <div className="mt-10 flex flex-wrap justify-end gap-3">
+                                                            <a
+                                                                href={`/transparencia/licitacoes/${l.id}`}
+                                                                className="h-12 flex items-center gap-2 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all"
+                                                            >
+                                                                Página Completa
+                                                            </a>
+                                                            {(l as any).linkPncp && (
+                                                                <a
+                                                                    href={(l as any).linkPncp}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="h-12 flex items-center gap-2 px-6 bg-blue-50 text-blue-700 border border-blue-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-100 transition-all"
+                                                                >
+                                                                    PNCP Original <FaExternalLinkAlt size={10} />
+                                                                </a>
+                                                            )}
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setSelectedLicitacao(l)}
-                                                                className="h-14 flex items-center gap-4 px-8 bg-white text-slate-700 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
+                                                                className="h-12 flex items-center gap-2 px-6 bg-white text-slate-700 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
                                                             >
-                                                                Detalhes e Fases do Processo
+                                                                Resumo Rápido
                                                             </button>
                                                             {(l.editalUrl || l.arquivo) ? (
                                                                 <a
@@ -603,6 +718,30 @@ export default function LicitacoesClient() {
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
+
+                                {totalPaginas > 1 && (
+                                    <nav aria-label="Paginação de licitações" className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-5 py-3 text-xs font-bold text-slate-700">
+                                        <span>Página {pagina} de {totalPaginas} ({totalRegistros} processos)</span>
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={pagina <= 1}
+                                                onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                                                className="px-4 py-2 rounded-xl border border-slate-200 disabled:opacity-40 hover:bg-slate-50"
+                                            >
+                                                Anterior
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={pagina >= totalPaginas}
+                                                onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+                                                className="px-4 py-2 rounded-xl border border-slate-200 disabled:opacity-40 hover:bg-slate-50"
+                                            >
+                                                Próxima
+                                            </button>
+                                        </div>
+                                    </nav>
+                                )}
                             </div>
                         </motion.div>
                     ) : (

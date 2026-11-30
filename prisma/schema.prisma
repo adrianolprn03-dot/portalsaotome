@@ -100,7 +100,27 @@ model Licitacao {
   criterioPntp           String?    @default("8.1")
   versao                 Int        @default(1)
   criadoEm               DateTime   @default(now())
+  numeroControlePncp     String?    @unique
+  pncpAno                Int?
+  pncpSequencial         Int?
+  cnpjOrgao              String?
+  codigoUnidade          String?
+  nomeUnidade            String?
+  modoDisputa            String?
+  situacaoPncp           String?
+  linkPncp               String?
+  dataAtualizacaoOrigem  DateTime?
+  ultimaSincronizacao    DateTime?
+  excluidoOrigem         Boolean    @default(false)
+  faseComplementarResponsavel String?
+  faseComplementarData   DateTime?
+  faseComplementarDocUrl String?
+  faseComplementarObservacao String?
   contratos              Contrato[]
+  itens                  PncpContratacaoItem[]
+  resultados             PncpContratacaoResultado[]
+  atas                   PncpAtaRegistroPreco[]
+  pncpDocumentos         PncpDocumento[]
 }
 
 model Contrato {
@@ -134,7 +154,21 @@ model Contrato {
   criterioPntp                  String?    @default("9.1")
   versao                        Int        @default(1)
   criadoEm                      DateTime   @default(now())
+  numeroControlePncp            String?    @unique
+  numeroControlePncpCompra      String?
+  pncpAno                       Int?
+  pncpSequencial                Int?
+  tipoContratoNome              String?
+  cnpjOrgao                     String?
+  codigoUnidade                 String?
+  nomeUnidade                   String?
+  linkPncp                      String?
+  dataAtualizacaoOrigem         DateTime?
+  ultimaSincronizacao           DateTime?
+  excluidoOrigem                Boolean    @default(false)
   licitacao                     Licitacao? @relation(fields: [licitacaoId], references: [id])
+  termos                        PncpContratoTermo[]
+  pncpDocumentos                PncpDocumento[]
 }
 
 model Convenio {
@@ -1041,6 +1075,209 @@ model CriterioPNTP {
   verificadoPor             String?   @default("Controladoria Geral do Município")
   criadoEm                  DateTime  @default(now())
   atualizadoEm              DateTime  @updatedAt
+}
+
+model PncpOrgaoAutorizado {
+  id           String   @id @default(cuid())
+  cnpj         String   @unique
+  razaoSocial  String
+  codigoIbge   String
+  uf           String   @default("RN")
+  unidadesJson String   @default("[]") @db.Text
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model PncpContratacaoItem {
+  id                     String    @id @default(cuid())
+  licitacaoId            String
+  numeroControlePncp     String
+  numeroItem             Int
+  descricao              String    @db.Text
+  materialOuServico      String?
+  unidadeMedida          String?
+  quantidade             Float?
+  valorUnitarioEstimado  Float?
+  valorTotal             Float?
+  situacaoCompraItemNome String?
+  dataAtualizacaoOrigem  DateTime?
+  ultimaSincronizacao    DateTime  @default(now())
+  licitacao              Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([licitacaoId, numeroItem])
+}
+
+model PncpContratacaoResultado {
+  id                              String    @id @default(cuid())
+  licitacaoId                     String
+  numeroControlePncp              String
+  numeroItem                      Int
+  ordemClassificacao              Int       @default(1)
+  nomeRazaoSocialFornecedor       String?
+  niFornecedor                    String?
+  tipoPessoa                      String?
+  quantidadeHomologada            Float?
+  valorUnitarioHomologado         Float?
+  valorTotalHomologado            Float?
+  situacaoCompraItemResultadoNome String?
+  dataResultado                   DateTime?
+  dataAtualizacaoOrigem           DateTime?
+  ultimaSincronizacao             DateTime  @default(now())
+  licitacao                       Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([licitacaoId, numeroItem, ordemClassificacao])
+}
+
+model PncpAtaRegistroPreco {
+  id                       String          @id @default(cuid())
+  numeroControlePncpAta    String          @unique
+  numeroControlePncpCompra String?
+  licitacaoId              String?
+  numeroAta                String
+  anoAta                   Int
+  objeto                   String          @db.Text
+  cnpjOrgao                String
+  codigoUnidade            String?
+  nomeUnidade              String?
+  dataAssinatura           DateTime?
+  vigenciaInicio           DateTime?
+  vigenciaFim              DateTime?
+  cancelado                Boolean         @default(false)
+  dataCancelamento         DateTime?
+  linkPncp                 String?
+  dataPublicacaoPncp       DateTime?
+  dataAtualizacaoOrigem    DateTime?
+  ultimaSincronizacao      DateTime        @default(now())
+  criadoEm                 DateTime        @default(now())
+  licitacao                Licitacao?      @relation(fields: [licitacaoId], references: [id])
+  pncpDocumentos           PncpDocumento[]
+}
+
+model PncpContratoTermo {
+  id                    String    @id @default(cuid())
+  contratoId            String
+  numeroControlePncp    String
+  sequencialTermo       Int
+  tipoTermoNome         String?
+  numeroTermo           String?
+  objetoTermo           String?   @db.Text
+  valorAcrescido        Float?
+  dataAssinatura        DateTime?
+  vigenciaInicio        DateTime?
+  vigenciaFim           DateTime?
+  dataAtualizacaoOrigem DateTime?
+  ultimaSincronizacao   DateTime  @default(now())
+  contrato              Contrato  @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+
+  @@unique([contratoId, sequencialTermo])
+}
+
+model PncpPca {
+  id                    String        @id @default(cuid())
+  idPcaPncp             String        @unique
+  anoPca                Int
+  cnpjOrgao             String
+  codigoUnidade         String?
+  nomeUnidade           String?
+  dataPublicacaoPncp    DateTime?
+  dataAtualizacaoOrigem DateTime?
+  ultimaSincronizacao   DateTime      @default(now())
+  linkPncp              String?
+  itens                 PncpPcaItem[]
+}
+
+model PncpPcaItem {
+  id                      String    @id @default(cuid())
+  pcaId                   String
+  numeroItem              Int
+  categoriaItemPcaNome    String?
+  classificacaoCatalogo   String?
+  codigoClasse            String?
+  descricao               String    @db.Text
+  unidadeFornecimento     String?
+  quantidadeEstimada      Float?
+  valorUnitario           Float?
+  valorTotal              Float?
+  valorOrcamentoExercicio Float?
+  dataDesejada            DateTime?
+  unidadeRequisitante     String?
+  pca                     PncpPca   @relation(fields: [pcaId], references: [id], onDelete: Cascade)
+
+  @@unique([pcaId, numeroItem])
+}
+
+model PncpDocumento {
+  id                  String                @id @default(cuid())
+  identificadorOrigem String                @unique
+  tipoEntidade        String
+  licitacaoId         String?
+  ataId               String?
+  contratoId          String?
+  sequencialDocumento Int?
+  titulo              String
+  tipoDocumentoNome   String?
+  faseClassificada    String                @default("pendente_conferencia")
+  urlOriginal         String
+  urlCopiaLocal       String?
+  linkStatus          String                @default("pendente")
+  linkStatusCode      Int?
+  tentativasDownload  Int                   @default(0)
+  ultimoErro          String?
+  versao              Int                   @default(1)
+  versaoAnteriorId    String?
+  origem              String                @default("PNCP")
+  autorLocal          String?
+  dataPublicacaoPncp  DateTime?
+  ultimaVerificacao   DateTime?
+  criadoEm            DateTime              @default(now())
+  licitacao           Licitacao?            @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+  ata                 PncpAtaRegistroPreco? @relation(fields: [ataId], references: [id], onDelete: Cascade)
+  contrato            Contrato?             @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+}
+
+model PncpCorrespondencia {
+  id                 String    @id @default(cuid())
+  tipoEntidade       String
+  registroLocalId    String
+  numeroControlePncp String
+  scoreConfianca     Float
+  motivo             String
+  status             String    @default("pendente")
+  revisadoPor        String?
+  revisadoEm         DateTime?
+  criadoEm           DateTime  @default(now())
+
+  @@unique([tipoEntidade, registroLocalId, numeroControlePncp])
+}
+
+model PncpSyncCheckpoint {
+  id                       String    @id @default(cuid())
+  escopo                   String    @unique
+  modo                     String    @default("inicial")
+  dataInicioJanela         String
+  dataFimJanela            String
+  ultimaPaginaConcluida    Int       @default(0)
+  modalidadeAtual          Int?
+  concluidoCargaInicial    Boolean   @default(false)
+  ultimaAtualizacaoSucesso DateTime?
+  atualizadoEm             DateTime  @updatedAt
+}
+
+model PncpSyncExecucao {
+  id                String    @id @default(cuid())
+  escopo            String
+  origemDisparo     String    @default("manual")
+  status            String    @default("executando")
+  iniciadoEm        DateTime  @default(now())
+  finalizadoEm      DateTime?
+  leaseExpiraEm     DateTime
+  consultados       Int       @default(0)
+  incluidos         Int       @default(0)
+  atualizados       Int       @default(0)
+  erros             Int       @default(0)
+  detalhesErrosJson String    @default("[]") @db.Text
+  resumoJson        String    @default("{}") @db.Text
 }
 
 

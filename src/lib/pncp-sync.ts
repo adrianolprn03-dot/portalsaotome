@@ -1,0 +1,1128 @@
+import { prisma } from "@/lib/prisma";
+import {
+    PNCP_MODALIDADES,
+    ensureOrgaosAutorizados,
+    pertenceAoOrgaoAutorizado,
+} from "@/lib/pncp-config";
+import {
+    fetchAtaArquivos,
+    fetchAtasPorJanela,
+    fetchCompraArquivos,
+    fetchCompraItemResultados,
+    fetchCompraItens,
+    fetchContratacoesPorJanela,
+    fetchContratoArquivos,
+    fetchContratosPorJanela,
+    fetchContratoTermos,
+    fetchPcaPorJanela,
+    formatPncpDateParam,
+    verificarLinkPncp,
+} from "@/lib/pncp-client";
+
+export type EscopoSync = "todos" | "contratacoes" | "atas" | "contratos" | "pca" | "documentos";
+
+export type SyncOptions = {
+    escopo?: EscopoSync;
+    origemDisparo?: "n8n" | "manual" | "reprocessamento";
+    dataInicioOverride?: string; // YYYY-MM-DD
+    dataFimOverride?: string;    // YYYY-MM-DD
+    maxDurationMs?: number;
+    maxPaginasPorEscopo?: number;
+    verificarLinks?: boolean;
+};
+
+export type SyncExecucaoResult = {
+    execucaoId: string;
+    status: "concluida" | "parcial" | "erro" | "conflito";
+    escopo: string;
+    consultados: number;
+    incluidos: number;
+    atualizados: number;
+    erros: number;
+    temMais: boolean;
+    detalhesErros: Array<{ escopo: string; etapa: string; erro: string }>;
+    resumo: Record<string, any>;
+};
+
+const MODALIDADES_PADRAO = [6, 8, 9, 4, 5, 7, 12, 1];
+
+export function mapModalidadePncp(modalidadeId?: number | null, modalidadeNome?: string | null): string {
+    const found = PNCP_MODALIDADES.find((m) => m.id === modalidadeId);
+    if (found) return found.slug;
+    const nome = (modalidadeNome || "").toLowerCase();
+    if (nome.includes("preg")) return "pregao";
+    if (nome.includes("dispensa")) return "dispensa";
+    if (nome.includes("inexig")) return "inexigibilidade";
+    if (nome.includes("concorr")) return "concorrencia";
+    if (nome.includes("credenc")) return "credenciamento";
+    if (nome.includes("leil")) return "leilao";
+    return "pregao";
+}
+
+export function mapSituacaoPncp(situacaoNome?: string | null): { status: string; excluidoOrigem: boolean } {
+    const s = (situacaoNome || "").toLowerCase();
+    if (s.includes("anulad") || s.includes("revogad") || s.includes("cancelad")) {
+        return { status: "cancelada", excluidoOrigem: true };
+    }
+    if (s.includes("desert")) return { status: "deserta", excluidoOrigem: false };
+    if (s.includes("fracass")) return { status: "cancelada", excluidoOrigem: false };
+    if (s.includes("homolog") || s.includes("encerr") || s.includes("adjudic") || s.includes("conclu")) {
+        return { status: "concluida", excluidoOrigem: false };
+    }
+    if (s.includes("divulg") || s.includes("abert") || s.includes("receb")) {
+        return { status: "aberta", excluidoOrigem: false };
+    }
+    return { status: "em-andamento", excluidoOrigem: false };
+}
+
+export function classificarFaseDocumentoPncp(tipoNome?: string | null, titulo?: string | null): "interna" | "externa" | "pendente_conferencia" {
+    const texto = `${tipoNome || ""} ${titulo || ""}`.toLowerCase();
+    if (
+        /etp|estudo\s+t[eé]cnico|termo\s+de\s+refer[eê]ncia|projeto\s+b[aá]sico|dfd|documento\s+de\s+formaliza|mapa\s+de\s+risco|parecer|pesquisa\s+de\s+pre[cç]o|autoriza[cç][aã]o/.test(
+            texto
+        )
+    ) {
+        return "interna";
+    }
+    if (
+        /edital|aviso|ata|homolog|adjudic|resultado|recurso|impugna|contrato|termo\s+aditivo|apostil|extrato|habilita|proposta|planilha/.test(
+            texto
+        )
+    ) {
+        return "externa";
+    }
+    return "pendente_conferencia";
+}
+
+function parseDateSafe(val?: string | null): Date | null {
+    if (!val) return null;
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function extrairDigitosNumero(num?: string | null): string | null {
+    const m = /^\s*0*(\d+)(?:\s*[/\-]\s*\d{4})?\s*/.exec(num || "");
+    return m ? m[1] : null;
+}
+
+function buildWindows(startDateStr: string, endDateStr: string, maxDays = 90): Array<{ inicio: string; fim: string }> {
+    const start = new Date(`${startDateStr}T00:00:00Z`);
+    const end = new Date(`${endDateStr}T00:00:00Z`);
+    const windows: Array<{ inicio: string; fim: string }> = [];
+    let cursor = new Date(start);
+    while (cursor <= end) {
+        const winEnd = new Date(cursor);
+        winEnd.setUTCDate(winEnd.getUTCDate() + maxDays - 1);
+        const finalEnd = winEnd > end ? end : winEnd;
+        windows.push({
+            inicio: formatPncpDateParam(cursor),
+            fim: formatPncpDateParam(finalEnd),
+        });
+        cursor = new Date(finalEnd);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return windows;
+}
+
+async function getConfiguracaoPncp() {
+    const configs = await prisma.configuracao.findMany({
+        where: { chave: { in: ["pncp_data_inicial", "pncp_sobreposicao_dias", "pncp_horario_agendamento"] } },
+    });
+    const map = new Map(configs.map((c) => [c.chave, c.valor]));
+    return {
+        dataInicial: map.get("pncp_data_inicial") || "2023-01-01",
+        sobreposicaoDias: Math.max(1, parseInt(map.get("pncp_sobreposicao_dias") || "3", 10) || 3),
+        horarioAgendamento: map.get("pncp_horario_agendamento") || "02:00",
+    };
+}
+
+export async function upsertPncpDocumentoComVersao(params: {
+    identificadorOrigem: string;
+    tipoEntidade: "contratacao" | "ata" | "contrato";
+    licitacaoId?: string;
+    ataId?: string;
+    contratoId?: string;
+    sequencialDocumento?: number | null;
+    titulo: string;
+    tipoDocumentoNome?: string | null;
+    urlOriginal: string;
+    dataPublicacaoPncp?: Date | null;
+}) {
+    const fase = classificarFaseDocumentoPncp(params.tipoDocumentoNome, params.titulo);
+    const existente = await prisma.pncpDocumento.findUnique({
+        where: { identificadorOrigem: params.identificadorOrigem },
+    });
+
+    if (!existente) {
+        await prisma.pncpDocumento.create({
+            data: {
+                identificadorOrigem: params.identificadorOrigem,
+                tipoEntidade: params.tipoEntidade,
+                licitacaoId: params.licitacaoId,
+                ataId: params.ataId,
+                contratoId: params.contratoId,
+                sequencialDocumento: params.sequencialDocumento ?? null,
+                titulo: params.titulo,
+                tipoDocumentoNome: params.tipoDocumentoNome ?? null,
+                faseClassificada: fase,
+                urlOriginal: params.urlOriginal,
+                dataPublicacaoPncp: params.dataPublicacaoPncp ?? null,
+                origem: "PNCP",
+            },
+        });
+        return;
+    }
+
+    if (existente.origem === "Prefeitura") return;
+
+    const mudouUrlOuTitulo = existente.urlOriginal !== params.urlOriginal || existente.titulo !== params.titulo;
+    await prisma.pncpDocumento.update({
+        where: { id: existente.id },
+        data: {
+            titulo: params.titulo,
+            tipoDocumentoNome: params.tipoDocumentoNome ?? existente.tipoDocumentoNome,
+            urlOriginal: params.urlOriginal,
+            dataPublicacaoPncp: params.dataPublicacaoPncp ?? existente.dataPublicacaoPncp,
+            versao: mudouUrlOuTitulo ? existente.versao + 1 : existente.versao,
+            versaoAnteriorId: mudouUrlOuTitulo ? existente.id : existente.versaoAnteriorId,
+            linkStatus: mudouUrlOuTitulo ? "pendente" : existente.linkStatus,
+        },
+    });
+}
+
+export async function upsertContratacaoPncp(
+    orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
+    item: any
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; licitacaoId?: string }> {
+    const cnpjOrgao = (item.orgaoEntidade?.cnpj || orgao.cnpj).replace(/\D/g, "");
+    const codigoUnidade = item.unidadeOrgao?.codigoUnidade ? String(item.unidadeOrgao.codigoUnidade) : null;
+    if (
+        !pertenceAoOrgaoAutorizado(orgao, {
+            cnpjOrgao,
+            codigoIbge: item.unidadeOrgao?.codigoIbge,
+            ufSigla: item.unidadeOrgao?.ufSigla,
+            codigoUnidade,
+        })
+    ) {
+        return { acao: "ignorado" };
+    }
+
+    const ncp = String(item.numeroControlePNCP);
+    const ano = Number(item.anoCompra) || new Date().getFullYear();
+    const sequencial = Number(item.sequencialCompra) || 0;
+    const numeroCompra = String(item.numeroCompra || sequencial || ncp);
+    const numeroFormatado = numeroCompra.includes("/") ? numeroCompra : `${numeroCompra}/${ano}`;
+    const modalidade = mapModalidadePncp(item.modalidadeId, item.modalidadeNome);
+    const { status, excluidoOrigem } = mapSituacaoPncp(item.situacaoCompraNome);
+    const dataAtualizacaoOrigem = parseDateSafe(item.dataAtualizacaoGlobal || item.dataAtualizacao);
+    const linkPncp = `https://pncp.gov.br/app/editais/${cnpjOrgao}/${ano}/${sequencial}`;
+    const agora = new Date();
+
+    const valorEstimado = typeof item.valorTotalEstimado === "number" ? item.valorTotalEstimado : null;
+    const valorHomologado = typeof item.valorTotalHomologado === "number" ? item.valorTotalHomologado : null;
+
+    const existing = await prisma.licitacao.findUnique({
+        where: { numeroControlePncp: ncp },
+        select: { id: true, editalUrl: true, objeto: true, versao: true },
+    });
+
+    if (existing) {
+        await prisma.licitacao.update({
+            where: { id: existing.id },
+            data: {
+                valorEstimado: valorEstimado ?? undefined,
+                valorHomologado: valorHomologado ?? undefined,
+                valor: valorEstimado ?? undefined,
+                status,
+                situacaoPncp: item.situacaoCompraNome || null,
+                excluidoOrigem,
+                modoDisputa: item.modoDisputaNome || null,
+                amparoLegal: item.amparoLegal?.nome || undefined,
+                dataPublicacao: parseDateSafe(item.dataPublicacaoPncp) ?? undefined,
+                dataAbertura: parseDateSafe(item.dataAberturaProposta) ?? undefined,
+                dataEncerramento: parseDateSafe(item.dataEncerramentoProposta) ?? undefined,
+                codigoUnidade,
+                nomeUnidade: item.unidadeOrgao?.nomeUnidade || null,
+                cnpjOrgao,
+                pncpAno: ano,
+                pncpSequencial: sequencial,
+                linkPncp,
+                dataAtualizacaoOrigem,
+                ultimaSincronizacao: agora,
+                dataAtualizacaoEfetiva: agora,
+                ataRegistroPreco: Boolean(item.srp),
+            },
+        });
+        return { acao: "atualizado", licitacaoId: existing.id };
+    }
+
+    // Preservação do acervo existente: verifica correspondência em cadastros locais do mesmo exercício
+    const digitosAlvo = extrairDigitosNumero(numeroCompra);
+    if (digitosAlvo) {
+        const candidatos = await prisma.licitacao.findMany({
+            where: { ano, numeroControlePncp: null },
+            select: { id: true, numero: true, modalidade: true, editalUrl: true },
+        });
+        const matchExato = candidatos.find(
+            (c) => extrairDigitosNumero(c.numero) === digitosAlvo && c.modalidade.toLowerCase() === modalidade
+        );
+        if (matchExato) {
+            await prisma.licitacao.update({
+                where: { id: matchExato.id },
+                data: {
+                    numeroControlePncp: ncp,
+                    pncpAno: ano,
+                    pncpSequencial: sequencial,
+                    cnpjOrgao,
+                    codigoUnidade,
+                    nomeUnidade: item.unidadeOrgao?.nomeUnidade || null,
+                    numeroProcesso: item.processo || undefined,
+                    valorEstimado,
+                    valorHomologado,
+                    valor: valorEstimado ?? undefined,
+                    status,
+                    situacaoPncp: item.situacaoCompraNome || null,
+                    excluidoOrigem,
+                    modoDisputa: item.modoDisputaNome || null,
+                    amparoLegal: item.amparoLegal?.nome || undefined,
+                    dataPublicacao: parseDateSafe(item.dataPublicacaoPncp) ?? undefined,
+                    dataAbertura: parseDateSafe(item.dataAberturaProposta) ?? undefined,
+                    dataEncerramento: parseDateSafe(item.dataEncerramentoProposta) ?? undefined,
+                    linkPncp,
+                    dataAtualizacaoOrigem,
+                    ultimaSincronizacao: agora,
+                    ataRegistroPreco: Boolean(item.srp),
+                },
+            });
+            return { acao: "atualizado", licitacaoId: matchExato.id };
+        }
+
+        const matchIncerto = candidatos.find((c) => extrairDigitosNumero(c.numero) === digitosAlvo);
+        if (matchIncerto) {
+            await prisma.pncpCorrespondencia.upsert({
+                where: {
+                    tipoEntidade_registroLocalId_numeroControlePncp: {
+                        tipoEntidade: "licitacao",
+                        registroLocalId: matchIncerto.id,
+                        numeroControlePncp: ncp,
+                    },
+                },
+                update: {},
+                create: {
+                    tipoEntidade: "licitacao",
+                    registroLocalId: matchIncerto.id,
+                    numeroControlePncp: ncp,
+                    scoreConfianca: 0.7,
+                    motivo: `Mesmo número (${digitosAlvo}/${ano}) com modalidade divergente (${matchIncerto.modalidade} vs ${modalidade})`,
+                    status: "pendente",
+                },
+            });
+        }
+    }
+
+    const created = await prisma.licitacao.create({
+        data: {
+            numeroControlePncp: ncp,
+            pncpAno: ano,
+            pncpSequencial: sequencial,
+            cnpjOrgao,
+            codigoUnidade,
+            nomeUnidade: item.unidadeOrgao?.nomeUnidade || null,
+            numero: numeroFormatado,
+            numeroProcesso: item.processo || null,
+            ano,
+            modalidade,
+            objeto: item.objetoCompra || "Objeto não informado no PNCP",
+            valor: valorEstimado,
+            valorEstimado,
+            valorHomologado,
+            status,
+            situacaoPncp: item.situacaoCompraNome || null,
+            excluidoOrigem,
+            modoDisputa: item.modoDisputaNome || null,
+            dataAbertura: parseDateSafe(item.dataAberturaProposta),
+            dataEncerramento: parseDateSafe(item.dataEncerramentoProposta),
+            dataPublicacao: parseDateSafe(item.dataPublicacaoPncp),
+            secretaria: item.unidadeOrgao?.nomeUnidade || "Prefeitura Municipal de São Tomé",
+            unidadeResponsavel: item.unidadeOrgao?.nomeUnidade || null,
+            amparoLegal: item.amparoLegal?.nome || "Lei Federal nº 14.133/2021",
+            editalUrl: item.linkSistemaOrigem || linkPncp,
+            ataRegistroPreco: Boolean(item.srp),
+            fonteOrigem: "PNCP - Portal Nacional de Contratações Públicas",
+            situacaoPublicacao: "publicado",
+            criterioPntp: modalidade === "dispensa" || modalidade === "inexigibilidade" ? "8.4" : "8.1",
+            linkPncp,
+            dataAtualizacaoOrigem,
+            ultimaSincronizacao: agora,
+        },
+        select: { id: true },
+    });
+    return { acao: "incluido", licitacaoId: created.id };
+}
+
+async function sincronizarDependentesContratacao(licitacaoId: string, cnpj: string, ano: number, seq: number, ncp: string, temResultado?: boolean) {
+    // 1. Documentos/retificações
+    const arqs = await fetchCompraArquivos(cnpj, ano, seq);
+    if (Array.isArray(arqs.data)) {
+        let primeiroEditalUrl: string | null = null;
+        for (const doc of arqs.data) {
+            const seqDoc = Number(doc.sequencialDocumento) || 0;
+            const url = String(doc.url || doc.uri || "");
+            if (!url) continue;
+            const tipoNome = doc.tipoDocumentoNome || null;
+            if (!primeiroEditalUrl && /edital|aviso/i.test(`${tipoNome || ""} ${doc.titulo || ""}`)) {
+                primeiroEditalUrl = url;
+            }
+            await upsertPncpDocumentoComVersao({
+                identificadorOrigem: `contratacao:${ncp}:${seqDoc}`,
+                tipoEntidade: "contratacao",
+                licitacaoId,
+                sequencialDocumento: seqDoc,
+                titulo: String(doc.titulo || tipoNome || `Documento ${seqDoc}`),
+                tipoDocumentoNome: tipoNome,
+                urlOriginal: url,
+                dataPublicacaoPncp: parseDateSafe(doc.dataPublicacaoPncp),
+            });
+        }
+        if (primeiroEditalUrl) {
+            const atual = await prisma.licitacao.findUnique({ where: { id: licitacaoId }, select: { editalUrl: true } });
+            if (atual && (!atual.editalUrl || atual.editalUrl.includes("pncp.gov.br/app/editais"))) {
+                await prisma.licitacao.update({ where: { id: licitacaoId }, data: { editalUrl: primeiroEditalUrl } });
+            }
+        }
+    }
+
+    // 2. Itens e Resultados
+    const itensRes = await fetchCompraItens(cnpj, ano, seq);
+    if (Array.isArray(itensRes.data)) {
+        for (const it of itensRes.data) {
+            const numeroItem = Number(it.numeroItem);
+            if (!numeroItem) continue;
+            await prisma.pncpContratacaoItem.upsert({
+                where: { licitacaoId_numeroItem: { licitacaoId, numeroItem } },
+                update: {
+                    descricao: String(it.descricao || ""),
+                    materialOuServico: it.materialOuServico || null,
+                    unidadeMedida: it.unidadeMedida || null,
+                    quantidade: typeof it.quantidade === "number" ? it.quantidade : null,
+                    valorUnitarioEstimado: typeof it.valorUnitarioEstimado === "number" ? it.valorUnitarioEstimado : null,
+                    valorTotal: typeof it.valorTotal === "number" ? it.valorTotal : null,
+                    situacaoCompraItemNome: it.situacaoCompraItemNome || null,
+                    dataAtualizacaoOrigem: parseDateSafe(it.dataAtualizacao),
+                    ultimaSincronizacao: new Date(),
+                },
+                create: {
+                    licitacaoId,
+                    numeroControlePncp: ncp,
+                    numeroItem,
+                    descricao: String(it.descricao || ""),
+                    materialOuServico: it.materialOuServico || null,
+                    unidadeMedida: it.unidadeMedida || null,
+                    quantidade: typeof it.quantidade === "number" ? it.quantidade : null,
+                    valorUnitarioEstimado: typeof it.valorUnitarioEstimado === "number" ? it.valorUnitarioEstimado : null,
+                    valorTotal: typeof it.valorTotal === "number" ? it.valorTotal : null,
+                    situacaoCompraItemNome: it.situacaoCompraItemNome || null,
+                    dataAtualizacaoOrigem: parseDateSafe(it.dataAtualizacao),
+                },
+            });
+
+            if (temResultado || it.temResultado) {
+                const resItem = await fetchCompraItemResultados(cnpj, ano, seq, numeroItem);
+                if (Array.isArray(resItem.data)) {
+                    for (const r of resItem.data) {
+                        const ordem = Number(r.ordemClassificacaoSrp || 1);
+                        await prisma.pncpContratacaoResultado.upsert({
+                            where: {
+                                licitacaoId_numeroItem_ordemClassificacao: {
+                                    licitacaoId,
+                                    numeroItem,
+                                    ordemClassificacao: ordem,
+                                },
+                            },
+                            update: {
+                                nomeRazaoSocialFornecedor: r.nomeRazaoSocialFornecedor || null,
+                                niFornecedor: r.niFornecedor || null,
+                                tipoPessoa: r.tipoPessoa || null,
+                                quantidadeHomologada: typeof r.quantidadeHomologada === "number" ? r.quantidadeHomologada : null,
+                                valorUnitarioHomologado: typeof r.valorUnitarioHomologado === "number" ? r.valorUnitarioHomologado : null,
+                                valorTotalHomologado: typeof r.valorTotalHomologado === "number" ? r.valorTotalHomologado : null,
+                                situacaoCompraItemResultadoNome: r.situacaoCompraItemResultadoNome || null,
+                                dataResultado: parseDateSafe(r.dataResultado),
+                                dataAtualizacaoOrigem: parseDateSafe(r.dataAtualizacao),
+                                ultimaSincronizacao: new Date(),
+                            },
+                            create: {
+                                licitacaoId,
+                                numeroControlePncp: ncp,
+                                numeroItem,
+                                ordemClassificacao: ordem,
+                                nomeRazaoSocialFornecedor: r.nomeRazaoSocialFornecedor || null,
+                                niFornecedor: r.niFornecedor || null,
+                                tipoPessoa: r.tipoPessoa || null,
+                                quantidadeHomologada: typeof r.quantidadeHomologada === "number" ? r.quantidadeHomologada : null,
+                                valorUnitarioHomologado: typeof r.valorUnitarioHomologado === "number" ? r.valorUnitarioHomologado : null,
+                                valorTotalHomologado: typeof r.valorTotalHomologado === "number" ? r.valorTotalHomologado : null,
+                                situacaoCompraItemResultadoNome: r.situacaoCompraItemResultadoNome || null,
+                                dataResultado: parseDateSafe(r.dataResultado),
+                                dataAtualizacaoOrigem: parseDateSafe(r.dataAtualizacao),
+                            },
+                        });
+                    }
+                }
+            }
+        }
+    }
+}
+
+export async function upsertAtaPncp(
+    orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
+    item: any
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; ataId?: string }> {
+    const cnpjOrgao = (item.cnpjOrgao || orgao.cnpj).replace(/\D/g, "");
+    const codigoUnidade = item.codigoUnidadeOrgao ? String(item.codigoUnidadeOrgao) : null;
+    if (!pertenceAoOrgaoAutorizado(orgao, { cnpjOrgao, codigoUnidade })) return { acao: "ignorado" };
+
+    const ncpAta = String(item.numeroControlePNCPAta);
+    const ncpCompra = item.numeroControlePNCPCompra ? String(item.numeroControlePNCPCompra) : null;
+    const licitacao = ncpCompra
+        ? await prisma.licitacao.findUnique({ where: { numeroControlePncp: ncpCompra }, select: { id: true } })
+        : null;
+
+    const existing = await prisma.pncpAtaRegistroPreco.findUnique({ where: { numeroControlePncpAta: ncpAta }, select: { id: true } });
+    const dataAtualizacaoOrigem = parseDateSafe(item.dataAtualizacaoGlobal || item.dataAtualizacao);
+    const mCompra = /-1-(\d+)\/(\d{4})$/.exec(ncpCompra || "");
+    const seqAtaMatch = /-(\d+)$/.exec(ncpAta);
+    const linkPncp = mCompra && seqAtaMatch
+        ? `https://pncp.gov.br/app/atas/${cnpjOrgao}/${mCompra[2]}/${Number(mCompra[1])}/${Number(seqAtaMatch[1])}`
+        : null;
+
+    const payload = {
+        numeroControlePncpCompra: ncpCompra,
+        licitacaoId: licitacao?.id ?? null,
+        numeroAta: String(item.numeroAtaRegistroPreco || ""),
+        anoAta: Number(item.anoAta) || new Date().getFullYear(),
+        objeto: String(item.objetoContratacao || "Ata de Registro de Preços"),
+        cnpjOrgao,
+        codigoUnidade,
+        nomeUnidade: item.nomeUnidadeOrgao || null,
+        dataAssinatura: parseDateSafe(item.dataAssinatura),
+        vigenciaInicio: parseDateSafe(item.vigenciaInicio),
+        vigenciaFim: parseDateSafe(item.vigenciaFim),
+        cancelado: Boolean(item.cancelado),
+        dataCancelamento: parseDateSafe(item.dataCancelamento),
+        linkPncp,
+        dataPublicacaoPncp: parseDateSafe(item.dataPublicacaoPncp),
+        dataAtualizacaoOrigem,
+        ultimaSincronizacao: new Date(),
+    };
+
+    const ata = existing
+        ? await prisma.pncpAtaRegistroPreco.update({ where: { id: existing.id }, data: payload, select: { id: true } })
+        : await prisma.pncpAtaRegistroPreco.create({ data: { numeroControlePncpAta: ncpAta, ...payload }, select: { id: true } });
+
+    if (mCompra && seqAtaMatch) {
+        const arqs = await fetchAtaArquivos(cnpjOrgao, Number(mCompra[2]), Number(mCompra[1]), Number(seqAtaMatch[1]));
+        if (Array.isArray(arqs.data)) {
+            for (const doc of arqs.data) {
+                const seqDoc = Number(doc.sequencialDocumento) || 0;
+                const url = String(doc.url || doc.uri || "");
+                if (!url) continue;
+                await upsertPncpDocumentoComVersao({
+                    identificadorOrigem: `ata:${ncpAta}:${seqDoc}`,
+                    tipoEntidade: "ata",
+                    ataId: ata.id,
+                    sequencialDocumento: seqDoc,
+                    titulo: String(doc.titulo || doc.tipoDocumentoNome || `Ata ${payload.numeroAta}`),
+                    tipoDocumentoNome: doc.tipoDocumentoNome || "Ata de Registro de Preços",
+                    urlOriginal: url,
+                    dataPublicacaoPncp: parseDateSafe(doc.dataPublicacaoPncp),
+                });
+            }
+        }
+    }
+
+    return { acao: existing ? "atualizado" : "incluido", ataId: ata.id };
+}
+
+export async function upsertContratoPncp(
+    orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
+    item: any
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; contratoId?: string }> {
+    const cnpjOrgao = (item.orgaoEntidade?.cnpj || orgao.cnpj).replace(/\D/g, "");
+    const codigoUnidade = item.unidadeOrgao?.codigoUnidade ? String(item.unidadeOrgao.codigoUnidade) : null;
+    if (
+        !pertenceAoOrgaoAutorizado(orgao, {
+            cnpjOrgao,
+            codigoIbge: item.unidadeOrgao?.codigoIbge,
+            ufSigla: item.unidadeOrgao?.ufSigla,
+            codigoUnidade,
+        })
+    ) {
+        return { acao: "ignorado" };
+    }
+
+    const ncp = String(item.numeroControlePNCP);
+    const ano = Number(item.anoContrato) || new Date().getFullYear();
+    const seq = Number(item.sequencialContrato) || 0;
+    const numero = String(item.numeroContratoEmpenho || `${seq}/${ano}`);
+    const ncpCompra = item.numeroControlePncpCompra ? String(item.numeroControlePncpCompra) : null;
+    const licitacao = ncpCompra
+        ? await prisma.licitacao.findUnique({ where: { numeroControlePncp: ncpCompra }, select: { id: true } })
+        : null;
+
+    const dataVigFim = parseDateSafe(item.dataVigenciaFim) || new Date(`${ano}-12-31T12:00:00Z`);
+    const dataVigIni = parseDateSafe(item.dataVigenciaInicio) || parseDateSafe(item.dataAssinatura) || new Date();
+    const status = item.dataVigenciaFim && new Date(item.dataVigenciaFim) < new Date() ? "encerrado" : "vigente";
+    const linkPncp = `https://pncp.gov.br/app/contratos/${cnpjOrgao}/${ano}/${seq}`;
+    const agora = new Date();
+    const valor = Number(item.valorGlobal ?? item.valorInicial ?? 0);
+
+    const existing = await prisma.contrato.findUnique({
+        where: { numeroControlePncp: ncp },
+        select: { id: true },
+    });
+
+    const dadosBase = {
+        numeroControlePncpCompra: ncpCompra,
+        pncpAno: ano,
+        pncpSequencial: seq,
+        tipoContratoNome: item.tipoContrato?.nome || null,
+        cnpjOrgao,
+        codigoUnidade,
+        nomeUnidade: item.unidadeOrgao?.nomeUnidade || null,
+        linkPncp,
+        dataAtualizacaoOrigem: parseDateSafe(item.dataAtualizacaoGlobal || item.dataAtualizacao),
+        ultimaSincronizacao: agora,
+        licitacaoId: licitacao?.id ?? undefined,
+        valor,
+        status,
+        dataInicio: dataVigIni,
+        dataFim: dataVigFim,
+        dataAssinatura: parseDateSafe(item.dataAssinatura),
+    };
+
+    const contrato = existing
+        ? await prisma.contrato.update({
+              where: { id: existing.id },
+              data: {
+                  ...dadosBase,
+                  dataAtualizacaoEfetiva: agora,
+              },
+              select: { id: true },
+          })
+        : await prisma.contrato.create({
+              data: {
+                  numeroControlePncp: ncp,
+                  numero,
+                  ano,
+                  modalidadeOrigem: item.categoriaProcesso?.nome || item.tipoContrato?.nome || "Contrato PNCP",
+                  objeto: String(item.objetoContrato || "Objeto não informado"),
+                  fornecedor: String(item.nomeRazaoSocialFornecedor || "Fornecedor não informado"),
+                  cnpjFornecedor: item.niFornecedor || null,
+                  secretaria: item.unidadeOrgao?.nomeUnidade || "Prefeitura Municipal de São Tomé",
+                  unidadeResponsavel: item.unidadeOrgao?.nomeUnidade || null,
+                  fonteOrigem: "PNCP - Portal Nacional de Contratações Públicas",
+                  situacaoPublicacao: "publicado",
+                  criterioPntp: "9.1",
+                  ...dadosBase,
+              },
+              select: { id: true },
+          });
+
+    const [termosRes, arqsRes] = await Promise.all([
+        fetchContratoTermos(cnpjOrgao, ano, seq),
+        fetchContratoArquivos(cnpjOrgao, ano, seq),
+    ]);
+
+    if (Array.isArray(termosRes.data)) {
+        for (const t of termosRes.data) {
+            const seqTermo = Number(t.sequencialTermoContrato) || 0;
+            if (!seqTermo) continue;
+            await prisma.pncpContratoTermo.upsert({
+                where: { contratoId_sequencialTermo: { contratoId: contrato.id, sequencialTermo: seqTermo } },
+                update: {
+                    tipoTermoNome: t.tipoTermoContratoNome || null,
+                    numeroTermo: t.numeroTermoContrato || null,
+                    objetoTermo: t.objetoTermoContrato || null,
+                    valorAcrescido: typeof t.valorAcrescido === "number" ? t.valorAcrescido : null,
+                    dataAssinatura: parseDateSafe(t.dataAssinatura),
+                    vigenciaInicio: parseDateSafe(t.dataVigenciaInicio),
+                    vigenciaFim: parseDateSafe(t.dataVigenciaFim),
+                    dataAtualizacaoOrigem: parseDateSafe(t.dataAtualizacao),
+                    ultimaSincronizacao: agora,
+                },
+                create: {
+                    contratoId: contrato.id,
+                    numeroControlePncp: ncp,
+                    sequencialTermo: seqTermo,
+                    tipoTermoNome: t.tipoTermoContratoNome || null,
+                    numeroTermo: t.numeroTermoContrato || null,
+                    objetoTermo: t.objetoTermoContrato || null,
+                    valorAcrescido: typeof t.valorAcrescido === "number" ? t.valorAcrescido : null,
+                    dataAssinatura: parseDateSafe(t.dataAssinatura),
+                    vigenciaInicio: parseDateSafe(t.dataVigenciaInicio),
+                    vigenciaFim: parseDateSafe(t.dataVigenciaFim),
+                    dataAtualizacaoOrigem: parseDateSafe(t.dataAtualizacao),
+                },
+            });
+        }
+    }
+
+    if (Array.isArray(arqsRes.data)) {
+        for (const doc of arqsRes.data) {
+            const seqDoc = Number(doc.sequencialDocumento) || 0;
+            const url = String(doc.url || doc.uri || "");
+            if (!url) continue;
+            await upsertPncpDocumentoComVersao({
+                identificadorOrigem: `contrato:${ncp}:${seqDoc}`,
+                tipoEntidade: "contrato",
+                contratoId: contrato.id,
+                sequencialDocumento: seqDoc,
+                titulo: String(doc.titulo || doc.tipoDocumentoNome || `Contrato ${numero}`),
+                tipoDocumentoNome: doc.tipoDocumentoNome || "Contrato",
+                urlOriginal: url,
+                dataPublicacaoPncp: parseDateSafe(doc.dataPublicacaoPncp),
+            });
+        }
+    }
+
+    return { acao: existing ? "atualizado" : "incluido", contratoId: contrato.id };
+}
+
+export async function upsertPcaPncp(
+    orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
+    item: any
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado" }> {
+    const cnpjOrgao = (item.orgaoEntidadeCnpj || item.cnpjOrgao || orgao.cnpj).replace(/\D/g, "");
+    if (!pertenceAoOrgaoAutorizado(orgao, { cnpjOrgao, codigoUnidade: item.codigoUnidade })) {
+        return { acao: "ignorado" };
+    }
+    const idPcaPncp = String(item.idPcaPncp);
+    const anoPca = Number(item.anoPca) || new Date().getFullYear();
+    const existing = await prisma.pncpPca.findUnique({ where: { idPcaPncp }, select: { id: true } });
+
+    const pca = existing
+        ? await prisma.pncpPca.update({
+              where: { id: existing.id },
+              data: {
+                  anoPca,
+                  codigoUnidade: item.codigoUnidade || null,
+                  nomeUnidade: item.nomeUnidade || null,
+                  dataPublicacaoPncp: parseDateSafe(item.dataPublicacaoPNCP),
+                  dataAtualizacaoOrigem: parseDateSafe(item.dataAtualizacaoGlobal || item.dataAtualizacao),
+                  ultimaSincronizacao: new Date(),
+              },
+              select: { id: true },
+          })
+        : await prisma.pncpPca.create({
+              data: {
+                  idPcaPncp,
+                  anoPca,
+                  cnpjOrgao,
+                  codigoUnidade: item.codigoUnidade || null,
+                  nomeUnidade: item.nomeUnidade || null,
+                  dataPublicacaoPncp: parseDateSafe(item.dataPublicacaoPNCP),
+                  dataAtualizacaoOrigem: parseDateSafe(item.dataAtualizacaoGlobal || item.dataAtualizacao),
+                  linkPncp: `https://pncp.gov.br/app/pca/${cnpjOrgao}/${anoPca}`,
+              },
+              select: { id: true },
+          });
+
+    if (Array.isArray(item.itens)) {
+        for (const it of item.itens) {
+            const numeroItem = Number(it.numeroItem);
+            if (!numeroItem) continue;
+            await prisma.pncpPcaItem.upsert({
+                where: { pcaId_numeroItem: { pcaId: pca.id, numeroItem } },
+                update: {
+                    categoriaItemPcaNome: it.categoriaItemPcaNome || null,
+                    classificacaoCatalogo: it.classificacaoCatalogoNome || null,
+                    codigoClasse: it.codigoClasse || null,
+                    descricao: String(it.descricao || ""),
+                    unidadeFornecimento: it.unidadeFornecimento || null,
+                    quantidadeEstimada: typeof it.quantidadeEstimada === "number" ? it.quantidadeEstimada : null,
+                    valorUnitario: typeof it.valorUnitario === "number" ? it.valorUnitario : null,
+                    valorTotal: typeof it.valorTotal === "number" ? it.valorTotal : null,
+                    valorOrcamentoExercicio: typeof it.valorOrcamentoExercicio === "number" ? it.valorOrcamentoExercicio : null,
+                    dataDesejada: parseDateSafe(it.dataDesejada),
+                    unidadeRequisitante: it.unidadeRequisitante || null,
+                },
+                create: {
+                    pcaId: pca.id,
+                    numeroItem,
+                    categoriaItemPcaNome: it.categoriaItemPcaNome || null,
+                    classificacaoCatalogo: it.classificacaoCatalogoNome || null,
+                    codigoClasse: it.codigoClasse || null,
+                    descricao: String(it.descricao || ""),
+                    unidadeFornecimento: it.unidadeFornecimento || null,
+                    quantidadeEstimada: typeof it.quantidadeEstimada === "number" ? it.quantidadeEstimada : null,
+                    valorUnitario: typeof it.valorUnitario === "number" ? it.valorUnitario : null,
+                    valorTotal: typeof it.valorTotal === "number" ? it.valorTotal : null,
+                    valorOrcamentoExercicio: typeof it.valorOrcamentoExercicio === "number" ? it.valorOrcamentoExercicio : null,
+                    dataDesejada: parseDateSafe(it.dataDesejada),
+                    unidadeRequisitante: it.unidadeRequisitante || null,
+                },
+            });
+        }
+    }
+    return { acao: existing ? "atualizado" : "incluido" };
+}
+
+export async function verificarDocumentosPendentes(limite = 20) {
+    const pendentes = await prisma.pncpDocumento.findMany({
+        where: {
+            origem: "PNCP",
+            linkStatus: { in: ["pendente", "erro"] },
+            tentativasDownload: { lt: 5 },
+        },
+        take: limite,
+        orderBy: { criadoEm: "desc" },
+    });
+
+    let verificados = 0;
+    let erros = 0;
+    for (const doc of pendentes) {
+        const res = await verificarLinkPncp(doc.urlOriginal);
+        verificados++;
+        if (!res.ok) erros++;
+        await prisma.pncpDocumento.update({
+            where: { id: doc.id },
+            data: {
+                linkStatus: res.ok ? "ok" : "erro",
+                linkStatusCode: res.statusCode || null,
+                tentativasDownload: doc.tentativasDownload + 1,
+                ultimoErro: res.error || null,
+                ultimaVerificacao: new Date(),
+            },
+        });
+    }
+    return { verificados, erros };
+}
+
+export async function executarSincronizacaoPncp(options: SyncOptions = {}): Promise<SyncExecucaoResult> {
+    const escopo: EscopoSync = options.escopo || "todos";
+    const origemDisparo = options.origemDisparo || "manual";
+    const maxDurationMs = options.maxDurationMs ?? 42000;
+    const maxPaginasPorEscopo = options.maxPaginasPorEscopo ?? 6;
+    const startMs = Date.now();
+
+    const agora = new Date();
+    const ativa = await prisma.pncpSyncExecucao.findFirst({
+        where: {
+            escopo,
+            status: "executando",
+            leaseExpiraEm: { gt: agora },
+        },
+    });
+    if (ativa) {
+        return {
+            execucaoId: ativa.id,
+            status: "conflito",
+            escopo,
+            consultados: 0,
+            incluidos: 0,
+            atualizados: 0,
+            erros: 0,
+            temMais: false,
+            detalhesErros: [{ escopo, etapa: "lease", erro: "Já existe execução ativa em andamento para este escopo." }],
+            resumo: { leaseExpiraEm: ativa.leaseExpiraEm },
+        };
+    }
+
+    const execucao = await prisma.pncpSyncExecucao.create({
+        data: {
+            escopo,
+            origemDisparo,
+            status: "executando",
+            leaseExpiraEm: new Date(Date.now() + 5 * 60 * 1000),
+        },
+    });
+
+    const orgaos = await ensureOrgaosAutorizados();
+    const config = await getConfiguracaoPncp();
+    const hojeStr = new Date().toISOString().slice(0, 10);
+    const detalhesErros: Array<{ escopo: string; etapa: string; erro: string }> = [];
+    let consultados = 0;
+    let incluidos = 0;
+    let atualizados = 0;
+    let erros = 0;
+    let temMais = false;
+    const resumo: Record<string, any> = {};
+
+    const dentroDoTempo = () => Date.now() - startMs < maxDurationMs;
+
+    try {
+        const subEscopos: Array<"contratacoes" | "atas" | "contratos" | "pca"> =
+            escopo === "todos"
+                ? ["contratacoes", "atas", "contratos", "pca"]
+                : escopo === "documentos"
+                ? []
+                : [escopo];
+
+        for (const sub of subEscopos) {
+            if (!dentroDoTempo()) {
+                temMais = true;
+                break;
+            }
+
+            let ck = await prisma.pncpSyncCheckpoint.findUnique({ where: { escopo: sub } });
+            const modoForcado = Boolean(options.dataInicioOverride && options.dataFimOverride);
+
+            let inicioStr = options.dataInicioOverride || config.dataInicial;
+            let fimStr = options.dataFimOverride || hojeStr;
+            if (!modoForcado && ck?.concluidoCargaInicial && ck.ultimaAtualizacaoSucesso) {
+                const overlap = new Date(ck.ultimaAtualizacaoSucesso);
+                overlap.setUTCDate(overlap.getUTCDate() - config.sobreposicaoDias);
+                inicioStr = overlap.toISOString().slice(0, 10);
+            }
+
+            const windows = buildWindows(inicioStr, fimStr, 90);
+            resumo[sub] = { janelas: windows.length, consultados: 0, incluidos: 0, atualizados: 0 };
+
+            let paginasExecutadas = 0;
+            for (const win of windows) {
+                if (!dentroDoTempo() || paginasExecutadas >= maxPaginasPorEscopo) {
+                    temMais = true;
+                    break;
+                }
+                if (
+                    !modoForcado &&
+                    ck &&
+                    !ck.concluidoCargaInicial &&
+                    ck.dataFimJanela > win.fim
+                ) {
+                    continue;
+                }
+
+                for (const orgao of orgaos) {
+                    if (sub === "contratacoes") {
+                        const mods = ck?.modalidadeAtual ? MODALIDADES_PADRAO.filter((m) => m >= ck!.modalidadeAtual!) : MODALIDADES_PADRAO;
+                        for (const modId of mods) {
+                            let pagina = ck && ck.dataInicioJanela === win.inicio && ck.modalidadeAtual === modId ? ck.ultimaPaginaConcluida + 1 : 1;
+                            while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
+                                const modoConsulta = ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "publicacao";
+                                const res = await fetchContratacoesPorJanela({
+                                    modo: modoConsulta,
+                                    dataInicial: win.inicio,
+                                    dataFinal: win.fim,
+                                    codigoModalidadeContratacao: modId,
+                                    cnpj: orgao.cnpj,
+                                    pagina,
+                                    tamanhoPagina: 50,
+                                });
+                                paginasExecutadas++;
+                                if (res.error) {
+                                    erros++;
+                                    detalhesErros.push({ escopo: sub, etapa: `mod=${modId},pag=${pagina}`, erro: res.error });
+                                    break;
+                                }
+                                const list = res.data?.data || [];
+                                if (list.length === 0) break;
+                                for (const item of list) {
+                                    consultados++;
+                                    resumo[sub].consultados++;
+                                    const r = await upsertContratacaoPncp(orgao, item);
+                                    if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
+                                    if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                                    if (r.licitacaoId && item.anoCompra && item.sequencialCompra) {
+                                        await sincronizarDependentesContratacao(
+                                            r.licitacaoId,
+                                            orgao.cnpj,
+                                            Number(item.anoCompra),
+                                            Number(item.sequencialCompra),
+                                            String(item.numeroControlePNCP),
+                                            Boolean(item.existeResultado)
+                                        );
+                                    }
+                                }
+                                ck = await prisma.pncpSyncCheckpoint.upsert({
+                                    where: { escopo: sub },
+                                    update: {
+                                        dataInicioJanela: win.inicio,
+                                        dataFimJanela: win.fim,
+                                        ultimaPaginaConcluida: pagina,
+                                        modalidadeAtual: modId,
+                                    },
+                                    create: {
+                                        escopo: sub,
+                                        modo: ck?.concluidoCargaInicial ? "incremental" : "inicial",
+                                        dataInicioJanela: win.inicio,
+                                        dataFimJanela: win.fim,
+                                        ultimaPaginaConcluida: pagina,
+                                        modalidadeAtual: modId,
+                                    },
+                                });
+                                if (!res.data || pagina >= res.data.totalPaginas) break;
+                                pagina++;
+                            }
+                        }
+                    } else if (sub === "atas") {
+                        let pagina = 1;
+                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
+                            const res = await fetchAtasPorJanela({
+                                modo: ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "atas",
+                                dataInicial: win.inicio,
+                                dataFinal: win.fim,
+                                cnpj: orgao.cnpj,
+                                pagina,
+                            });
+                            paginasExecutadas++;
+                            if (res.error) {
+                                erros++;
+                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                break;
+                            }
+                            const list = res.data?.data || [];
+                            if (list.length === 0) break;
+                            for (const item of list) {
+                                consultados++;
+                                resumo[sub].consultados++;
+                                const r = await upsertAtaPncp(orgao, item);
+                                if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
+                                if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                            }
+                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            pagina++;
+                        }
+                    } else if (sub === "contratos") {
+                        let pagina = 1;
+                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
+                            const res = await fetchContratosPorJanela({
+                                modo: ck?.concluidoCargaInicial && !modoForcado ? "atualizacao" : "contratos",
+                                dataInicial: win.inicio,
+                                dataFinal: win.fim,
+                                cnpjOrgao: orgao.cnpj,
+                                pagina,
+                            });
+                            paginasExecutadas++;
+                            if (res.error) {
+                                erros++;
+                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                break;
+                            }
+                            const list = res.data?.data || [];
+                            if (list.length === 0) break;
+                            for (const item of list) {
+                                consultados++;
+                                resumo[sub].consultados++;
+                                const r = await upsertContratoPncp(orgao, item);
+                                if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
+                                if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                            }
+                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            pagina++;
+                        }
+                    } else if (sub === "pca") {
+                        let pagina = 1;
+                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
+                            const res = await fetchPcaPorJanela({
+                                dataInicio: win.inicio,
+                                dataFim: win.fim,
+                                cnpj: orgao.cnpj,
+                                pagina,
+                            });
+                            paginasExecutadas++;
+                            if (res.error) {
+                                erros++;
+                                detalhesErros.push({ escopo: sub, etapa: `pag=${pagina}`, erro: res.error });
+                                break;
+                            }
+                            const list = res.data?.data || [];
+                            if (list.length === 0) break;
+                            for (const item of list) {
+                                consultados++;
+                                resumo[sub].consultados++;
+                                const r = await upsertPcaPncp(orgao, item);
+                                if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
+                                if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                            }
+                            if (!res.data || pagina >= res.data.totalPaginas) break;
+                            pagina++;
+                        }
+                    }
+                }
+            }
+
+            if (!temMais && erros === 0) {
+                await prisma.pncpSyncCheckpoint.upsert({
+                    where: { escopo: sub },
+                    update: {
+                        modo: "incremental",
+                        concluidoCargaInicial: true,
+                        ultimaPaginaConcluida: 0,
+                        modalidadeAtual: null,
+                        ultimaAtualizacaoSucesso: new Date(),
+                    },
+                    create: {
+                        escopo: sub,
+                        modo: "incremental",
+                        dataInicioJanela: formatPncpDateParam(new Date(`${inicioStr}T00:00:00Z`)),
+                        dataFimJanela: formatPncpDateParam(new Date(`${fimStr}T00:00:00Z`)),
+                        concluidoCargaInicial: true,
+                        ultimaAtualizacaoSucesso: new Date(),
+                    },
+                });
+            }
+        }
+
+        if (options.verificarLinks || escopo === "documentos") {
+            resumo.documentos = await verificarDocumentosPendentes(20);
+        }
+
+        const statusFinal: "concluida" | "parcial" = temMais || erros > 0 ? "parcial" : "concluida";
+        await prisma.pncpSyncExecucao.update({
+            where: { id: execucao.id },
+            data: {
+                status: statusFinal,
+                finalizadoEm: new Date(),
+                consultados,
+                incluidos,
+                atualizados,
+                erros,
+                detalhesErrosJson: JSON.stringify(detalhesErros),
+                resumoJson: JSON.stringify(resumo),
+            },
+        });
+
+        return {
+            execucaoId: execucao.id,
+            status: statusFinal,
+            escopo,
+            consultados,
+            incluidos,
+            atualizados,
+            erros,
+            temMais,
+            detalhesErros,
+            resumo,
+        };
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : "Erro inesperado";
+        detalhesErros.push({ escopo, etapa: "execucao", erro: msg });
+        await prisma.pncpSyncExecucao.update({
+            where: { id: execucao.id },
+            data: {
+                status: "erro",
+                finalizadoEm: new Date(),
+                consultados,
+                incluidos,
+                atualizados,
+                erros: erros + 1,
+                detalhesErrosJson: JSON.stringify(detalhesErros),
+                resumoJson: JSON.stringify(resumo),
+            },
+        });
+        return {
+            execucaoId: execucao.id,
+            status: "erro",
+            escopo,
+            consultados,
+            incluidos,
+            atualizados,
+            erros: erros + 1,
+            temMais: true,
+            detalhesErros,
+            resumo,
+        };
+    }
+}

@@ -7,7 +7,16 @@ import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidat
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const item = await prisma.licitacao.findUnique({ where: { id: params.id } });
+        const item = await prisma.licitacao.findUnique({
+            where: { id: params.id },
+            include: {
+                itens: { orderBy: { numeroItem: "asc" } },
+                resultados: { orderBy: [{ numeroItem: "asc" }, { ordemClassificacao: "asc" }] },
+                atas: { orderBy: { anoAta: "desc" } },
+                contratos: { orderBy: { criadoEm: "desc" } },
+                pncpDocumentos: { orderBy: [{ faseClassificada: "asc" }, { sequencialDocumento: "asc" }] },
+            },
+        });
         if (!item) return jsonNoStore({ error: "Não encontrada" }, { status: 404 });
         return jsonNoStore(item);
     } catch {
@@ -43,6 +52,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         if (body.fasesDocumentos !== undefined) data.fasesDocumentos = typeof body.fasesDocumentos === "string" ? body.fasesDocumentos : JSON.stringify(body.fasesDocumentos || []);
         if (body.ataRegistroPreco !== undefined) data.ataRegistroPreco = Boolean(body.ataRegistroPreco);
         if (body.adesaoArp !== undefined) data.adesaoArp = Boolean(body.adesaoArp);
+        if (body.faseComplementarResponsavel !== undefined) data.faseComplementarResponsavel = body.faseComplementarResponsavel || null;
+        if (body.faseComplementarData !== undefined) data.faseComplementarData = body.faseComplementarData ? new Date(body.faseComplementarData) : null;
+        if (body.faseComplementarDocUrl !== undefined) data.faseComplementarDocUrl = body.faseComplementarDocUrl || null;
+        if (body.faseComplementarObservacao !== undefined) data.faseComplementarObservacao = body.faseComplementarObservacao || null;
         if (body.documentos !== undefined) data.documentos = typeof body.documentos === "string" ? body.documentos : JSON.stringify(body.documentos || []);
         if (body.resultado !== undefined) data.resultado = body.resultado || null;
         if (body.situacaoPublicacao !== undefined) data.situacaoPublicacao = body.situacaoPublicacao;
