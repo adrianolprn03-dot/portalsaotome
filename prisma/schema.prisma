@@ -1259,6 +1259,8 @@ model PncpSyncCheckpoint {
   dataFimJanela            String
   ultimaPaginaConcluida    Int       @default(0)
   modalidadeAtual          Int?
+  ultimoRegistroId         String?
+  ultimoItemNumero         Int?
   concluidoCargaInicial    Boolean   @default(false)
   ultimaAtualizacaoSucesso DateTime?
   atualizadoEm             DateTime  @updatedAt
