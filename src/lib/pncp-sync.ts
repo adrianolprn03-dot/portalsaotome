@@ -5,6 +5,7 @@ import {
     pertenceAoOrgaoAutorizado,
 } from "@/lib/pncp-config";
 import {
+    type PncpRequestOptions,
     fetchAtaArquivos,
     fetchAtasPorJanela,
     fetchCompraArquivos,
@@ -360,9 +361,26 @@ export async function upsertContratacaoPncp(
     return { acao: "incluido", licitacaoId: created.id };
 }
 
-async function sincronizarDependentesContratacao(licitacaoId: string, cnpj: string, ano: number, seq: number, ncp: string, temResultado?: boolean) {
+function prazoEsgotado(reqOpts?: PncpRequestOptions, minMs = 400): boolean {
+    if (reqOpts?.signal?.aborted) return true;
+    if (reqOpts?.deadlineMs !== undefined && reqOpts.deadlineMs - Date.now() <= minMs) return true;
+    return false;
+}
+
+async function sincronizarDependentesContratacao(
+    licitacaoId: string,
+    cnpj: string,
+    ano: number,
+    seq: number,
+    ncp: string,
+    temResultado?: boolean,
+    reqOpts?: PncpRequestOptions
+): Promise<{ interrompidoPorPrazo: boolean }> {
+    if (prazoEsgotado(reqOpts)) return { interrompidoPorPrazo: true };
+
     // 1. Documentos/retificações
-    const arqs = await fetchCompraArquivos(cnpj, ano, seq);
+    const arqs = await fetchCompraArquivos(cnpj, ano, seq, reqOpts);
+    if (arqs.abortedByBudget) return { interrompidoPorPrazo: true };
     if (Array.isArray(arqs.data)) {
         let primeiroEditalUrl: string | null = null;
         for (const doc of arqs.data) {
@@ -392,10 +410,14 @@ async function sincronizarDependentesContratacao(licitacaoId: string, cnpj: stri
         }
     }
 
+    if (prazoEsgotado(reqOpts)) return { interrompidoPorPrazo: true };
+
     // 2. Itens e Resultados
-    const itensRes = await fetchCompraItens(cnpj, ano, seq);
+    const itensRes = await fetchCompraItens(cnpj, ano, seq, reqOpts);
+    if (itensRes.abortedByBudget) return { interrompidoPorPrazo: true };
     if (Array.isArray(itensRes.data)) {
         for (const it of itensRes.data) {
+            if (prazoEsgotado(reqOpts)) return { interrompidoPorPrazo: true };
             const numeroItem = Number(it.numeroItem);
             if (!numeroItem) continue;
             await prisma.pncpContratacaoItem.upsert({
@@ -427,7 +449,9 @@ async function sincronizarDependentesContratacao(licitacaoId: string, cnpj: stri
             });
 
             if (temResultado || it.temResultado) {
-                const resItem = await fetchCompraItemResultados(cnpj, ano, seq, numeroItem);
+                if (prazoEsgotado(reqOpts)) return { interrompidoPorPrazo: true };
+                const resItem = await fetchCompraItemResultados(cnpj, ano, seq, numeroItem, reqOpts);
+                if (resItem.abortedByBudget) return { interrompidoPorPrazo: true };
                 if (Array.isArray(resItem.data)) {
                     for (const r of resItem.data) {
                         const ordem = Number(r.ordemClassificacaoSrp || 1);
@@ -472,12 +496,14 @@ async function sincronizarDependentesContratacao(licitacaoId: string, cnpj: stri
             }
         }
     }
+    return { interrompidoPorPrazo: false };
 }
 
 export async function upsertAtaPncp(
     orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
-    item: any
-): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; ataId?: string }> {
+    item: any,
+    reqOpts?: PncpRequestOptions
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; ataId?: string; interrompidoPorPrazo?: boolean }> {
     const cnpjOrgao = (item.cnpjOrgao || orgao.cnpj).replace(/\D/g, "");
     const codigoUnidade = item.codigoUnidadeOrgao ? String(item.codigoUnidadeOrgao) : null;
     if (!pertenceAoOrgaoAutorizado(orgao, { cnpjOrgao, codigoUnidade })) return { acao: "ignorado" };
@@ -520,34 +546,48 @@ export async function upsertAtaPncp(
         ? await prisma.pncpAtaRegistroPreco.update({ where: { id: existing.id }, data: payload, select: { id: true } })
         : await prisma.pncpAtaRegistroPreco.create({ data: { numeroControlePncpAta: ncpAta, ...payload }, select: { id: true } });
 
+    let interrompidoPorPrazo = false;
     if (mCompra && seqAtaMatch) {
-        const arqs = await fetchAtaArquivos(cnpjOrgao, Number(mCompra[2]), Number(mCompra[1]), Number(seqAtaMatch[1]));
-        if (Array.isArray(arqs.data)) {
-            for (const doc of arqs.data) {
-                const seqDoc = Number(doc.sequencialDocumento) || 0;
-                const url = String(doc.url || doc.uri || "");
-                if (!url) continue;
-                await upsertPncpDocumentoComVersao({
-                    identificadorOrigem: `ata:${ncpAta}:${seqDoc}`,
-                    tipoEntidade: "ata",
-                    ataId: ata.id,
-                    sequencialDocumento: seqDoc,
-                    titulo: String(doc.titulo || doc.tipoDocumentoNome || `Ata ${payload.numeroAta}`),
-                    tipoDocumentoNome: doc.tipoDocumentoNome || "Ata de Registro de Preços",
-                    urlOriginal: url,
-                    dataPublicacaoPncp: parseDateSafe(doc.dataPublicacaoPncp),
-                });
+        if (prazoEsgotado(reqOpts)) {
+            interrompidoPorPrazo = true;
+        } else {
+            const arqs = await fetchAtaArquivos(
+                cnpjOrgao,
+                Number(mCompra[2]),
+                Number(mCompra[1]),
+                Number(seqAtaMatch[1]),
+                reqOpts
+            );
+            if (arqs.abortedByBudget) {
+                interrompidoPorPrazo = true;
+            } else if (Array.isArray(arqs.data)) {
+                for (const doc of arqs.data) {
+                    const seqDoc = Number(doc.sequencialDocumento) || 0;
+                    const url = String(doc.url || doc.uri || "");
+                    if (!url) continue;
+                    await upsertPncpDocumentoComVersao({
+                        identificadorOrigem: `ata:${ncpAta}:${seqDoc}`,
+                        tipoEntidade: "ata",
+                        ataId: ata.id,
+                        sequencialDocumento: seqDoc,
+                        titulo: String(doc.titulo || doc.tipoDocumentoNome || `Ata ${payload.numeroAta}`),
+                        tipoDocumentoNome: doc.tipoDocumentoNome || "Ata de Registro de Preços",
+                        urlOriginal: url,
+                        dataPublicacaoPncp: parseDateSafe(doc.dataPublicacaoPncp),
+                    });
+                }
             }
         }
     }
 
-    return { acao: existing ? "atualizado" : "incluido", ataId: ata.id };
+    return { acao: existing ? "atualizado" : "incluido", ataId: ata.id, interrompidoPorPrazo };
 }
 
 export async function upsertContratoPncp(
     orgao: { cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
-    item: any
-): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; contratoId?: string }> {
+    item: any,
+    reqOpts?: PncpRequestOptions
+): Promise<{ acao: "incluido" | "atualizado" | "ignorado"; contratoId?: string; interrompidoPorPrazo?: boolean }> {
     const cnpjOrgao = (item.orgaoEntidade?.cnpj || orgao.cnpj).replace(/\D/g, "");
     const codigoUnidade = item.unidadeOrgao?.codigoUnidade ? String(item.unidadeOrgao.codigoUnidade) : null;
     if (
@@ -629,10 +669,17 @@ export async function upsertContratoPncp(
               select: { id: true },
           });
 
+    if (prazoEsgotado(reqOpts)) {
+        return { acao: existing ? "atualizado" : "incluido", contratoId: contrato.id, interrompidoPorPrazo: true };
+    }
+
     const [termosRes, arqsRes] = await Promise.all([
-        fetchContratoTermos(cnpjOrgao, ano, seq),
-        fetchContratoArquivos(cnpjOrgao, ano, seq),
+        fetchContratoTermos(cnpjOrgao, ano, seq, reqOpts),
+        fetchContratoArquivos(cnpjOrgao, ano, seq, reqOpts),
     ]);
+    if (termosRes.abortedByBudget || arqsRes.abortedByBudget) {
+        return { acao: existing ? "atualizado" : "incluido", contratoId: contrato.id, interrompidoPorPrazo: true };
+    }
 
     if (Array.isArray(termosRes.data)) {
         for (const t of termosRes.data) {
@@ -768,7 +815,10 @@ export async function upsertPcaPncp(
     return { acao: existing ? "atualizado" : "incluido" };
 }
 
-export async function verificarDocumentosPendentes(limite = 20) {
+export async function verificarDocumentosPendentes(
+    limite = 20,
+    reqOpts?: PncpRequestOptions
+): Promise<{ verificados: number; erros: number; interrompidoPorPrazo: boolean }> {
     const pendentes = await prisma.pncpDocumento.findMany({
         where: {
             origem: "PNCP",
@@ -781,8 +831,17 @@ export async function verificarDocumentosPendentes(limite = 20) {
 
     let verificados = 0;
     let erros = 0;
+    let interrompidoPorPrazo = false;
     for (const doc of pendentes) {
-        const res = await verificarLinkPncp(doc.urlOriginal);
+        if (prazoEsgotado(reqOpts, 500)) {
+            interrompidoPorPrazo = true;
+            break;
+        }
+        const res = await verificarLinkPncp(doc.urlOriginal, reqOpts);
+        if (res.abortedByBudget) {
+            interrompidoPorPrazo = true;
+            break;
+        }
         verificados++;
         if (!res.ok) erros++;
         await prisma.pncpDocumento.update({
@@ -796,15 +855,18 @@ export async function verificarDocumentosPendentes(limite = 20) {
             },
         });
     }
-    return { verificados, erros };
+    return { verificados, erros, interrompidoPorPrazo };
 }
 
 export async function executarSincronizacaoPncp(options: SyncOptions = {}): Promise<SyncExecucaoResult> {
     const escopo: EscopoSync = options.escopo || "todos";
     const origemDisparo = options.origemDisparo || "manual";
-    const maxDurationMs = options.maxDurationMs ?? 28000;
-    const maxPaginasPorEscopo = options.maxPaginasPorEscopo ?? 14;
     const startMs = Date.now();
+    const maxDurationMs = Math.max(5000, options.maxDurationMs ?? 28000);
+    const reserveMs = Math.min(3500, Math.floor(maxDurationMs * 0.15));
+    const hardDeadlineMs = startMs + maxDurationMs;
+    const workDeadlineMs = hardDeadlineMs - reserveMs;
+    const maxPaginasPorEscopo = options.maxPaginasPorEscopo ?? 14;
 
     const agora = new Date();
     const ativa = await prisma.pncpSyncExecucao.findFirst({
@@ -847,9 +909,31 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
     let atualizados = 0;
     let erros = 0;
     let temMais = false;
+    let etapaAtual = "inicializacao";
+    const checkpointsLog: Record<string, { inicial: unknown; final: unknown }> = {};
     const resumo: Record<string, any> = {};
 
-    const dentroDoTempo = () => Date.now() - startMs < maxDurationMs;
+    const tempoRestanteWorkMs = (deadline = workDeadlineMs) => deadline - Date.now();
+    const dentroDoTempo = (minBufferMs = 400, deadline = workDeadlineMs) => tempoRestanteWorkMs(deadline) > minBufferMs;
+    const snapshotCheckpoint = (
+        c: {
+            modo: string;
+            dataInicioJanela: string;
+            dataFimJanela: string;
+            ultimaPaginaConcluida: number;
+            modalidadeAtual: number | null;
+            concluidoCargaInicial: boolean;
+        } | null
+    ) =>
+        c
+            ? {
+                  modo: c.modo,
+                  janela: `${c.dataInicioJanela}-${c.dataFimJanela}`,
+                  pagina: c.ultimaPaginaConcluida,
+                  modalidade: c.modalidadeAtual,
+                  concluido: c.concluidoCargaInicial,
+              }
+            : null;
 
     const salvarCheckpoint = async (
         sub: string,
@@ -895,13 +979,23 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                 ? []
                 : [escopo];
 
-        for (const sub of subEscopos) {
-            if (!dentroDoTempo()) {
+        for (let sIdx = 0; sIdx < subEscopos.length; sIdx++) {
+            const sub = subEscopos[sIdx];
+            if (!dentroDoTempo(600)) {
                 temMais = true;
                 break;
             }
 
+            const scopesRestantes = subEscopos.length - sIdx;
+            const scopeBudgetMs =
+                scopesRestantes > 1
+                    ? Math.max(4000, Math.floor(tempoRestanteWorkMs() / scopesRestantes))
+                    : tempoRestanteWorkMs();
+            const scopeDeadlineMs = Math.min(workDeadlineMs, Date.now() + scopeBudgetMs);
+            const scopeReqOpts: PncpRequestOptions = { deadlineMs: scopeDeadlineMs };
+
             let ck = await prisma.pncpSyncCheckpoint.findUnique({ where: { escopo: sub } });
+            const checkpointInicial = snapshotCheckpoint(ck);
             const modoForcado = Boolean(options.dataInicioOverride && options.dataFimOverride);
             const modoSub: "inicial" | "incremental" = !modoForcado && ck?.concluidoCargaInicial ? "incremental" : "inicial";
 
@@ -929,7 +1023,7 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
 
             for (let wIdx = 0; wIdx < windows.length; wIdx++) {
                 const win = windows[wIdx];
-                if (!dentroDoTempo() || paginasExecutadas >= maxPaginasPorEscopo) {
+                if (!dentroDoTempo(400, scopeDeadlineMs) || paginasExecutadas >= maxPaginasPorEscopo) {
                     subInterrompido = true;
                     temMais = true;
                     break;
@@ -952,7 +1046,7 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
 
                         for (let mIdx = modStartIdx; mIdx < MODALIDADES_PADRAO.length; mIdx++) {
                             const modId = MODALIDADES_PADRAO[mIdx];
-                            if (!dentroDoTempo() || paginasExecutadas >= maxPaginasPorEscopo) {
+                            if (!dentroDoTempo(400, scopeDeadlineMs) || paginasExecutadas >= maxPaginasPorEscopo) {
                                 subInterrompido = true;
                                 temMais = true;
                                 break;
@@ -968,18 +1062,27 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                     : 1;
 
                             let modConcluida = false;
-                            while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
+                            while (dentroDoTempo(400, scopeDeadlineMs) && paginasExecutadas < maxPaginasPorEscopo) {
+                                etapaAtual = `${sub}:${win.inicio}-${win.fim}:mod=${modId}:pag=${pagina}`;
                                 const modoConsulta = modoSub === "incremental" ? "atualizacao" : "publicacao";
-                                const res = await fetchContratacoesPorJanela({
-                                    modo: modoConsulta,
-                                    dataInicial: win.inicio,
-                                    dataFinal: win.fim,
-                                    codigoModalidadeContratacao: modId,
-                                    cnpj: orgao.cnpj,
-                                    pagina,
-                                    tamanhoPagina: 50,
-                                });
+                                const res = await fetchContratacoesPorJanela(
+                                    {
+                                        modo: modoConsulta,
+                                        dataInicial: win.inicio,
+                                        dataFinal: win.fim,
+                                        codigoModalidadeContratacao: modId,
+                                        cnpj: orgao.cnpj,
+                                        pagina,
+                                        tamanhoPagina: 50,
+                                    },
+                                    scopeReqOpts
+                                );
                                 paginasExecutadas++;
+                                if (res.abortedByBudget) {
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                                 if (res.error) {
                                     erros++;
                                     errosSub++;
@@ -989,23 +1092,38 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                     break;
                                 }
                                 const list = res.data?.data || [];
+                                let interrompidoMidPage = false;
                                 for (const item of list) {
+                                    if (!dentroDoTempo(400, scopeDeadlineMs)) {
+                                        interrompidoMidPage = true;
+                                        subInterrompido = true;
+                                        temMais = true;
+                                        break;
+                                    }
                                     consultados++;
                                     resumo[sub].consultados++;
                                     const r = await upsertContratacaoPncp(orgao, item);
                                     if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                     if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
                                     if (r.licitacaoId && item.anoCompra && item.sequencialCompra) {
-                                        await sincronizarDependentesContratacao(
+                                        const dep = await sincronizarDependentesContratacao(
                                             r.licitacaoId,
                                             orgao.cnpj,
                                             Number(item.anoCompra),
                                             Number(item.sequencialCompra),
                                             String(item.numeroControlePNCP),
-                                            Boolean(item.existeResultado)
+                                            Boolean(item.existeResultado),
+                                            scopeReqOpts
                                         );
+                                        if (dep.interrompidoPorPrazo) {
+                                            interrompidoMidPage = true;
+                                            subInterrompido = true;
+                                            temMais = true;
+                                            break;
+                                        }
                                     }
                                 }
+                                if (interrompidoMidPage) break;
 
                                 const totalPaginas = res.data?.totalPaginas ?? 1;
                                 const ultimaPaginaDaMod = list.length === 0 || pagina >= totalPaginas;
@@ -1048,15 +1166,24 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
                                 ? ck.ultimaPaginaConcluida + 1
                                 : 1;
-                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
-                            const res = await fetchAtasPorJanela({
-                                modo: modoSub === "incremental" ? "atualizacao" : "atas",
-                                dataInicial: win.inicio,
-                                dataFinal: win.fim,
-                                cnpj: orgao.cnpj,
-                                pagina,
-                            });
+                        while (dentroDoTempo(400, scopeDeadlineMs) && paginasExecutadas < maxPaginasPorEscopo) {
+                            etapaAtual = `${sub}:${win.inicio}-${win.fim}:pag=${pagina}`;
+                            const res = await fetchAtasPorJanela(
+                                {
+                                    modo: modoSub === "incremental" ? "atualizacao" : "atas",
+                                    dataInicial: win.inicio,
+                                    dataFinal: win.fim,
+                                    cnpj: orgao.cnpj,
+                                    pagina,
+                                },
+                                scopeReqOpts
+                            );
                             paginasExecutadas++;
+                            if (res.abortedByBudget) {
+                                subInterrompido = true;
+                                temMais = true;
+                                break;
+                            }
                             if (res.error) {
                                 erros++;
                                 errosSub++;
@@ -1066,13 +1193,28 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 break;
                             }
                             const list = res.data?.data || [];
+                            let interrompidoMidPage = false;
                             for (const item of list) {
+                                if (!dentroDoTempo(400, scopeDeadlineMs)) {
+                                    interrompidoMidPage = true;
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                                 consultados++;
                                 resumo[sub].consultados++;
-                                const r = await upsertAtaPncp(orgao, item);
+                                const r = await upsertAtaPncp(orgao, item, scopeReqOpts);
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                                if (r.interrompidoPorPrazo) {
+                                    interrompidoMidPage = true;
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                             }
+                            if (interrompidoMidPage) break;
+
                             const totalPaginas = res.data?.totalPaginas ?? 1;
                             const fimJanela = list.length === 0 || pagina >= totalPaginas;
                             if (fimJanela) {
@@ -1104,15 +1246,24 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
                                 ? ck.ultimaPaginaConcluida + 1
                                 : 1;
-                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
-                            const res = await fetchContratosPorJanela({
-                                modo: modoSub === "incremental" ? "atualizacao" : "contratos",
-                                dataInicial: win.inicio,
-                                dataFinal: win.fim,
-                                cnpjOrgao: orgao.cnpj,
-                                pagina,
-                            });
+                        while (dentroDoTempo(400, scopeDeadlineMs) && paginasExecutadas < maxPaginasPorEscopo) {
+                            etapaAtual = `${sub}:${win.inicio}-${win.fim}:pag=${pagina}`;
+                            const res = await fetchContratosPorJanela(
+                                {
+                                    modo: modoSub === "incremental" ? "atualizacao" : "contratos",
+                                    dataInicial: win.inicio,
+                                    dataFinal: win.fim,
+                                    cnpjOrgao: orgao.cnpj,
+                                    pagina,
+                                },
+                                scopeReqOpts
+                            );
                             paginasExecutadas++;
+                            if (res.abortedByBudget) {
+                                subInterrompido = true;
+                                temMais = true;
+                                break;
+                            }
                             if (res.error) {
                                 erros++;
                                 errosSub++;
@@ -1122,13 +1273,28 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 break;
                             }
                             const list = res.data?.data || [];
+                            let interrompidoMidPage = false;
                             for (const item of list) {
+                                if (!dentroDoTempo(400, scopeDeadlineMs)) {
+                                    interrompidoMidPage = true;
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                                 consultados++;
                                 resumo[sub].consultados++;
-                                const r = await upsertContratoPncp(orgao, item);
+                                const r = await upsertContratoPncp(orgao, item, scopeReqOpts);
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
+                                if (r.interrompidoPorPrazo) {
+                                    interrompidoMidPage = true;
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                             }
+                            if (interrompidoMidPage) break;
+
                             const totalPaginas = res.data?.totalPaginas ?? 1;
                             const fimJanela = list.length === 0 || pagina >= totalPaginas;
                             if (fimJanela) {
@@ -1160,14 +1326,23 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                             modoSub === "inicial" && !modoForcado && ck && ck.dataInicioJanela === win.inicio
                                 ? ck.ultimaPaginaConcluida + 1
                                 : 1;
-                        while (dentroDoTempo() && paginasExecutadas < maxPaginasPorEscopo) {
-                            const res = await fetchPcaPorJanela({
-                                dataInicio: win.inicio,
-                                dataFim: win.fim,
-                                cnpj: orgao.cnpj,
-                                pagina,
-                            });
+                        while (dentroDoTempo(400, scopeDeadlineMs) && paginasExecutadas < maxPaginasPorEscopo) {
+                            etapaAtual = `${sub}:${win.inicio}-${win.fim}:pag=${pagina}`;
+                            const res = await fetchPcaPorJanela(
+                                {
+                                    dataInicio: win.inicio,
+                                    dataFim: win.fim,
+                                    cnpj: orgao.cnpj,
+                                    pagina,
+                                },
+                                scopeReqOpts
+                            );
                             paginasExecutadas++;
+                            if (res.abortedByBudget) {
+                                subInterrompido = true;
+                                temMais = true;
+                                break;
+                            }
                             if (res.error) {
                                 erros++;
                                 errosSub++;
@@ -1177,13 +1352,22 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                                 break;
                             }
                             const list = res.data?.data || [];
+                            let interrompidoMidPage = false;
                             for (const item of list) {
+                                if (!dentroDoTempo(400, scopeDeadlineMs)) {
+                                    interrompidoMidPage = true;
+                                    subInterrompido = true;
+                                    temMais = true;
+                                    break;
+                                }
                                 consultados++;
                                 resumo[sub].consultados++;
                                 const r = await upsertPcaPncp(orgao, item);
                                 if (r.acao === "incluido") { incluidos++; resumo[sub].incluidos++; }
                                 if (r.acao === "atualizado") { atualizados++; resumo[sub].atualizados++; }
                             }
+                            if (interrompidoMidPage) break;
+
                             const totalPaginas = res.data?.totalPaginas ?? 1;
                             const fimJanela = list.length === 0 || pagina >= totalPaginas;
                             if (fimJanela) {
@@ -1218,7 +1402,7 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
 
             if (!subInterrompido && errosSub === 0 && windows.length > 0) {
                 const ultimaWin = windows[windows.length - 1];
-                await salvarCheckpoint(sub, {
+                ck = await salvarCheckpoint(sub, {
                     modo: "incremental",
                     dataInicioJanela: ultimaWin.inicio,
                     dataFimJanela: ultimaWin.fim,
@@ -1228,11 +1412,36 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                     ultimaAtualizacaoSucesso: new Date(),
                 });
             }
+
+            checkpointsLog[sub] = {
+                inicial: checkpointInicial,
+                final: snapshotCheckpoint(ck ?? null),
+            };
         }
 
         if (options.verificarLinks || escopo === "documentos") {
-            resumo.documentos = await verificarDocumentosPendentes(20);
+            if (dentroDoTempo(600)) {
+                etapaAtual = "documentos:verificar";
+                const docRes = await verificarDocumentosPendentes(20, { deadlineMs: workDeadlineMs });
+                resumo.documentos = docRes;
+                if (docRes.interrompidoPorPrazo) {
+                    temMais = true;
+                }
+            } else {
+                resumo.documentos = { verificados: 0, erros: 0, interrompidoPorPrazo: true };
+                if (escopo === "documentos") temMais = true;
+            }
         }
+
+        etapaAtual = "finalizacao";
+        const duracaoMs = Date.now() - startMs;
+        resumo.observabilidade = {
+            duracaoMs,
+            maxDurationMs,
+            reserveMs,
+            etapaFinal: etapaAtual,
+            checkpoints: checkpointsLog,
+        };
 
         const statusFinal: "concluida" | "parcial" = temMais || erros > 0 ? "parcial" : "concluida";
         await prisma.pncpSyncExecucao.update({
@@ -1249,6 +1458,19 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
             },
         });
 
+        console.info(
+            "[pncp-sync]",
+            JSON.stringify({
+                execucaoId: execucao.id,
+                escopo,
+                status: statusFinal,
+                duracaoMs,
+                temMais,
+                etapaFinal: etapaAtual,
+                checkpoints: checkpointsLog,
+            })
+        );
+
         return {
             execucaoId: execucao.id,
             status: statusFinal,
@@ -1263,7 +1485,15 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
         };
     } catch (err) {
         const msg = err instanceof Error ? err.message : "Erro inesperado";
-        detalhesErros.push({ escopo, etapa: "execucao", erro: msg });
+        const duracaoMs = Date.now() - startMs;
+        detalhesErros.push({ escopo, etapa: etapaAtual, erro: msg });
+        resumo.observabilidade = {
+            duracaoMs,
+            maxDurationMs,
+            reserveMs,
+            etapaFinal: etapaAtual,
+            checkpoints: checkpointsLog,
+        };
         await prisma.pncpSyncExecucao.update({
             where: { id: execucao.id },
             data: {
@@ -1277,6 +1507,17 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
                 resumoJson: JSON.stringify(resumo),
             },
         });
+        console.error(
+            "[pncp-sync]",
+            JSON.stringify({
+                execucaoId: execucao.id,
+                escopo,
+                status: "erro",
+                duracaoMs,
+                etapaFinal: etapaAtual,
+                erro: msg,
+            })
+        );
         return {
             execucaoId: execucao.id,
             status: "erro",
