@@ -140,12 +140,16 @@ export default function LicitacoesClient() {
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
         const payload = filtrados.map(l => ({
             "Número": l.numero,
+            "Nº Processo": l.numeroProcesso || l.numero,
             "Modalidade": modalidadeLabel[l.modalidade] || l.modalidade,
             "Objeto": l.objeto,
             "Secretaria": l.secretaria,
-            "Valor Estimado": formatarMoeda(l.valor),
-            "Status": statusConfig[l.status]?.label || l.status,
-            "Ano": l.ano
+            "Data Abertura": l.dataAbertura ? new Date(l.dataAbertura).toLocaleDateString("pt-BR") : "—",
+            "Valor Estimado": formatarMoeda(l.valorEstimado ?? l.valor),
+            "Valor Homologado": l.valorHomologado ? formatarMoeda(l.valorHomologado) : "—",
+            "Situação": statusConfig[l.status]?.label || l.status,
+            "Ano": l.ano,
+            "Edital": l.editalUrl || l.arquivo || "Não informado",
         }));
 
         const filename = `licitacoes_municipais_${anoFiltro}`;
@@ -232,6 +236,17 @@ export default function LicitacoesClient() {
                                 <FaBuildingColumns /> Base Municipal
                             </span>
                         </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <a href="/transparencia/atas-registro" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
+                            Atas de Registro / SRP (8.5)
+                        </a>
+                        <a href="/transparencia/plano-contratacao" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
+                            Plano de Contratações Anual (8.6)
+                        </a>
+                        <a href="/transparencia/sancoes-administrativas" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
+                            Sanções Administrativas (8.7)
+                        </a>
                     </div>
                 </motion.div>
 
@@ -498,11 +513,18 @@ export default function LicitacoesClient() {
                                                             </div>
 
                                                             {/* Valor Bento */}
-                                                            <div className="lg:text-right flex flex-col justify-center">
-                                                                <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2 block font-mono">VALOR ESTIMADO</span>
-                                                                <div className="text-5xl font-black text-slate-900 tracking-tighter bg-slate-50 px-10 py-4 rounded-[2rem] border border-slate-100 inline-block lg:self-end shadow-sm group-hover:scale-105 transition-transform duration-500 tabular-nums">
-                                                                    {formatarMoeda(l.valor)}
+                                                            <div className="lg:text-right flex flex-col justify-center gap-2">
+                                                                <div>
+                                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 block font-mono">VALOR ESTIMADO</span>
+                                                                    <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tighter bg-slate-50 px-8 py-3 rounded-[1.5rem] border border-slate-100 inline-block lg:self-end shadow-sm tabular-nums">
+                                                                        {formatarMoeda(l.valorEstimado ?? l.valor)}
+                                                                    </div>
                                                                 </div>
+                                                                {l.valorHomologado !== null && l.valorHomologado !== undefined && (
+                                                                    <div className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl inline-block lg:self-end tabular-nums">
+                                                                        Homologado: {formatarMoeda(l.valorHomologado)}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
 

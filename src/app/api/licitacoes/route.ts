@@ -1,9 +1,16 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requireServerAuth, canAccessSecretaria } from "@/lib/rbac";
 import { registrarHistoricoAlteracao } from "@/lib/audit";
 import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidate-site";
+
+function extrairNumeroSequencial(numero: string): number {
+    const m = /^\s*(\d+)/.exec(numero || "");
+    return m ? parseInt(m[1], 10) : 0;
+}
 
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
@@ -14,8 +21,13 @@ export async function GET(req: NextRequest) {
     const mes = searchParams.get("mes");
     const query = searchParams.get("query");
     const ataRegistroPreco = searchParams.get("ataRegistroPreco");
+    const incluirRascunhos = searchParams.get("incluirRascunhos") === "true";
 
+    const session = incluirRascunhos ? await getServerSession(authOptions) : null;
     const where: any = {};
+    if (!session) {
+        where.situacaoPublicacao = "publicado";
+    }
     if (status) where.status = status;
     if (secretaria) where.secretaria = { contains: secretaria, mode: "insensitive" };
     if (modalidade) where.modalidade = { contains: modalidade, mode: "insensitive" };
@@ -40,7 +52,7 @@ export async function GET(req: NextRequest) {
     }
 
     try {
-        const [items, total] = await Promise.all([
+        const [rawItems, total] = await Promise.all([
             prisma.licitacao.findMany({
                 where,
                 orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
@@ -65,6 +77,15 @@ export async function GET(req: NextRequest) {
             }),
             prisma.licitacao.count({ where }),
         ]);
+
+        // PNTP 8.1: ordenação sequencial por exercício e número do certame
+        const items = [...rawItems].sort((a, b) => {
+            if (b.ano !== a.ano) return b.ano - a.ano;
+            const diffNum = extrairNumeroSequencial(b.numero) - extrairNumeroSequencial(a.numero);
+            if (diffNum !== 0) return diffNum;
+            return a.numero.localeCompare(b.numero, "pt-BR");
+        });
+
         return jsonNoStore({ items, total });
     } catch {
         return jsonNoStore({ error: "Erro interno ao consultar licitações" }, { status: 500 });
