@@ -20,18 +20,31 @@ function limparToken(valor: string) {
         .trim();
 }
 
+function logMotivoAuthPncp(motivo: "variável ausente" | "cabeçalho ausente" | "formato inválido" | "token divergente") {
+    // Log de diagnóstico sem expor token ou conteúdo do cabeçalho
+    console.warn("[pncp-auth]", motivo);
+}
+
 function autorizarServicoPncp(req: NextRequest) {
     const token = limparToken(process.env.PNCP_SYNC_TOKEN ?? "");
     if (!token || token.length < 32) {
+        logMotivoAuthPncp("variável ausente");
         return jsonNoStore({ erro: "Sincronização PNCP indisponível (token não configurado)" }, { status: 503 });
     }
-    const authHeader = (req.headers.get("authorization") ?? "").trim();
+    const rawAuth = req.headers.get("authorization");
+    if (!rawAuth || !rawAuth.trim()) {
+        logMotivoAuthPncp("cabeçalho ausente");
+        return jsonNoStore({ erro: "Não autorizado" }, { status: 401 });
+    }
+    const authHeader = rawAuth.trim();
     if (!/^Bearer\s+/i.test(authHeader)) {
+        logMotivoAuthPncp("formato inválido");
         return jsonNoStore({ erro: "Não autorizado" }, { status: 401 });
     }
     const recebido = limparToken(authHeader);
     const digest = (v: string) => createHash("sha256").update(v).digest();
     if (!recebido || !timingSafeEqual(digest(recebido), digest(token))) {
+        logMotivoAuthPncp("token divergente");
         return jsonNoStore({ erro: "Não autorizado" }, { status: 401 });
     }
     return null;
