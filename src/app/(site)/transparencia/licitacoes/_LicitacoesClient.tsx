@@ -30,9 +30,21 @@ import TransparencyFilters from "@/components/transparencia/TransparencyFilters"
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
 import ListaPNCP from "@/components/transparencia/integracao/ListaPNCP";
+import PNCPDocumentosModal from "@/components/transparencia/integracao/PNCPDocumentosModal";
 import { motion, AnimatePresence } from "framer-motion";
 
 const CHART_COLORS = ["#01b0ef", "#fdb913", "#10B981", "#01b0ef", "#8B5CF6", "#EC4899", "#fdb913", "#64748B"];
+
+type PncpDocResumo = {
+    id: string;
+    titulo: string;
+    tipoDocumentoNome?: string | null;
+    faseClassificada: string;
+    urlOriginal: string;
+    urlCopiaLocal?: string | null;
+    versao?: number;
+    origem?: string;
+};
 
 type Licitacao = {
     id: string;
@@ -49,6 +61,17 @@ type Licitacao = {
     dataAbertura?: string;
     editalUrl?: string | null;
     arquivo?: string | null;
+    pncpAno?: number | null;
+    pncpSequencial?: number | null;
+    cnpjOrgao?: string | null;
+    linkPncp?: string | null;
+    numeroControlePncp?: string | null;
+    _count?: {
+        itens?: number;
+        resultados?: number;
+        pncpDocumentos?: number;
+        contratos?: number;
+    };
     ataRegistroPreco?: boolean;
     adesaoArp?: boolean;
     fasesDocumentos?: Array<{ fase?: string; tipo?: string; titulo?: string; url?: string }> | string | null;
@@ -105,6 +128,43 @@ export default function LicitacoesClient() {
     const [tab, setTab] = useState<"municipal" | "federal">("municipal");
     const [abaVisual, setAbaVisual] = useState<"processos" | "graficos">("processos");
     const [selectedLicitacao, setSelectedLicitacao] = useState<Licitacao | null>(null);
+    const [detalheDocsLoading, setDetalheDocsLoading] = useState(false);
+    const [detalheDocsErro, setDetalheDocsErro] = useState<string | null>(null);
+    const [detalhePncpDocs, setDetalhePncpDocs] = useState<PncpDocResumo[]>([]);
+    const [detalheRecarregarKey, setDetalheRecarregarKey] = useState(0);
+
+    useEffect(() => {
+        if (!selectedLicitacao?.id) {
+            setDetalhePncpDocs([]);
+            setDetalheDocsErro(null);
+            setDetalheDocsLoading(false);
+            return;
+        }
+        let cancelled = false;
+        const loadDetalhes = async () => {
+            setDetalheDocsLoading(true);
+            setDetalheDocsErro(null);
+            try {
+                const res = await fetch(`/api/licitacoes/${selectedLicitacao.id}`, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (!cancelled) {
+                    setDetalhePncpDocs(Array.isArray(data.pncpDocumentos) ? data.pncpDocumentos : []);
+                }
+            } catch {
+                if (!cancelled) {
+                    setDetalhePncpDocs([]);
+                    setDetalheDocsErro("Não foi possível carregar os documentos vinculados no momento.");
+                }
+            } finally {
+                if (!cancelled) setDetalheDocsLoading(false);
+            }
+        };
+        loadDetalhes();
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedLicitacao?.id, detalheRecarregarKey]);
 
     const buildQueryParams = (extra?: Record<string, string>) => {
         const query = new URLSearchParams();
@@ -668,16 +728,29 @@ export default function LicitacoesClient() {
                                                         <div className="mt-10 flex flex-wrap justify-end gap-3">
                                                             <a
                                                                 href={`/transparencia/licitacoes/${l.id}`}
-                                                                className="h-12 flex items-center gap-2 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all"
+                                                                className="h-12 flex items-center gap-2 px-5 sm:px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all"
                                                             >
                                                                 Página Completa
                                                             </a>
-                                                            {(l as any).linkPncp && (
+                                                            <PNCPDocumentosModal
+                                                                licitacaoId={l.id}
+                                                                anoCompra={l.pncpAno || l.ano}
+                                                                sequencialCompra={l.pncpSequencial || 0}
+                                                                numeroCompra={l.numero}
+                                                                objetoCompra={l.objeto}
+                                                                cnpjOrgao={l.cnpjOrgao || "08080210000149"}
+                                                                linkPncp={l.linkPncp}
+                                                                numeroControlePncp={l.numeroControlePncp}
+                                                                quantidadeDocumentos={l._count?.pncpDocumentos}
+                                                                buttonLabel="Ver Documentos"
+                                                                buttonClassName="h-12 flex items-center gap-2 px-5 sm:px-6 bg-slate-100 text-slate-800 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-all"
+                                                            />
+                                                            {l.linkPncp && (
                                                                 <a
-                                                                    href={(l as any).linkPncp}
+                                                                    href={l.linkPncp}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="h-12 flex items-center gap-2 px-6 bg-blue-50 text-blue-700 border border-blue-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-100 transition-all"
+                                                                    className="h-12 flex items-center gap-2 px-5 sm:px-6 bg-blue-50 text-blue-700 border border-blue-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-100 transition-all"
                                                                 >
                                                                     PNCP Original <FaExternalLinkAlt size={10} />
                                                                 </a>
@@ -685,7 +758,7 @@ export default function LicitacoesClient() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setSelectedLicitacao(l)}
-                                                                className="h-12 flex items-center gap-2 px-6 bg-white text-slate-700 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
+                                                                className="h-12 flex items-center gap-2 px-5 sm:px-6 bg-white text-slate-700 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
                                                             >
                                                                 Resumo Rápido
                                                             </button>
@@ -694,7 +767,7 @@ export default function LicitacoesClient() {
                                                                     href={l.editalUrl || l.arquivo || "#"}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="h-14 flex items-center gap-4 px-10 bg-[#01b0ef] text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#0098d4] transition-all shadow-lg shadow-[#01b0ef]/20 group/btn active:scale-95"
+                                                                    className="h-14 flex items-center gap-4 px-8 sm:px-10 bg-[#01b0ef] text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#0098d4] transition-all shadow-lg shadow-[#01b0ef]/20 group/btn active:scale-95"
                                                                 >
                                                                     <FaFileLines size={14} />
                                                                     Baixar Edital Oficial
@@ -704,7 +777,7 @@ export default function LicitacoesClient() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setSelectedLicitacao(l)}
-                                                                    className="h-14 flex items-center gap-4 px-10 bg-[#01b0ef] text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#0098d4] transition-all shadow-lg shadow-[#01b0ef]/20 group/btn active:scale-95"
+                                                                    className="h-14 flex items-center gap-4 px-8 sm:px-10 bg-[#01b0ef] text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#0098d4] transition-all shadow-lg shadow-[#01b0ef]/20 group/btn active:scale-95"
                                                                 >
                                                                     <FaFileLines size={14} />
                                                                     Visualizar Edital e Anexos
@@ -873,7 +946,53 @@ export default function LicitacoesClient() {
                                     </div>
                                 )}
 
-                                {/* Relação de Documentos das Fases Interna e Externa (8.3 e 8.4) */}
+                                {/* Relação de Documentos das Fases Interna e Externa (8.3 e 8.4) + PNCP */}
+                                {detalheDocsLoading && (
+                                    <div className="flex items-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 mb-3">
+                                        <FaSpinner className="animate-spin text-[#01b0ef]" />
+                                        <span>Consultando anexos vinculados ao processo...</span>
+                                    </div>
+                                )}
+
+                                {!detalheDocsLoading && detalheDocsErro && (
+                                    <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 mb-3">
+                                        <span>{detalheDocsErro}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDetalheRecarregarKey((k) => k + 1)}
+                                            className="px-3 py-1 rounded-lg bg-red-600 text-white font-bold text-[11px]"
+                                        >
+                                            Tentar novamente
+                                        </button>
+                                    </div>
+                                )}
+
+                                {!detalheDocsLoading && detalhePncpDocs.length > 0 && (
+                                    <div className="space-y-2 mb-4">
+                                        <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
+                                            Documentos Sincronizados (PNCP)
+                                        </span>
+                                        {detalhePncpDocs.map((doc) => (
+                                            <div key={doc.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs">
+                                                <div className="min-w-0">
+                                                    <span className="font-bold text-slate-800 block truncate">{doc.titulo}</span>
+                                                    <span className="text-[10px] text-slate-500">
+                                                        {doc.tipoDocumentoNome || "Documento"} · v{doc.versao ?? 1} · {doc.origem || "PNCP"}
+                                                    </span>
+                                                </div>
+                                                <a
+                                                    href={doc.urlCopiaLocal || doc.urlOriginal}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#01b0ef] text-white font-bold hover:bg-[#0098d4]"
+                                                >
+                                                    Abrir PDF <FaExternalLinkAlt size={9} />
+                                                </a>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
                                 {(() => {
                                     let docs: any[] = [];
                                     if (Array.isArray(selectedLicitacao.fasesDocumentos)) {
@@ -882,13 +1001,25 @@ export default function LicitacoesClient() {
                                         try { docs = JSON.parse(selectedLicitacao.fasesDocumentos); } catch { }
                                     }
 
-                                    if (docs.length === 0) {
+                                    if (!detalheDocsLoading && !detalheDocsErro && docs.length === 0 && detalhePncpDocs.length === 0 && !selectedLicitacao.editalUrl && !selectedLicitacao.arquivo) {
                                         return (
-                                            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 italic space-y-1">
-                                                <p>Os documentos das fases preparatória e externa encontram-se arquivados nos autos do processo nº {selectedLicitacao.numeroProcesso || selectedLicitacao.numero} e sincronizados perante o PNCP Federal.</p>
+                                            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 italic space-y-2">
+                                                <p>Nenhum anexo publicado até o momento para o processo nº {selectedLicitacao.numeroProcesso || selectedLicitacao.numero}.</p>
+                                                {selectedLicitacao.linkPncp && (
+                                                    <a
+                                                        href={selectedLicitacao.linkPncp}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1.5 font-bold text-blue-600 not-italic hover:underline"
+                                                    >
+                                                        Conferir processo no PNCP <FaExternalLinkAlt size={9} />
+                                                    </a>
+                                                )}
                                             </div>
                                         );
                                     }
+
+                                    if (docs.length === 0) return null;
 
                                     const interna = docs.filter(d => d.fase === "interna");
                                     const externa = docs.filter(d => d.fase !== "interna");

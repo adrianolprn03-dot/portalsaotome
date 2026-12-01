@@ -269,9 +269,12 @@ export default function ListaPNCP({ onSwitchToMunicipal }: ListaPNCPProps) {
                                             sequencialCompra={item.sequencialCompra}
                                             numeroCompra={item.numeroCompra}
                                             objetoCompra={item.objetoCompra}
+                                            cnpjOrgao={item.numeroControlePNCP?.split("-")[0] || "08080210000149"}
+                                            numeroControlePncp={item.numeroControlePNCP}
+                                            linkPncp={`https://pncp.gov.br/app/editais/${item.numeroControlePNCP?.split("-")[0] || "08080210000149"}/${item.anoCompra}/${item.sequencialCompra}`}
                                         />
                                         <a 
-                                            href={`https://pncp.gov.br/app/editais/${item.numeroControlePNCP}`}
+                                            href={`https://pncp.gov.br/app/editais/${item.numeroControlePNCP?.split("-")[0] || "08080210000149"}/${item.anoCompra}/${item.sequencialCompra}`}
                                             target="_blank" 
                                             rel="noopener noreferrer"
                                             className="flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-widest hover:bg-primary-600 hover:scale-105 transition-all shadow-xl"
