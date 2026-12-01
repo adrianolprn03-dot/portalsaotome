@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import {
     PNCP_MODALIDADES,
     ensureOrgaosAutorizados,
+    parseUnidadesAutorizadas,
     pertenceAoOrgaoAutorizado,
 } from "@/lib/pncp-config";
 import {
@@ -16,6 +17,7 @@ import {
     fetchContratosPorJanela,
     fetchContratoTermos,
     fetchPcaPorJanela,
+    fetchUnidadesOrgaoPncp,
     formatPncpDateParam,
     verificarLinkPncp,
 } from "@/lib/pncp-client";
@@ -45,7 +47,11 @@ export type SyncExecucaoResult = {
     resumo: Record<string, any>;
 };
 
-const MODALIDADES_PADRAO = [6, 8, 9, 4, 12, 1, 5, 7];
+const MODALIDADES_PRIORITARIAS = [6, 8, 9, 4, 12, 1, 5, 7];
+const MODALIDADES_PADRAO = [
+    ...MODALIDADES_PRIORITARIAS,
+    ...PNCP_MODALIDADES.map((m) => m.id).filter((id) => !MODALIDADES_PRIORITARIAS.includes(id)),
+];
 
 export function mapModalidadePncp(modalidadeId?: number | null, modalidadeNome?: string | null): string {
     const found = PNCP_MODALIDADES.find((m) => m.id === modalidadeId);
@@ -57,7 +63,16 @@ export function mapModalidadePncp(modalidadeId?: number | null, modalidadeNome?:
     if (nome.includes("concorr")) return "concorrencia";
     if (nome.includes("credenc")) return "credenciamento";
     if (nome.includes("leil")) return "leilao";
-    return "pregao";
+    if (nome.includes("concurs")) return "concurso";
+    if (nome.includes("diálogo") || nome.includes("dialogo")) return "dialogo-competitivo";
+    if (nome.includes("manifesta")) return "manifestacao-interesse";
+    if (nome.includes("pré-qualifica") || nome.includes("pre-qualifica")) return "pre-qualificacao";
+    const slugFallback = nome
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    return slugFallback || "outros";
 }
 
 export function mapSituacaoPncp(situacaoNome?: string | null): { status: string; excluidoOrigem: boolean } {
@@ -131,10 +146,50 @@ async function getConfiguracaoPncp() {
     });
     const map = new Map(configs.map((c) => [c.chave, c.valor]));
     return {
-        dataInicial: map.get("pncp_data_inicial") || "2023-01-01",
+        dataInicial: map.get("pncp_data_inicial") || "2021-01-01",
         sobreposicaoDias: Math.max(1, parseInt(map.get("pncp_sobreposicao_dias") || "3", 10) || 3),
         horarioAgendamento: map.get("pncp_horario_agendamento") || "02:00",
     };
+}
+
+async function sincronizarUnidadesOrgaoPncp(
+    orgao: { id: string; cnpj: string; codigoIbge: string; uf: string; unidadesJson: string },
+    reqOpts?: PncpRequestOptions
+) {
+    const res = await fetchUnidadesOrgaoPncp(orgao.cnpj, {
+        timeoutMs: 6000,
+        maxRetries: 1,
+        ...reqOpts,
+    });
+    if (!Array.isArray(res.data) || res.data.length === 0) return orgao;
+
+    const existentes = parseUnidadesAutorizadas(orgao.unidadesJson);
+    const mapa = new Map(existentes.map((u) => [String(u.codigoUnidade), u]));
+    let alterou = false;
+
+    for (const u of res.data) {
+        const codigo = u.codigoUnidade ? String(u.codigoUnidade).trim() : "";
+        if (!codigo) continue;
+        const ufUnid = String(u.municipio?.uf?.siglaUF || orgao.uf).toUpperCase();
+        const ibgeUnid = u.municipio?.codigoIbge ? String(u.municipio.codigoIbge) : orgao.codigoIbge;
+        if (ufUnid !== orgao.uf.toUpperCase() || ibgeUnid !== String(orgao.codigoIbge)) continue;
+
+        const nome = String(u.nomeUnidade || `Unidade ${codigo}`);
+        const ativo = u.statusAtivo !== false;
+        const prev = mapa.get(codigo);
+        if (!prev || prev.nomeUnidade !== nome || prev.ativo !== ativo) {
+            mapa.set(codigo, { codigoUnidade: codigo, nomeUnidade: nome, ativo });
+            alterou = true;
+        }
+    }
+
+    if (!alterou) return orgao;
+
+    const novoJson = JSON.stringify(Array.from(mapa.values()));
+    return prisma.pncpOrgaoAutorizado.update({
+        where: { id: orgao.id },
+        data: { unidadesJson: novoJson },
+    });
 }
 
 export async function upsertPncpDocumentoComVersao(params: {
@@ -1020,7 +1075,10 @@ export async function executarSincronizacaoPncp(options: SyncOptions = {}): Prom
         },
     });
 
-    const orgaos = await ensureOrgaosAutorizados();
+    const orgaosRaw = await ensureOrgaosAutorizados();
+    const orgaos = await Promise.all(
+        orgaosRaw.map((o) => sincronizarUnidadesOrgaoPncp(o, { deadlineMs: Math.min(workDeadlineMs, Date.now() + 5000) }))
+    );
     const config = await getConfiguracaoPncp();
     const hojeStr = new Date().toISOString().slice(0, 10);
     const detalhesErros: Array<{ escopo: string; etapa: string; erro: string }> = [];

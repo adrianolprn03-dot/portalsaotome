@@ -10,6 +10,7 @@ interface TransparencyFiltersProps {
     onClear: () => void;
     onExport: (format: "pdf" | "csv" | "json" | "xlsx") => void;
     availableYears?: string[];
+    allowAllYears?: boolean;
     currentYear?: string;
     currentMonth?: string;
     searchValue: string;
@@ -32,6 +33,7 @@ export default function TransparencyFilters({
         "2023",
         "2022",
     ],
+    allowAllYears = false,
     currentYear = "",
     currentMonth = "",
     searchValue,
@@ -119,7 +121,7 @@ export default function TransparencyFilters({
 
                 <div className="flex flex-wrap items-end gap-3 w-full lg:w-auto">
                     {!hideYearFilter && (
-                        <div className="w-full sm:w-28">
+                        <div className={allowAllYears ? "w-full sm:w-36" : "w-full sm:w-28"}>
                             <label
                                 htmlFor="transparencia-filtro-ano"
                                 className="block text-xs font-bold text-slate-700 mb-1.5"
@@ -132,6 +134,7 @@ export default function TransparencyFilters({
                                 onChange={(e) => onYearChange(e.target.value)}
                                 className="input-field py-2.5 px-3 text-xs font-mono font-bold cursor-pointer"
                             >
+                                {allowAllYears && <option value="">Todos os Anos</option>}
                                 {availableYears.map((y) => (
                                     <option key={y} value={y}>
                                         {y}

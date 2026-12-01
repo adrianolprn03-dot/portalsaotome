@@ -78,16 +78,29 @@ type Licitacao = {
 };
 
 const modalidadeLabel: Record<string, string> = {
-    pregao: "Pregão Eletrônico",
+    pregao: "Pregão Eletrônico / Presencial",
     concorrencia: "Concorrência",
     "tomada-precos": "Tomada de Preços",
     convite: "Convite",
     dispensa: "Dispensa de Licitação",
     inexigibilidade: "Inexigibilidade",
     adesao: "Adesão a Registro de Preços (Carona)",
-    leilao: "Leilão Eletrônico",
-    credenciamento: "Credenciamento"
+    leilao: "Leilão",
+    credenciamento: "Credenciamento",
+    concurso: "Concurso",
+    "dialogo-competitivo": "Diálogo Competitivo",
+    "manifestacao-interesse": "Manifestação de Interesse",
+    "pre-qualificacao": "Pré-qualificação",
+    outros: "Outras Modalidades PNCP",
 };
+
+const tipoContratacaoOptions: ReadonlyArray<{ value: string; label: string }> = [
+    { value: "", label: "Todas as Formas (Licitações, Dispensas e Inexigibilidades)" },
+    { value: "licitacao", label: "Licitações (Pregão, Concorrência, Leilão...)" },
+    { value: "dispensa", label: "Dispensas de Licitação" },
+    { value: "inexigibilidade", label: "Inexigibilidades" },
+    { value: "credenciamento", label: "Credenciamentos" },
+];
 
 const statusConfig: Record<string, { label: string; cor: string; icon: any }> = {
     aberta: { label: "Aberta", cor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", icon: FaCheckCircle },
@@ -113,18 +126,21 @@ export default function LicitacoesClient() {
     const [erroConsulta, setErroConsulta] = useState<string | null>(null);
     const [busca, setBusca] = useState("");
     const [statusFiltro, setStatusFiltro] = useState("");
+    const [tipoContratacaoFiltro, setTipoContratacaoFiltro] = useState("");
     const [modalidadeFiltro, setModalidadeFiltro] = useState("");
     const [unidadeFiltro, setUnidadeFiltro] = useState("");
     const [dataInicioFiltro, setDataInicioFiltro] = useState("");
     const [dataFimFiltro, setDataFimFiltro] = useState("");
     const [dataTipoFiltro, setDataTipoFiltro] = useState<"abertura" | "publicacao">("abertura");
-    const [anoFiltro, setAnoFiltro] = useState(new Date().getFullYear().toString());
+    const [anoFiltro, setAnoFiltro] = useState("");
+    const [anosDisponiveis, setAnosDisponiveis] = useState<string[]>(["2026", "2025", "2024", "2023", "2022", "2021"]);
     const [pagina, setPagina] = useState(1);
     const [totalPaginas, setTotalPaginas] = useState(1);
     const [totalRegistros, setTotalRegistros] = useState(0);
     const [totalEstimadoApi, setTotalEstimadoApi] = useState(0);
     const [unidadesDisponiveis, setUnidadesDisponiveis] = useState<string[]>([]);
     const [ultimaSincronizacao, setUltimaSincronizacao] = useState<string | null>(null);
+    const [exportando, setExportando] = useState(false);
     const [tab, setTab] = useState<"municipal" | "federal">("municipal");
     const [abaVisual, setAbaVisual] = useState<"processos" | "graficos">("processos");
     const [selectedLicitacao, setSelectedLicitacao] = useState<Licitacao | null>(null);
@@ -169,6 +185,7 @@ export default function LicitacoesClient() {
     const buildQueryParams = (extra?: Record<string, string>) => {
         const query = new URLSearchParams();
         if (statusFiltro) query.set("status", statusFiltro);
+        if (tipoContratacaoFiltro) query.set("tipoContratacao", tipoContratacaoFiltro);
         if (modalidadeFiltro) query.set("modalidade", modalidadeFiltro);
         if (unidadeFiltro) query.set("unidade", unidadeFiltro);
         if (anoFiltro) query.set("ano", anoFiltro);
@@ -184,7 +201,7 @@ export default function LicitacoesClient() {
 
     useEffect(() => {
         setPagina(1);
-    }, [statusFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca]);
+    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca]);
 
     useEffect(() => {
         const fetchLicitacoes = async () => {
@@ -199,6 +216,9 @@ export default function LicitacoesClient() {
                 setTotalPaginas(data.totalPaginas || 1);
                 setTotalRegistros(data.total || 0);
                 setTotalEstimadoApi(data.totalEstimado || 0);
+                if (Array.isArray(data.anosDisponiveis) && data.anosDisponiveis.length > 0) {
+                    setAnosDisponiveis(data.anosDisponiveis);
+                }
                 setUnidadesDisponiveis(data.unidadesDisponiveis || []);
                 setUltimaSincronizacao(data.ultimaSincronizacao || null);
             } catch (error) {
@@ -211,7 +231,7 @@ export default function LicitacoesClient() {
         const timer = setTimeout(fetchLicitacoes, 250);
         return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [statusFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca, pagina]);
+    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca, pagina]);
 
     const formatarMoeda = (valor: number | null) => {
         if (!valor) return "Valor sob consulta";
@@ -221,43 +241,58 @@ export default function LicitacoesClient() {
     const handleClearFilters = () => {
         setBusca("");
         setStatusFiltro("");
+        setTipoContratacaoFiltro("");
         setModalidadeFiltro("");
         setUnidadeFiltro("");
         setDataInicioFiltro("");
         setDataFimFiltro("");
         setDataTipoFiltro("abertura");
-        setAnoFiltro(new Date().getFullYear().toString());
+        setAnoFiltro("");
         setPagina(1);
     };
 
     const filtrados = licitacoes;
 
-    const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
+    const handleExport = async (format: "pdf" | "csv" | "json" | "xlsx") => {
         if (format === "csv") {
             const q = buildQueryParams({ export: "csv" });
             window.open(`/api/licitacoes?${q.toString()}`, "_blank", "noopener,noreferrer");
             return;
         }
-        const payload = filtrados.map(l => ({
-            "Número": l.numero,
-            "Nº Processo": l.numeroProcesso || l.numero,
-            "Modalidade": modalidadeLabel[l.modalidade] || l.modalidade,
-            "Objeto": l.objeto,
-            "Secretaria": l.secretaria,
-            "Data Abertura": l.dataAbertura ? new Date(l.dataAbertura).toLocaleDateString("pt-BR") : "—",
-            "Valor Estimado": formatarMoeda(l.valorEstimado ?? l.valor),
-            "Valor Homologado": l.valorHomologado ? formatarMoeda(l.valorHomologado) : "—",
-            "Situação": statusConfig[l.status]?.label || l.status,
-            "Ano": l.ano,
-            "Edital": l.editalUrl || l.arquivo || "Não informado",
-        }));
+        if (exportando) return;
+        setExportando(true);
+        try {
+            const q = buildQueryParams({ all: "true" });
+            const res = await fetch(`/api/licitacoes?${q.toString()}`, { cache: "no-store" });
+            const data = res.ok ? await res.json() : null;
+            const listaCompleta: Licitacao[] = Array.isArray(data?.items) ? data.items : filtrados;
 
-        const filename = `licitacoes_municipais_${anoFiltro}`;
-        const title = `Relatório de Licitações e Processos – São Tomé/RN (${anoFiltro})`;
+            const payload = listaCompleta.map((l) => ({
+                "Número": l.numero,
+                "Nº Processo": l.numeroProcesso || l.numero,
+                "PNCP": l.numeroControlePncp || "—",
+                "Modalidade": modalidadeLabel[l.modalidade] || l.modalidade,
+                "Objeto": l.objeto,
+                "Unidade": l.secretaria,
+                "Data Abertura": l.dataAbertura ? new Date(l.dataAbertura).toLocaleDateString("pt-BR") : "—",
+                "Valor Estimado": formatarMoeda(l.valorEstimado ?? l.valor),
+                "Valor Homologado": l.valorHomologado ? formatarMoeda(l.valorHomologado) : "—",
+                "Situação": statusConfig[l.status]?.label || l.status,
+                "Ano": l.ano,
+                "Edital": l.editalUrl || l.arquivo || "Não informado",
+            }));
 
-        if (format === "json") exportToJSON(payload, filename);
-        else if (format === "xlsx") exportToXLSX(payload, filename);
-        else exportToPDF(payload, filename, title);
+            const sufixoAno = anoFiltro || "todos_os_anos";
+            const tituloAno = anoFiltro || "Todos os Exercícios";
+            const filename = `licitacoes_municipais_${sufixoAno}`;
+            const title = `Relatório de Licitações e Contratações – São Tomé/RN (${tituloAno})`;
+
+            if (format === "json") exportToJSON(payload, filename);
+            else if (format === "xlsx") exportToXLSX(payload, filename);
+            else exportToPDF(payload, filename, title);
+        } finally {
+            setExportando(false);
+        }
     };
 
     const totalEstimado = totalEstimadoApi || filtrados.reduce((acc, curr) => acc + (curr.valorEstimado ?? curr.valor ?? 0), 0);
@@ -384,12 +419,12 @@ export default function LicitacoesClient() {
                                     <div className="mt-8 flex flex-wrap gap-8 items-center border-t border-[#e2e8f0] pt-6">
                                         <div className="flex flex-col">
                                             <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Ano Base</span>
-                                            <span className="text-xl font-black text-slate-900">{anoFiltro}</span>
+                                            <span className="text-xl font-black text-slate-900">{anoFiltro || "Todos os Exercícios"}</span>
                                         </div>
                                         <div className="w-px h-8 bg-[#e2e8f0] hidden md:block" />
                                         <div className="flex flex-col">
                                             <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Processos Localizados</span>
-                                            <span className="text-xl font-black text-[#01b0ef]">{filtrados.length} <span className="text-sm font-bold text-slate-600">editais</span></span>
+                                            <span className="text-xl font-black text-[#01b0ef]">{totalRegistros} <span className="text-sm font-bold text-slate-600">processos</span></span>
                                         </div>
                                     </div>
                                 </div>
@@ -422,15 +457,31 @@ export default function LicitacoesClient() {
                                 <TransparencyFilters
                                     searchValue={busca}
                                     onSearch={setBusca}
+                                    availableYears={anosDisponiveis}
+                                    allowAllYears={true}
                                     currentYear={anoFiltro}
                                     onYearChange={setAnoFiltro}
                                     currentMonth=""
                                     onMonthChange={() => { }}
                                     onClear={handleClearFilters}
                                     onExport={handleExport}
-                                    placeholder="Pesquisar por número do processo, objeto ou secretaria responsável..."
+                                    placeholder="Pesquisar por número, objeto, unidade compradora ou código PNCP..."
                                 >
                                     <div className="flex flex-wrap gap-3 items-center">
+                                        <div className="relative">
+                                            <select
+                                                aria-label="Filtrar por tipo de contratação"
+                                                value={tipoContratacaoFiltro}
+                                                onChange={(e) => setTipoContratacaoFiltro(e.target.value)}
+                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                            >
+                                                {tipoContratacaoOptions.map((opt) => (
+                                                    <option key={opt.value || "all"} value={opt.value}>
+                                                        {opt.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
                                         <div className="relative">
                                             <select
                                                 aria-label="Filtrar por modalidade"
@@ -510,7 +561,7 @@ export default function LicitacoesClient() {
                                         : "text-slate-600 hover:text-[#01b0ef]"
                                         }`}
                                 >
-                                    <FaFileLines size={13} /> Lista de Editais ({filtrados.length})
+                                    <FaFileLines size={13} /> Lista de Processos ({totalRegistros})
                                 </button>
                                 <button
                                     onClick={() => setAbaVisual("graficos")}

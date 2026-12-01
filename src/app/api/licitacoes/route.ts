@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     const secretaria = searchParams.get("secretaria");
     const unidade = searchParams.get("unidade");
     const modalidade = searchParams.get("modalidade");
+    const tipoContratacao = searchParams.get("tipoContratacao");
     const ano = searchParams.get("ano");
     const mes = searchParams.get("mes");
     const dataInicio = searchParams.get("dataInicio");
@@ -27,14 +28,16 @@ export async function GET(req: NextRequest) {
     const ataRegistroPreco = searchParams.get("ataRegistroPreco");
     const incluirRascunhos = searchParams.get("incluirRascunhos") === "true";
     const exportFormat = searchParams.get("export");
+    const returnAll = searchParams.get("all") === "true";
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
 
     const session = incluirRascunhos ? await getServerSession(authOptions) : null;
-    const where: any = {};
+    const baseScope: any = {};
     if (!session) {
-        where.situacaoPublicacao = "publicado";
+        baseScope.situacaoPublicacao = "publicado";
     }
+    const where: any = { ...baseScope };
     if (status) where.status = status;
     if (secretaria) where.secretaria = { contains: secretaria, mode: "insensitive" };
     if (unidade) {
@@ -45,8 +48,19 @@ export async function GET(req: NextRequest) {
             { secretaria: { contains: unidade, mode: "insensitive" } },
         ];
     }
+    if (tipoContratacao === "licitacao") {
+        where.modalidade = {
+            in: ["pregao", "concorrencia", "tomada-precos", "convite", "leilao", "concurso", "dialogo-competitivo"],
+        };
+    } else if (tipoContratacao === "dispensa") {
+        where.modalidade = "dispensa";
+    } else if (tipoContratacao === "inexigibilidade") {
+        where.modalidade = "inexigibilidade";
+    } else if (tipoContratacao === "credenciamento") {
+        where.modalidade = "credenciamento";
+    }
     if (modalidade) where.modalidade = { contains: modalidade, mode: "insensitive" };
-    if (ano) where.ano = parseInt(ano, 10);
+    if (ano && /^\d{4}$/.test(ano)) where.ano = parseInt(ano, 10);
     if (ataRegistroPreco === "true") where.ataRegistroPreco = true;
     if (dataInicio || dataFim) {
         const range: any = {};
@@ -69,12 +83,13 @@ export async function GET(req: NextRequest) {
             { numeroProcesso: { contains: query, mode: "insensitive" } },
             { numeroControlePncp: { contains: query, mode: "insensitive" } },
             { secretaria: { contains: query, mode: "insensitive" } },
+            { nomeUnidade: { contains: query, mode: "insensitive" } },
         ];
         where.AND = [...(where.AND || []), { OR: qFilter }];
     }
 
     try {
-        const [rawItems, ultimaSync] = await Promise.all([
+        const [rawItems, ultimaSync, anosDistinct, unidadesDistinct] = await Promise.all([
             prisma.licitacao.findMany({
                 where,
                 orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
@@ -103,6 +118,17 @@ export async function GET(req: NextRequest) {
                 where: { status: "concluida" },
                 orderBy: { finalizadoEm: "desc" },
                 select: { finalizadoEm: true, escopo: true },
+            }),
+            prisma.licitacao.findMany({
+                where: baseScope,
+                distinct: ["ano"],
+                select: { ano: true },
+                orderBy: { ano: "desc" },
+            }),
+            prisma.licitacao.findMany({
+                where: baseScope,
+                distinct: ["nomeUnidade", "secretaria"],
+                select: { nomeUnidade: true, secretaria: true },
             }),
         ]);
 
@@ -166,14 +192,17 @@ export async function GET(req: NextRequest) {
         const total = sorted.length;
         const totalEstimado = sorted.reduce((acc, l) => acc + (l.valorEstimado ?? l.valor ?? 0), 0);
         const totalHomologado = sorted.reduce((acc, l) => acc + (l.valorHomologado ?? 0), 0);
+        const anosDisponiveis = Array.from(new Set(anosDistinct.map((a) => String(a.ano)))).sort(
+            (a, b) => Number(b) - Number(a)
+        );
         const unidadesDisponiveis = Array.from(
-            new Set(sorted.map((l) => l.nomeUnidade || l.secretaria).filter(Boolean))
-        ).sort();
+            new Set(unidadesDistinct.map((u) => u.nomeUnidade || u.secretaria).filter(Boolean))
+        ).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
         const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1;
-        const limit = limitParam ? Math.min(200, Math.max(1, parseInt(limitParam, 10))) : total || 50;
-        const totalPaginas = Math.max(1, Math.ceil(total / limit));
-        const items = pageParam || limitParam ? sorted.slice((page - 1) * limit, page * limit) : sorted;
+        const limit = returnAll ? Math.max(1, total) : limitParam ? Math.min(200, Math.max(1, parseInt(limitParam, 10))) : total || 50;
+        const totalPaginas = returnAll ? 1 : Math.max(1, Math.ceil(total / limit));
+        const items = !returnAll && (pageParam || limitParam) ? sorted.slice((page - 1) * limit, page * limit) : sorted;
 
         return jsonNoStore({
             items,
@@ -183,6 +212,7 @@ export async function GET(req: NextRequest) {
             totalPaginas,
             totalEstimado,
             totalHomologado,
+            anosDisponiveis,
             unidadesDisponiveis,
             ultimaSincronizacao: ultimaSync?.finalizadoEm || null,
         });
