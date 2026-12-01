@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
         dataInicioOverride: typeof body.dataInicio === "string" ? body.dataInicio : undefined,
         dataFimOverride: typeof body.dataFim === "string" ? body.dataFim : undefined,
         verificarLinks: body.verificarLinks !== false,
-        maxDurationMs: 28000,
+        maxDurationMs: 45000,
     });
 
     if (result.status === "conflito") {

@@ -211,7 +211,7 @@ export async function fetchContratacoesPorJanela(
         tamanhoPagina: String(params.tamanhoPagina ?? 50),
     });
     return pncpFetchJson<PncpPageResponse>(`${CONSULTA_BASE}/contratacoes/${params.modo}?${qs.toString()}`, {
-        timeoutMs: 20000,
+        timeoutMs: 38000,
         ...reqOpts,
     });
 }
@@ -261,7 +261,7 @@ export async function fetchAtasPorJanela(
     });
     const path = params.modo === "atualizacao" ? "atas/atualizacao" : "atas";
     return pncpFetchJson<PncpPageResponse>(`${CONSULTA_BASE}/${path}?${qs.toString()}`, {
-        timeoutMs: 20000,
+        timeoutMs: 38000,
         ...reqOpts,
     });
 }
@@ -299,7 +299,7 @@ export async function fetchContratosPorJanela(
     });
     const path = params.modo === "atualizacao" ? "contratos/atualizacao" : "contratos";
     return pncpFetchJson<PncpPageResponse>(`${CONSULTA_BASE}/${path}?${qs.toString()}`, {
-        timeoutMs: 20000,
+        timeoutMs: 38000,
         ...reqOpts,
     });
 }
@@ -330,7 +330,7 @@ export async function fetchPcaPorJanela(
         tamanhoPagina: String(params.tamanhoPagina ?? 50),
     });
     return pncpFetchJson<PncpPageResponse>(`${CONSULTA_BASE}/pca/atualizacao?${qs.toString()}`, {
-        timeoutMs: 20000,
+        timeoutMs: 38000,
         ...reqOpts,
     });
 }

@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nstaticData.tentativaLote = 1;\nstaticData.maxLotes = 12;\nreturn [{ json: { escopo: 'todos', origemDisparo: 'n8n', tentativaLote: 1, maxLotes: 12 } }];"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nstaticData.tentativaLote = 1;\nstaticData.maxLotes = 15;\nreturn [{ json: { escopo: 'todos', origemDisparo: 'n8n', tentativaLote: 1, maxLotes: 15 } }];"
       },
       "id": "init-lote",
       "name": "Inicializar Lote PNCP",
@@ -38,7 +38,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ escopo: $json.escopo || 'todos', origemDisparo: 'n8n', verificarLinks: true }) }}",
         "options": {
-          "timeout": 45000,
+          "timeout": 55000,
           "retryOnFail": true,
           "maxTries": 3,
           "waitBetweenTries": 5000
@@ -58,7 +58,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst tentativaAtual = Number(staticData.tentativaLote || 1);\nconst maxLotes = Number(staticData.maxLotes || 12);\nconst temMais = $json.temMais === true;\nconst deveContinuar = temMais && tentativaAtual < maxLotes;\nreturn [{\n  json: {\n    ...$json,\n    escopo: 'todos',\n    tentativaLote: tentativaAtual,\n    maxLotes,\n    deveContinuar,\n    motivoParada: deveContinuar ? null : (!temMais ? 'concluido' : 'limite_lotes_atingido')\n  }\n}];"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst tentativaAtual = Number(staticData.tentativaLote || 1);\nconst maxLotes = Number(staticData.maxLotes || 15);\nconst temMais = $json.temMais === true;\nconst deveContinuar = temMais && tentativaAtual < maxLotes;\nreturn [{\n  json: {\n    ...$json,\n    escopo: 'todos',\n    tentativaLote: tentativaAtual,\n    maxLotes,\n    deveContinuar,\n    motivoParada: deveContinuar ? null : (!temMais ? 'concluido' : 'limite_lotes_atingido')\n  }\n}];"
       },
       "id": "eval-continuidade",
       "name": "Avaliar Continuidade do Lote",
@@ -96,7 +96,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst proximoLote = Number(staticData.tentativaLote || 1) + 1;\nstaticData.tentativaLote = proximoLote;\nreturn [{\n  json: {\n    escopo: 'todos',\n    origemDisparo: 'n8n',\n    tentativaLote: proximoLote,\n    maxLotes: Number(staticData.maxLotes || 12)\n  }\n}];"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst proximoLote = Number(staticData.tentativaLote || 1) + 1;\nstaticData.tentativaLote = proximoLote;\nreturn [{\n  json: {\n    escopo: 'todos',\n    origemDisparo: 'n8n',\n    tentativaLote: proximoLote,\n    maxLotes: Number(staticData.maxLotes || 15)\n  }\n}];"
       },
       "id": "increment-batch",
       "name": "Incrementar Lote",
