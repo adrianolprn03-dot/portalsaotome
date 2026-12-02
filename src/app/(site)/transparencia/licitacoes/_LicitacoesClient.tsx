@@ -29,7 +29,6 @@ import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/expo
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
-import ListaPNCP from "@/components/transparencia/integracao/ListaPNCP";
 import PNCPDocumentosModal from "@/components/transparencia/integracao/PNCPDocumentosModal";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -57,8 +56,11 @@ type Licitacao = {
     valorHomologado?: number | null;
     status: string;
     secretaria: string;
+    nomeUnidade?: string | null;
     ano: number;
-    dataAbertura?: string;
+    dataAbertura?: string | null;
+    dataPublicacao?: string | null;
+    situacaoPncp?: string | null;
     editalUrl?: string | null;
     arquivo?: string | null;
     pncpAno?: number | null;
@@ -128,6 +130,7 @@ export default function LicitacoesClient() {
     const [statusFiltro, setStatusFiltro] = useState("");
     const [tipoContratacaoFiltro, setTipoContratacaoFiltro] = useState("");
     const [modalidadeFiltro, setModalidadeFiltro] = useState("");
+    const [origemFiltro, setOrigemFiltro] = useState("");
     const [unidadeFiltro, setUnidadeFiltro] = useState("");
     const [dataInicioFiltro, setDataInicioFiltro] = useState("");
     const [dataFimFiltro, setDataFimFiltro] = useState("");
@@ -138,11 +141,15 @@ export default function LicitacoesClient() {
     const [totalPaginas, setTotalPaginas] = useState(1);
     const [totalRegistros, setTotalRegistros] = useState(0);
     const [totalEstimadoApi, setTotalEstimadoApi] = useState(0);
+    const [totalHomologadoApi, setTotalHomologadoApi] = useState(0);
+    const [resumoOrigens, setResumoOrigens] = useState<{ totalPncp: number; totalMunicipal: number }>({
+        totalPncp: 0,
+        totalMunicipal: 0,
+    });
     const [unidadesDisponiveis, setUnidadesDisponiveis] = useState<string[]>([]);
     const [ultimaSincronizacao, setUltimaSincronizacao] = useState<string | null>(null);
     const [exportando, setExportando] = useState(false);
-    const [tab, setTab] = useState<"municipal" | "federal">("municipal");
-    const [abaVisual, setAbaVisual] = useState<"processos" | "graficos">("processos");
+    const [abaVisual, setAbaVisual] = useState<"tabela" | "cartoes" | "graficos">("tabela");
     const [selectedLicitacao, setSelectedLicitacao] = useState<Licitacao | null>(null);
     const [detalheDocsLoading, setDetalheDocsLoading] = useState(false);
     const [detalheDocsErro, setDetalheDocsErro] = useState<string | null>(null);
@@ -187,6 +194,7 @@ export default function LicitacoesClient() {
         if (statusFiltro) query.set("status", statusFiltro);
         if (tipoContratacaoFiltro) query.set("tipoContratacao", tipoContratacaoFiltro);
         if (modalidadeFiltro) query.set("modalidade", modalidadeFiltro);
+        if (origemFiltro) query.set("origem", origemFiltro);
         if (unidadeFiltro) query.set("unidade", unidadeFiltro);
         if (anoFiltro) query.set("ano", anoFiltro);
         if (dataInicioFiltro) query.set("dataInicio", dataInicioFiltro);
@@ -201,7 +209,7 @@ export default function LicitacoesClient() {
 
     useEffect(() => {
         setPagina(1);
-    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca]);
+    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, origemFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca]);
 
     useEffect(() => {
         const fetchLicitacoes = async () => {
@@ -216,6 +224,13 @@ export default function LicitacoesClient() {
                 setTotalPaginas(data.totalPaginas || 1);
                 setTotalRegistros(data.total || 0);
                 setTotalEstimadoApi(data.totalEstimado || 0);
+                setTotalHomologadoApi(data.totalHomologado || 0);
+                if (data.resumoOrigens) {
+                    setResumoOrigens({
+                        totalPncp: Number(data.resumoOrigens.totalPncp || 0),
+                        totalMunicipal: Number(data.resumoOrigens.totalMunicipal || 0),
+                    });
+                }
                 if (Array.isArray(data.anosDisponiveis) && data.anosDisponiveis.length > 0) {
                     setAnosDisponiveis(data.anosDisponiveis);
                 }
@@ -231,7 +246,7 @@ export default function LicitacoesClient() {
         const timer = setTimeout(fetchLicitacoes, 250);
         return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca, pagina]);
+    }, [statusFiltro, tipoContratacaoFiltro, modalidadeFiltro, origemFiltro, unidadeFiltro, anoFiltro, dataInicioFiltro, dataFimFiltro, dataTipoFiltro, busca, pagina]);
 
     const formatarMoeda = (valor: number | null) => {
         if (!valor) return "Valor sob consulta";
@@ -243,6 +258,7 @@ export default function LicitacoesClient() {
         setStatusFiltro("");
         setTipoContratacaoFiltro("");
         setModalidadeFiltro("");
+        setOrigemFiltro("");
         setUnidadeFiltro("");
         setDataInicioFiltro("");
         setDataFimFiltro("");
@@ -270,14 +286,17 @@ export default function LicitacoesClient() {
             const payload = listaCompleta.map((l) => ({
                 "Número": l.numero,
                 "Nº Processo": l.numeroProcesso || l.numero,
+                "Origem": l.numeroControlePncp ? "PNCP" : "Base Municipal",
                 "PNCP": l.numeroControlePncp || "—",
                 "Modalidade": modalidadeLabel[l.modalidade] || l.modalidade,
                 "Objeto": l.objeto,
-                "Unidade": l.secretaria,
+                "Unidade": l.nomeUnidade || l.secretaria,
                 "Data Abertura": l.dataAbertura ? new Date(l.dataAbertura).toLocaleDateString("pt-BR") : "—",
+                "Data Publicação": l.dataPublicacao ? new Date(l.dataPublicacao).toLocaleDateString("pt-BR") : "—",
                 "Valor Estimado": formatarMoeda(l.valorEstimado ?? l.valor),
                 "Valor Homologado": l.valorHomologado ? formatarMoeda(l.valorHomologado) : "—",
                 "Situação": statusConfig[l.status]?.label || l.status,
+                "Situação PNCP": l.situacaoPncp || "—",
                 "Ano": l.ano,
                 "Edital": l.editalUrl || l.arquivo || "Não informado",
             }));
@@ -345,234 +364,279 @@ export default function LicitacoesClient() {
                 variants={containerVariants}
                 className="max-width-[1240px] mx-auto px-6 py-12 -mt-16 relative z-30"
             >
-                {/* Tab Switcher - Premium High Interaction */}
-                <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-4 mb-12">
-                    <div className="flex items-center gap-1.5 p-1.5 bg-white/80 backdrop-blur-xl rounded-[1.75rem] border border-slate-100 shadow-2xl shadow-slate-200/50 w-fit">
+                {/* Atalhos Rápidos PNTP 2026 (Dimensão 8: Critérios 8.1 a 8.7) */}
+                <motion.div variants={itemVariants} className="bg-white/95 backdrop-blur-xl rounded-2xl border border-[#e2e8f0] p-4 mb-8 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-lg bg-[#01b0ef]/10 text-[#01b0ef] text-[10px] font-black uppercase tracking-wider">
+                            PNTP 2026 · Base Única
+                        </span>
                         <button
-                            onClick={() => setTab("federal")}
-                            className={`relative px-12 py-3.5 rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.25em] transition-all duration-500 ${tab === "federal" ? "text-white" : "text-slate-400 hover:text-slate-600"}`}
+                            type="button"
+                            onClick={() => setTipoContratacaoFiltro("")}
+                            className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            {tab === "federal" && (
-                                <motion.div layoutId="activeTabLicit" className="absolute inset-0 bg-blue-600 rounded-[1.25rem] shadow-xl shadow-blue-600/30" />
-                            )}
-                            <span className="relative z-10 flex items-center gap-3">
-                                <FaRotate className={tab === "federal" ? "animate-spin-slow" : ""} /> PNCP Federal
-                            </span>
+                            Todos os Processos (8.1)
                         </button>
                         <button
-                            onClick={() => setTab("municipal")}
-                            className={`relative px-12 py-3.5 rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.25em] transition-all duration-500 ${tab === "municipal" ? "text-white" : "text-slate-400 hover:text-slate-600"}`}
+                            type="button"
+                            onClick={() => setTipoContratacaoFiltro("licitacao")}
+                            className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "licitacao" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            {tab === "municipal" && (
-                                <motion.div layoutId="activeTabLicit" className="absolute inset-0 bg-slate-900 rounded-[1.25rem] shadow-xl shadow-slate-900/40" />
-                            )}
-                            <span className="relative z-10 flex items-center gap-3">
-                                <FaBuildingColumns /> Base Municipal
-                            </span>
+                            Licitações (8.1–8.3)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setTipoContratacaoFiltro("dispensa")}
+                            className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "dispensa" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
+                        >
+                            Dispensas (8.4)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setTipoContratacaoFiltro("inexigibilidade")}
+                            className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "inexigibilidade" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
+                        >
+                            Inexigibilidades (8.4)
                         </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <a href="/transparencia/atas-registro" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
-                            Atas de Registro / SRP (8.5)
+                        <a href="/transparencia/atas-registro" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
+                            Atas / SRP (8.5)
                         </a>
-                        <a href="/transparencia/plano-contratacao" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
-                            Plano de Contratações Anual (8.6)
+                        <a href="/transparencia/plano-contratacao" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
+                            PCA (8.6)
                         </a>
-                        <a href="/transparencia/sancoes-administrativas" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors shadow-xs">
-                            Sanções Administrativas (8.7)
+                        <a href="/transparencia/sancoes-administrativas" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
+                            Sanções (8.7)
                         </a>
                     </div>
                 </motion.div>
 
-                <AnimatePresence mode="wait">
-                    {tab === "municipal" ? (
-                        <motion.div
-                            key="municipal"
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -30 }}
-                            transition={{ duration: 0.5 }}
-                        >
-                            {/* Highlight Section - Padrão Novo Modelo */}
-                            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10 items-stretch">
+                <div className="space-y-8">
+                    {/* Highlight Section - Base Única */}
+                    <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10 items-stretch">
 
-                                {/* Primary Highlight Card */}
-                                <div className="lg:col-span-2 bg-white rounded-2xl p-7 sm:p-8 shadow-sm border border-[#e2e8f0] relative overflow-hidden flex flex-col justify-between">
+                        {/* Primary Highlight Card */}
+                        <div className="lg:col-span-2 bg-white rounded-2xl p-7 sm:p-8 shadow-sm border border-[#e2e8f0] relative overflow-hidden flex flex-col justify-between">
+                            <div>
+                                <div className="flex flex-wrap items-center gap-3 mb-6">
+                                    <span className="flex items-center gap-1.5 px-3 py-1 bg-[#e6f8ff] text-[#01b0ef] rounded-lg text-[11px] font-black uppercase tracking-wider border border-[#e2e8f0]">
+                                        <div className="w-2 h-2 rounded-full bg-[#01b0ef] animate-pulse" />
+                                        Base Única Unificada
+                                    </span>
+                                    <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[11px] font-black uppercase tracking-wider border border-emerald-100">
+                                        <FaShieldHalved size={11} /> PNTP 2026 (8.1–8.7)
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div>
-                                        <div className="flex flex-wrap items-center gap-3 mb-6">
-                                            <span className="flex items-center gap-1.5 px-3 py-1 bg-[#e6f8ff] text-[#01b0ef] rounded-lg text-[11px] font-black uppercase tracking-wider border border-[#e2e8f0]">
-                                                <div className="w-2 h-2 rounded-full bg-[#01b0ef] animate-pulse" />
-                                                Fiscalização Pública
-                                            </span>
-                                            <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[11px] font-black uppercase tracking-wider border border-emerald-100">
-                                                <FaShieldHalved size={11} /> Base Transparente
-                                            </span>
-                                        </div>
                                         <p className="text-xs font-bold uppercase tracking-widest text-slate-600 mb-1">
-                                            Volume Estimado no Exercício
+                                            Volume Estimado no Recorte
                                         </p>
-                                        <div className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">
-                                            {loading ? <FaSpinner className="animate-spin text-3xl text-[#01b0ef]" /> : formatarMoeda(totalEstimado)}
+                                        <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight tabular-nums">
+                                            {loading ? <FaSpinner className="animate-spin text-2xl text-[#01b0ef]" /> : formatarMoeda(totalEstimado)}
                                         </div>
                                     </div>
-
-                                    <div className="mt-8 flex flex-wrap gap-8 items-center border-t border-[#e2e8f0] pt-6">
-                                        <div className="flex flex-col">
-                                            <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Ano Base</span>
-                                            <span className="text-xl font-black text-slate-900">{anoFiltro || "Todos os Exercícios"}</span>
-                                        </div>
-                                        <div className="w-px h-8 bg-[#e2e8f0] hidden md:block" />
-                                        <div className="flex flex-col">
-                                            <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Processos Localizados</span>
-                                            <span className="text-xl font-black text-[#01b0ef]">{totalRegistros} <span className="text-sm font-bold text-slate-600">processos</span></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Secondary Context Card */}
-                                <div className="bg-white rounded-2xl p-7 sm:p-8 shadow-sm border border-[#e2e8f0] flex flex-col justify-between">
                                     <div>
-                                        <div className="w-14 h-14 bg-[#e6f8ff] text-[#01b0ef] rounded-xl flex items-center justify-center text-2xl mb-5 border border-[#e2e8f0]">
-                                            <FaGavel />
-                                        </div>
-                                        <h4 className="text-lg font-black text-slate-900 tracking-tight mb-2">
-                                            Licitações Municipais
-                                        </h4>
-                                        <p className="text-xs text-slate-600 leading-relaxed">
-                                            Controle social das aquisições, editais públicos, compras diretas e dispensas com transparência integral.
+                                        <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-1">
+                                            Volume Homologado
                                         </p>
-                                    </div>
-                                    <div className="pt-5 border-t border-[#e2e8f0] flex items-center justify-between text-xs font-bold text-slate-600">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-2 h-2 rounded-full bg-[#01b0ef] animate-pulse" />
-                                            <span>Lei 14.133/2021</span>
+                                        <div className="text-3xl sm:text-4xl font-black text-emerald-700 tracking-tight tabular-nums">
+                                            {loading ? <FaSpinner className="animate-spin text-2xl text-emerald-500" /> : formatarMoeda(totalHomologadoApi)}
                                         </div>
-                                        <FaCheckCircle className="text-emerald-500" />
                                     </div>
                                 </div>
-                            </motion.div>
-
-                            {/* Filters Section */}
-                            <motion.div variants={itemVariants} className="mb-8">
-                                <TransparencyFilters
-                                    searchValue={busca}
-                                    onSearch={setBusca}
-                                    availableYears={anosDisponiveis}
-                                    allowAllYears={true}
-                                    currentYear={anoFiltro}
-                                    onYearChange={setAnoFiltro}
-                                    currentMonth=""
-                                    onMonthChange={() => { }}
-                                    onClear={handleClearFilters}
-                                    onExport={handleExport}
-                                    placeholder="Pesquisar por número, objeto, unidade compradora ou código PNCP..."
-                                >
-                                    <div className="flex flex-wrap gap-3 items-center">
-                                        <div className="relative">
-                                            <select
-                                                aria-label="Filtrar por tipo de contratação"
-                                                value={tipoContratacaoFiltro}
-                                                onChange={(e) => setTipoContratacaoFiltro(e.target.value)}
-                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
-                                            >
-                                                {tipoContratacaoOptions.map((opt) => (
-                                                    <option key={opt.value || "all"} value={opt.value}>
-                                                        {opt.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="relative">
-                                            <select
-                                                aria-label="Filtrar por modalidade"
-                                                value={modalidadeFiltro}
-                                                onChange={(e) => setModalidadeFiltro(e.target.value)}
-                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
-                                            >
-                                                <option value="">Todas as Modalidades</option>
-                                                {Object.entries(modalidadeLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                                            </select>
-                                        </div>
-                                        <div className="relative">
-                                            <select
-                                                aria-label="Filtrar por situação"
-                                                value={statusFiltro}
-                                                onChange={(e) => setStatusFiltro(e.target.value)}
-                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
-                                            >
-                                                <option value="">Todos os Status</option>
-                                                {Object.entries(statusConfig).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
-                                            </select>
-                                        </div>
-                                        <div className="relative">
-                                            <select
-                                                aria-label="Filtrar por unidade compradora"
-                                                value={unidadeFiltro}
-                                                onChange={(e) => setUnidadeFiltro(e.target.value)}
-                                                className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef] max-w-[220px]"
-                                            >
-                                                <option value="">Todas as Unidades</option>
-                                                {unidadesDisponiveis.map((u) => <option key={u} value={u}>{u}</option>)}
-                                            </select>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <select
-                                                aria-label="Tipo de data do período"
-                                                value={dataTipoFiltro}
-                                                onChange={(e) => setDataTipoFiltro(e.target.value as "abertura" | "publicacao")}
-                                                className="px-3 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none"
-                                            >
-                                                <option value="abertura">Data de Abertura</option>
-                                                <option value="publicacao">Data de Publicação</option>
-                                            </select>
-                                            <input
-                                                type="date"
-                                                aria-label="Data inicial do período"
-                                                value={dataInicioFiltro}
-                                                onChange={(e) => setDataInicioFiltro(e.target.value)}
-                                                className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
-                                            />
-                                            <input
-                                                type="date"
-                                                aria-label="Data final do período"
-                                                value={dataFimFiltro}
-                                                onChange={(e) => setDataFimFiltro(e.target.value)}
-                                                className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                                        <span>Fonte: Base Municipal + PNCP Oficial · Total filtrado: <strong>{totalRegistros}</strong></span>
-                                        <span>
-                                            {ultimaSincronizacao
-                                                ? `Última sincronização PNCP: ${new Date(ultimaSincronizacao).toLocaleString("pt-BR")}`
-                                                : "Base local sincronizável via PNCP"}
-                                        </span>
-                                    </div>
-                                </TransparencyFilters>
-                            </motion.div>
-
-                            {/* View Mode Switcher: Editais vs Gráficos */}
-                            <div className="flex bg-white p-1 rounded-xl border border-[#e2e8f0] w-fit mb-8 shadow-sm">
-                                <button
-                                    onClick={() => setAbaVisual("processos")}
-                                    className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold transition-all ${abaVisual === "processos"
-                                        ? "bg-[#01b0ef] text-white shadow-sm"
-                                        : "text-slate-600 hover:text-[#01b0ef]"
-                                        }`}
-                                >
-                                    <FaFileLines size={13} /> Lista de Processos ({totalRegistros})
-                                </button>
-                                <button
-                                    onClick={() => setAbaVisual("graficos")}
-                                    className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold transition-all ${abaVisual === "graficos"
-                                        ? "bg-[#01b0ef] text-white shadow-sm"
-                                        : "text-slate-600 hover:text-[#01b0ef]"
-                                        }`}
-                                >
-                                    <FaChartLine size={13} /> Gráficos nos Resultados
-                                </button>
                             </div>
+
+                            <div className="mt-8 flex flex-wrap gap-8 items-center border-t border-[#e2e8f0] pt-6">
+                                <div className="flex flex-col">
+                                    <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Ano Base</span>
+                                    <span className="text-xl font-black text-slate-900">{anoFiltro || "Todos os Exercícios"}</span>
+                                </div>
+                                <div className="w-px h-8 bg-[#e2e8f0] hidden md:block" />
+                                <div className="flex flex-col">
+                                    <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Processos Localizados</span>
+                                    <span className="text-xl font-black text-[#01b0ef]">{totalRegistros} <span className="text-sm font-bold text-slate-600">processos</span></span>
+                                    <span className="text-[11px] font-semibold text-slate-500">
+                                        {resumoOrigens.totalPncp} PNCP · {resumoOrigens.totalMunicipal} Municipal
+                                    </span>
+                                </div>
+                                <div className="w-px h-8 bg-[#e2e8f0] hidden md:block" />
+                                <div className="flex flex-col">
+                                    <span className="text-[11px] font-bold uppercase text-slate-600 mb-0.5">Série Histórica</span>
+                                    <span className="text-xl font-black text-slate-900">{anosDisponiveis.length} <span className="text-sm font-bold text-slate-600">exercícios</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Secondary Context Card */}
+                        <div className="bg-white rounded-2xl p-7 sm:p-8 shadow-sm border border-[#e2e8f0] flex flex-col justify-between">
+                            <div>
+                                <div className="w-14 h-14 bg-[#e6f8ff] text-[#01b0ef] rounded-xl flex items-center justify-center text-2xl mb-5 border border-[#e2e8f0]">
+                                    <FaGavel />
+                                </div>
+                                <h4 className="text-lg font-black text-slate-900 tracking-tight mb-2">
+                                    Base Única de Contratações
+                                </h4>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Acervo consolidado sem duplicidades reunindo publicações oficiais do PNCP e o histórico municipal conciliado, em conformidade com a Lei 14.133/2021 e PNTP 2026 (8.1 a 8.7).
+                                </p>
+                            </div>
+                            <div className="pt-5 border-t border-[#e2e8f0] flex items-center justify-between text-xs font-bold text-slate-600">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-[#01b0ef] animate-pulse" />
+                                    <span>PNCP + Acervo Municipal</span>
+                                </div>
+                                <FaCheckCircle className="text-emerald-500" />
+                            </div>
+                        </div>
+                    </motion.div>
+
+                    {/* Filters Section */}
+                    <motion.div variants={itemVariants} className="mb-8">
+                        <TransparencyFilters
+                            searchValue={busca}
+                            onSearch={setBusca}
+                            availableYears={anosDisponiveis}
+                            allowAllYears={true}
+                            currentYear={anoFiltro}
+                            onYearChange={setAnoFiltro}
+                            currentMonth=""
+                            onMonthChange={() => { }}
+                            onClear={handleClearFilters}
+                            onExport={handleExport}
+                            placeholder="Pesquisar por número, objeto, unidade compradora ou código PNCP..."
+                        >
+                            <div className="flex flex-wrap gap-3 items-center">
+                                <div className="relative">
+                                    <select
+                                        aria-label="Filtrar por tipo de contratação"
+                                        value={tipoContratacaoFiltro}
+                                        onChange={(e) => setTipoContratacaoFiltro(e.target.value)}
+                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                    >
+                                        {tipoContratacaoOptions.map((opt) => (
+                                            <option key={opt.value || "all"} value={opt.value}>
+                                                {opt.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        aria-label="Filtrar por modalidade"
+                                        value={modalidadeFiltro}
+                                        onChange={(e) => setModalidadeFiltro(e.target.value)}
+                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                    >
+                                        <option value="">Todas as Modalidades</option>
+                                        {Object.entries(modalidadeLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                    </select>
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        aria-label="Filtrar por situação"
+                                        value={statusFiltro}
+                                        onChange={(e) => setStatusFiltro(e.target.value)}
+                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                    >
+                                        <option value="">Todos os Status</option>
+                                        {Object.entries(statusConfig).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
+                                    </select>
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        aria-label="Filtrar por unidade compradora"
+                                        value={unidadeFiltro}
+                                        onChange={(e) => setUnidadeFiltro(e.target.value)}
+                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef] max-w-[220px]"
+                                    >
+                                        <option value="">Todas as Unidades</option>
+                                        {unidadesDisponiveis.map((u) => <option key={u} value={u}>{u}</option>)}
+                                    </select>
+                                </div>
+                                <div className="relative">
+                                    <select
+                                        aria-label="Filtrar por origem"
+                                        value={origemFiltro}
+                                        onChange={(e) => setOrigemFiltro(e.target.value)}
+                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                    >
+                                        <option value="">Todas as Origens (Base Única)</option>
+                                        <option value="pncp">Integrados ao PNCP</option>
+                                        <option value="municipal">Acervo Municipal</option>
+                                    </select>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <select
+                                        aria-label="Tipo de data do período"
+                                        value={dataTipoFiltro}
+                                        onChange={(e) => setDataTipoFiltro(e.target.value as "abertura" | "publicacao")}
+                                        className="px-3 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none"
+                                    >
+                                        <option value="abertura">Data de Abertura</option>
+                                        <option value="publicacao">Data de Publicação</option>
+                                    </select>
+                                    <input
+                                        type="date"
+                                        aria-label="Data inicial do período"
+                                        value={dataInicioFiltro}
+                                        onChange={(e) => setDataInicioFiltro(e.target.value)}
+                                        className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
+                                    />
+                                    <input
+                                        type="date"
+                                        aria-label="Data final do período"
+                                        value={dataFimFiltro}
+                                        onChange={(e) => setDataFimFiltro(e.target.value)}
+                                        className="px-3 py-2 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900"
+                                    />
+                                </div>
+                            </div>
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                                <span>Base Única (PNCP + Acervo Municipal) · Total filtrado: <strong>{totalRegistros}</strong> ({resumoOrigens.totalPncp} PNCP · {resumoOrigens.totalMunicipal} Municipal)</span>
+                                <span>
+                                    {ultimaSincronizacao
+                                        ? `Última sincronização PNCP: ${new Date(ultimaSincronizacao).toLocaleString("pt-BR")}`
+                                        : "Base local sincronizável via PNCP"}
+                                </span>
+                            </div>
+                        </TransparencyFilters>
+                    </motion.div>
+
+                    {/* View Mode Switcher: Tabela PNTP 8.1 vs Cartões vs Gráficos */}
+                    <div className="flex flex-wrap bg-white p-1 rounded-xl border border-[#e2e8f0] w-fit mb-8 shadow-sm gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setAbaVisual("tabela")}
+                            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold transition-all ${abaVisual === "tabela"
+                                ? "bg-[#01b0ef] text-white shadow-sm"
+                                : "text-slate-600 hover:text-[#01b0ef]"
+                                }`}
+                        >
+                            <FaTable size={13} /> Tabela PNTP ({totalRegistros})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setAbaVisual("cartoes")}
+                            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold transition-all ${abaVisual === "cartoes"
+                                ? "bg-[#01b0ef] text-white shadow-sm"
+                                : "text-slate-600 hover:text-[#01b0ef]"
+                                }`}
+                        >
+                            <FaFileLines size={13} /> Cartões Detalhados ({totalRegistros})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setAbaVisual("graficos")}
+                            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold transition-all ${abaVisual === "graficos"
+                                ? "bg-[#01b0ef] text-white shadow-sm"
+                                : "text-slate-600 hover:text-[#01b0ef]"
+                                }`}
+                        >
+                            <FaChartLine size={13} /> Gráficos nos Resultados
+                        </button>
+                    </div>
 
                             {abaVisual === "graficos" && (
                                 <motion.div
@@ -585,7 +649,7 @@ export default function LicitacoesClient() {
                                             Processos por Modalidade de Contratação
                                         </h3>
                                         <p className="text-xs text-slate-600 mb-4">
-                                            Quantidade de licitações e dispensas registradas em {anoFiltro}.
+                                            Quantidade de licitações e dispensas registradas em {anoFiltro || "todos os exercícios"}.
                                         </p>
                                         <div className="h-[300px] w-full">
                                             <ResponsiveContainer width="100%" height="100%">
@@ -681,9 +745,137 @@ export default function LicitacoesClient() {
                                             <p className="text-slate-400 text-sm font-bold uppercase tracking-widest opacity-60 italic mb-10 text-balance">Verifique os filtros aplicados ou consulte outro exercício financeiro.</p>
                                             <button onClick={handleClearFilters} className="px-12 py-5 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] hover:bg-blue-600 transition-all shadow-xl active:scale-95">Resetar Filtros</button>
                                         </motion.div>
+                                    ) : abaVisual === "tabela" ? (
+                                        <div className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden">
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-xs">
+                                                    <thead>
+                                                        <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
+                                                            <th className="py-3.5 px-4">#</th>
+                                                            <th className="py-3.5 px-4">Número / Processo</th>
+                                                            <th className="py-3.5 px-4">Modalidade</th>
+                                                            <th className="py-3.5 px-4">Unidade</th>
+                                                            <th className="py-3.5 px-4 min-w-[260px]">Objeto</th>
+                                                            <th className="py-3.5 px-4">Data</th>
+                                                            <th className="py-3.5 px-4">Valores</th>
+                                                            <th className="py-3.5 px-4">Situação</th>
+                                                            <th className="py-3.5 px-4 text-right">Documentos / Ações</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-100">
+                                                        {filtrados.map((l, i) => {
+                                                            const seq = (pagina - 1) * 20 + i + 1;
+                                                            const dataRef = l.dataAbertura || l.dataPublicacao;
+                                                            const dataLabel = l.dataAbertura ? "Abertura" : l.dataPublicacao ? "Publicação" : null;
+                                                            const unidadeTexto = l.nomeUnidade || l.secretaria;
+                                                            const docsTotal = l._count?.pncpDocumentos || 0;
+                                                            return (
+                                                                <tr key={l.id} className="hover:bg-[#f4fbff]/70 transition-colors align-top">
+                                                                    <td className="py-4 px-4 font-bold text-slate-500 tabular-nums">{seq}</td>
+                                                                    <td className="py-4 px-4 whitespace-nowrap">
+                                                                        <div className="font-black text-slate-900 text-sm">{l.numero}</div>
+                                                                        <div className="text-[11px] text-slate-500 font-semibold">
+                                                                            Ano {l.ano}{l.numeroProcesso && l.numeroProcesso !== l.numero ? ` · Proc. ${l.numeroProcesso}` : ""}
+                                                                        </div>
+                                                                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                                                                            {l.numeroControlePncp ? (
+                                                                                <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
+                                                                                    PNCP
+                                                                                </span>
+                                                                            ) : (
+                                                                                <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
+                                                                                    Municipal
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                        {l.numeroControlePncp && (
+                                                                            <div className="mt-1 text-[10px] font-mono text-slate-400">
+                                                                                {l.numeroControlePncp}
+                                                                            </div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 font-bold text-slate-800 max-w-[160px]">
+                                                                        {modalidadeLabel[l.modalidade] || l.modalidade}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 text-slate-700 font-medium max-w-[190px]">
+                                                                        {unidadeTexto}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 text-slate-700 max-w-[340px]" title={l.objeto}>
+                                                                        <p className="line-clamp-3 leading-relaxed">{l.objeto}</p>
+                                                                    </td>
+                                                                    <td className="py-4 px-4 whitespace-nowrap tabular-nums">
+                                                                        <div className="font-bold text-slate-900">
+                                                                            {dataRef ? new Date(dataRef).toLocaleDateString("pt-BR") : "—"}
+                                                                        </div>
+                                                                        {dataLabel && (
+                                                                            <div className="text-[10px] text-slate-500 uppercase font-bold">{dataLabel}</div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 whitespace-nowrap tabular-nums">
+                                                                        <div className="font-bold text-slate-900">
+                                                                            {formatarMoeda(l.valorEstimado ?? l.valor)}
+                                                                        </div>
+                                                                        {l.valorHomologado !== null && l.valorHomologado !== undefined && (
+                                                                            <div className="text-[11px] font-bold text-emerald-700 mt-0.5">
+                                                                                Homolog.: {formatarMoeda(l.valorHomologado)}
+                                                                            </div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 whitespace-nowrap">
+                                                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${statusConfig[l.status]?.cor || "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                                                                            {statusConfig[l.status]?.label || l.status}
+                                                                        </span>
+                                                                        {l.situacaoPncp && l.situacaoPncp.toLowerCase() !== (statusConfig[l.status]?.label || l.status).toLowerCase() && (
+                                                                            <div className="mt-1 text-[10px] text-slate-500 font-semibold">
+                                                                                {l.situacaoPncp}
+                                                                            </div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="py-4 px-4 text-right whitespace-nowrap">
+                                                                        <div className="flex flex-col items-end gap-1.5">
+                                                                            <div className="flex items-center gap-1.5">
+                                                                                <a
+                                                                                    href={`/transparencia/licitacoes/${l.id}`}
+                                                                                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-800 transition-colors"
+                                                                                >
+                                                                                    Detalhes
+                                                                                </a>
+                                                                                <PNCPDocumentosModal
+                                                                                    licitacaoId={l.id}
+                                                                                    anoCompra={l.pncpAno || l.ano}
+                                                                                    sequencialCompra={l.pncpSequencial || 0}
+                                                                                    numeroCompra={l.numero}
+                                                                                    objetoCompra={l.objeto}
+                                                                                    cnpjOrgao={l.cnpjOrgao || "08080210000149"}
+                                                                                    linkPncp={l.linkPncp}
+                                                                                    numeroControlePncp={l.numeroControlePncp}
+                                                                                    quantidadeDocumentos={docsTotal}
+                                                                                    buttonLabel={docsTotal > 0 ? `Anexos (${docsTotal})` : "Anexos"}
+                                                                                    buttonClassName="px-3 py-1.5 rounded-lg bg-[#e6f8ff] text-[#01b0ef] border border-[#bae6fd] text-[10px] font-bold hover:bg-[#d1f2ff] transition-colors"
+                                                                                />
+                                                                            </div>
+                                                                            {l.linkPncp && (
+                                                                                <a
+                                                                                    href={l.linkPncp}
+                                                                                    target="_blank"
+                                                                                    rel="noopener noreferrer"
+                                                                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"
+                                                                                >
+                                                                                    Ver no PNCP <FaExternalLinkAlt size={9} />
+                                                                                </a>
+                                                                            )}
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
                                     ) : (
                                         <motion.div variants={containerVariants} className="grid grid-cols-1 gap-6">
-                                            {filtrados.map((l, i) => (
+                                            {filtrados.map((l) => (
                                                 <motion.div
                                                     key={l.id}
                                                     variants={itemVariants}
@@ -699,6 +891,9 @@ export default function LicitacoesClient() {
                                                                 <div>
                                                                     <div className="flex flex-wrap items-center gap-3 mb-2">
                                                                         <h3 className="text-2xl font-black text-slate-900 tracking-tight">{l.numero}</h3>
+                                                                        <span className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${l.numeroControlePncp ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
+                                                                            {l.numeroControlePncp ? "PNCP" : "Base Municipal"}
+                                                                        </span>
                                                                         <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border shadow-sm ${statusConfig[l.status]?.cor || "bg-slate-50 text-slate-400"}`}>
                                                                             {statusConfig[l.status]?.icon && (
                                                                                 <div className={l.status === 'aberta' ? 'animate-pulse' : ''}>
@@ -713,11 +908,16 @@ export default function LicitacoesClient() {
                                                                     </div>
                                                                     <div className="flex flex-wrap items-center gap-4">
                                                                         <span className="flex items-center gap-2.5 text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
-                                                                            <FaBuildingColumns size={12} className="text-blue-300" /> {l.secretaria}
+                                                                            <FaBuildingColumns size={12} className="text-blue-300" /> {l.nomeUnidade || l.secretaria}
                                                                         </span>
                                                                         <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest bg-blue-50 px-5 py-2.5 rounded-xl border border-blue-100 flex items-center gap-2.5 shadow-sm">
                                                                             <FaBolt size={14} /> {modalidadeLabel[l.modalidade] || l.modalidade}
                                                                         </span>
+                                                                        {l.numeroControlePncp && (
+                                                                            <span className="text-[10px] font-mono text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                                                                                {l.numeroControlePncp}
+                                                                            </span>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -762,13 +962,15 @@ export default function LicitacoesClient() {
                                                                         <FaRegCalendar size={48} />
                                                                     </div>
                                                                     <div className="text-center">
-                                                                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] mb-3">Data de Abertura</p>
+                                                                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] mb-3">
+                                                                            {l.dataAbertura ? "Data de Abertura" : l.dataPublicacao ? "Data de Publicação" : "Data de Referência"}
+                                                                        </p>
                                                                         <div className="text-3xl font-black text-slate-900 tracking-tighter tabular-nums">
-                                                                            {l.dataAbertura ? new Date(l.dataAbertura).toLocaleDateString("pt-BR") : "—"}
+                                                                            {(l.dataAbertura || l.dataPublicacao) ? new Date(l.dataAbertura || l.dataPublicacao || "").toLocaleDateString("pt-BR") : "—"}
                                                                         </div>
                                                                         <div className="mt-4 flex items-center justify-center gap-3">
                                                                             <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black">{l.ano}</span>
-                                                                            <span className="text-[10px] font-black text-blue-400">EXERCÍCIO ATIVO</span>
+                                                                            <span className="text-[10px] font-black text-blue-400">EXERCÍCIO</span>
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -867,40 +1069,7 @@ export default function LicitacoesClient() {
                                     </nav>
                                 )}
                             </div>
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="federal"
-                            initial={{ opacity: 0, scale: 0.98 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.98 }}
-                            transition={{ duration: 0.6, ease: "easeOut" }}
-                        >
-                            <div className="bg-gradient-to-br from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] border-b-4 border-[#fdb913] rounded-[3rem] p-12 lg:p-16 mb-8 relative overflow-hidden shadow-2xl shadow-[#01b0ef]/20 group">
-                                <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-white/15 rounded-full -mr-60 -mt-60 blur-3xl pointer-events-none group-hover:scale-110 transition-transform duration-1000" />
-                                <div className="relative z-10 flex flex-col md:flex-row items-center gap-12 text-white">
-                                    <div className="w-28 h-28 bg-white/20 backdrop-blur-3xl rounded-[2.5rem] flex items-center justify-center border border-white/30 shadow-2xl group-hover:rotate-12 transition-transform duration-700 shrink-0">
-                                        <FaRotate size={48} className="text-[#fdb913] animate-spin-slow" />
-                                    </div>
-                                    <div className="text-center md:text-left flex-1">
-                                        <div className="inline-flex items-center gap-3 px-5 py-2 bg-[#fdb913] text-slate-900 rounded-full text-[10px] font-black uppercase tracking-[0.3em] mb-8 shadow-lg">
-                                            <FaShieldHalved size={12} /> Sincronização PNCP
-                                        </div>
-                                        <h3 className="text-5xl font-black tracking-tighter mb-6 leading-none">Integração <span className="inline-block px-3 py-0.5 rounded-xl bg-[#fdb913] text-slate-900">Nacional</span></h3>
-                                        <p className="text-white/95 text-lg font-bold leading-relaxed max-w-3xl transition-opacity">
-                                            Acompanhe em tempo real todos os processos públicos de São Tomé registrados no Portal Nacional de Contratações Públicas. Conformidade total com a Nova Lei de Licitações (14.133/2021).
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="bg-white rounded-[3rem] p-2 border border-slate-100 shadow-2xl shadow-slate-200/50">
-                                <div className="p-8 lg:p-12">
-                                    <ListaPNCP onSwitchToMunicipal={() => setTab("municipal")} />
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                        </div>
 
                 <motion.div variants={itemVariants} className="mt-24">
                     <BannerPNTP />

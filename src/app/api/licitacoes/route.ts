@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
     const unidade = searchParams.get("unidade");
     const modalidade = searchParams.get("modalidade");
     const tipoContratacao = searchParams.get("tipoContratacao");
+    const origem = searchParams.get("origem");
     const ano = searchParams.get("ano");
     const mes = searchParams.get("mes");
     const dataInicio = searchParams.get("dataInicio");
@@ -60,6 +61,11 @@ export async function GET(req: NextRequest) {
         where.modalidade = "credenciamento";
     }
     if (modalidade) where.modalidade = { contains: modalidade, mode: "insensitive" };
+    if (origem === "pncp") {
+        where.numeroControlePncp = { not: null };
+    } else if (origem === "municipal") {
+        where.numeroControlePncp = null;
+    }
     if (ano && /^\d{4}$/.test(ano)) where.ano = parseInt(ano, 10);
     if (ataRegistroPreco === "true") where.ataRegistroPreco = true;
     if (dataInicio || dataFim) {
@@ -145,6 +151,7 @@ export async function GET(req: NextRequest) {
             const header = [
                 "Numero",
                 "Processo",
+                "Origem",
                 "PNCP",
                 "Ano",
                 "Modalidade",
@@ -163,6 +170,7 @@ export async function GET(req: NextRequest) {
                 [
                     esc(l.numero),
                     esc(l.numeroProcesso || ""),
+                    esc(l.numeroControlePncp ? "PNCP" : "Base Municipal"),
                     esc(l.numeroControlePncp || ""),
                     l.ano,
                     esc(l.modalidade),
@@ -190,6 +198,8 @@ export async function GET(req: NextRequest) {
         }
 
         const total = sorted.length;
+        const totalPncp = sorted.filter((l) => Boolean(l.numeroControlePncp)).length;
+        const totalMunicipal = total - totalPncp;
         const totalEstimado = sorted.reduce((acc, l) => acc + (l.valorEstimado ?? l.valor ?? 0), 0);
         const totalHomologado = sorted.reduce((acc, l) => acc + (l.valorHomologado ?? 0), 0);
         const anosDisponiveis = Array.from(new Set(anosDistinct.map((a) => String(a.ano)))).sort(
@@ -212,6 +222,10 @@ export async function GET(req: NextRequest) {
             totalPaginas,
             totalEstimado,
             totalHomologado,
+            resumoOrigens: {
+                totalPncp,
+                totalMunicipal,
+            },
             anosDisponiveis,
             unidadesDisponiveis,
             ultimaSincronizacao: ultimaSync?.finalizadoEm || null,
