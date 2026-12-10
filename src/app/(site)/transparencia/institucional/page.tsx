@@ -29,17 +29,37 @@ async function getSecretarias() {
         return await prisma.secretaria.findMany({
             where: { ativa: true },
             orderBy: { ordem: "asc" },
-            select: { id: true, nome: true, secretario: true, email: true, telefone: true }
+            select: {
+                id: true,
+                nome: true,
+                slug: true,
+                secretario: true,
+                contato: true,
+                endereco: true,
+                horarioFuncionamento: true,
+                email: true,
+                telefone: true,
+            }
         });
     } catch {
         return [];
     }
 }
 
+const competenciasPadrao = [
+    "Administrar os serviços públicos municipais com eficiência, transparência e responsabilidade",
+    "Elaborar e executar o Plano Plurianual (PPA), a Lei de Diretrizes Orçamentárias (LDO) e a Lei Orçamentária Anual (LOA)",
+    "Garantir a prestação dos serviços de saúde, educação, assistência social, infraestrutura e meio ambiente",
+    "Arrecadar tributos municipais e aplicar os recursos com observância aos princípios constitucionais",
+    "Promover o desenvolvimento urbano e rural do território municipal",
+    "Assegurar o acesso à informação pública, nos termos da Lei nº 12.527/2011 (LAI)",
+    "Executar programas e projetos em parceria com o Estado e a União conforme convênios firmados",
+];
+
 export default async function InstitucionalPage() {
     const [
         razaoSocial, cnpj, endereco, cep, horario, email, telefone, site,
-        prefeitoNome, viceNome, secretarias,
+        prefeitoNome, viceNome, secretarias, competenciasRaw,
         simboloBrasao, simboloBandeira, simboloHino, simboloHinoAudio
     ] = await Promise.all([
         getConfig("municipio_nome", "Prefeitura Municipal de São Tomé"),
@@ -53,6 +73,7 @@ export default async function InstitucionalPage() {
         getConfig("prefeito_nome", "Josinaldo Amaro de Lima (Gá)"),
         getConfig("vice_nome", "Lucinário Félix de Carvalho (Naro)"),
         getSecretarias(),
+        getConfig("institucional_competencias", ""),
         getConfig("simbolo_brasao", ""),
         getConfig("simbolo_bandeira", ""),
         getConfig("simbolo_hino", ""),
@@ -70,15 +91,11 @@ export default async function InstitucionalPage() {
         { label: "Portal Oficial", value: site, icon: Globe },
     ];
 
-    const competencias = [
-        "Administrar os serviços públicos municipais com eficiência, transparência e responsabilidade",
-        "Elaborar e executar o Plano Plurianual (PPA), a Lei de Diretrizes Orçamentárias (LDO) e a Lei Orçamentária Anual (LOA)",
-        "Garantir a prestação dos serviços de saúde, educação, assistência social, infraestrutura e meio ambiente",
-        "Arrecadar tributos municipais e aplicar os recursos com observância aos princípios constitucionais",
-        "Promover o desenvolvimento urbano e rural do território municipal",
-        "Assegurar o acesso à informação pública, nos termos da Lei nº 12.527/2011 (LAI)",
-        "Executar programas e projetos em parceria com o Estado e a União conforme convênios firmados",
-    ];
+    const competenciasCustom = competenciasRaw
+        .split(/\r?\n/)
+        .map((linha) => linha.trim())
+        .filter(Boolean);
+    const competencias = competenciasCustom.length > 0 ? competenciasCustom : competenciasPadrao;
 
     return (
         <div className="min-h-screen bg-[#f4fbff]">
@@ -234,15 +251,27 @@ export default async function InstitucionalPage() {
                                 <div className="space-y-2">
                                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Secretarias Municipais</p>
                                     {secretarias.map((s) => (
-                                        <div key={s.id} className="group flex items-center justify-between bg-gray-50 hover:bg-indigo-50 rounded-xl px-5 py-3 border border-gray-100 hover:border-indigo-200 transition-all">
-                                            <div>
+                                        <Link
+                                            key={s.id}
+                                            href={`/secretarias/${s.slug}`}
+                                            className="group flex items-center justify-between gap-4 bg-gray-50 hover:bg-indigo-50 rounded-xl px-5 py-3 border border-gray-100 hover:border-indigo-200 transition-all"
+                                        >
+                                            <div className="min-w-0">
                                                 <p className="text-sm font-bold text-gray-700 group-hover:text-indigo-700">{s.nome}</p>
-                                                {s.secretario && (
-                                                    <p className="text-[10px] text-gray-400 font-medium">{s.secretario}</p>
+                                                {(s.secretario || s.contato) && (
+                                                    <p className="text-[11px] text-gray-500 font-medium">
+                                                        {s.secretario || ""}
+                                                        {s.secretario && s.contato ? ` — ${s.contato}` : s.contato || ""}
+                                                    </p>
+                                                )}
+                                                {s.endereco && (
+                                                    <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                                                        {s.endereco}
+                                                    </p>
                                                 )}
                                             </div>
-                                            <ChevronRight size={14} className="text-gray-300 group-hover:text-indigo-400" />
-                                        </div>
+                                            <ChevronRight size={14} className="text-gray-300 group-hover:text-indigo-500 shrink-0" />
+                                        </Link>
                                     ))}
                                 </div>
                             ) : (

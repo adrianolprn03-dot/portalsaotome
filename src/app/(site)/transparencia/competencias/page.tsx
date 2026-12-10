@@ -46,8 +46,26 @@ async function getSecretarias() {
     }
 }
 
+async function getCompetenciasGerais(): Promise<string[]> {
+    try {
+        const cfg = await prisma.configuracao.findUnique({
+            where: { chave: "institucional_competencias" },
+        });
+        const linhas = (cfg?.valor || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+        return linhas.length > 0 ? linhas : competenciasGerais;
+    } catch {
+        return competenciasGerais;
+    }
+}
+
 export default async function CompetenciasPage() {
-    const secretarias = await getSecretarias();
+    const [secretarias, listaCompetencias] = await Promise.all([
+        getSecretarias(),
+        getCompetenciasGerais(),
+    ]);
 
     return (
         <div className="min-h-screen bg-[#f8fafc]">
@@ -100,7 +118,7 @@ export default async function CompetenciasPage() {
                             </p>
                             
                             <ul className="space-y-6">
-                                {competenciasGerais.map((c, i) => (
+                                {listaCompetencias.map((c, i) => (
                                     <li key={i} className="flex items-start gap-4 group">
                                         <span className="shrink-0 w-6 h-6 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-[10px] font-black mt-0.5 group-hover:bg-indigo-600 group-hover:text-white transition-all">
                                             {i + 1}

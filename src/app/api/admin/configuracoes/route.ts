@@ -53,6 +53,12 @@ export async function POST(req: Request) {
         revalidatePath("/municipio/simbolos");
         revalidatePath("/transparencia/simbolos");
         revalidatePath("/transparencia/gestores");
+        revalidatePath("/transparencia/institucional");
+        revalidatePath("/transparencia/competencias");
+        revalidatePath("/a-prefeitura");
+        revalidatePath("/a-prefeitura/prefeito");
+        revalidatePath("/a-prefeitura/estrutura");
+        revalidatePath("/contato");
 
         return NextResponse.json({ success: true });
     } catch (error) {

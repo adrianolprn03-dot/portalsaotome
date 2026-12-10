@@ -102,7 +102,7 @@ const menuCategories: MenuCategory[] = [
             { label: "Notícias", href: "/admin/noticias", icon: FaNewspaper, roles: ["admin", "controladoria", "editor", "comunicacao"] },
             { label: "Agenda Eventos", href: "/admin/agenda", icon: FaCalendar, roles: ["admin", "controladoria", "editor", "comunicacao"] },
             { label: "Galeria de Fotos", href: "/admin/galeria", icon: FaImages, roles: ["admin", "controladoria", "editor", "comunicacao"] },
-            { label: "Secretarias", href: "/admin/secretarias", icon: FaBuilding, roles: ["admin", "controladoria", "comunicacao", "editor"] },
+            { label: "Secretarias Municipais", href: "/admin/secretarias", icon: FaBuilding, roles: ["admin", "controladoria", "comunicacao", "editor"] },
             { label: "FAQ / Perguntas", href: "/admin/faq", icon: FaQuestionCircle, roles: ALL_TRANSPARENCY_ROLES },
             { label: "Glossário Técnico", href: "/admin/glossario", icon: FaBook, roles: ALL_TRANSPARENCY_ROLES },
             { label: "Links Oficiais / Radar", href: "/admin/links-externos", icon: FaExternalLinkAlt, roles: ALL_TRANSPARENCY_ROLES },
@@ -112,7 +112,7 @@ const menuCategories: MenuCategory[] = [
         title: "Responsáveis e Permissões",
         items: [
             { label: "Responsáveis e Permissões", href: "/admin/usuarios", icon: FaUserShield, roles: ["admin", "controladoria"] },
-            { label: "Configurações do Portal", href: "/admin/configuracoes", icon: FaCog, roles: ["admin"] },
+            { label: "Institucional e Configurações", href: "/admin/configuracoes", icon: FaCog, roles: ["admin"] },
             { label: "Símbolos Oficiais", href: "/admin/configuracoes/simbolos", icon: FaImages, roles: ["admin"] },
         ]
     }

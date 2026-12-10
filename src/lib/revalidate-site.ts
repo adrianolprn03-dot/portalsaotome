@@ -54,7 +54,15 @@ export const REVALIDATE_GROUPS = {
     ],
     noticias: ["/", "/noticias", "/admin", "/admin/noticias"],
     agenda: ["/", "/agenda", "/admin/agenda"],
-    secretarias: ["/", "/secretarias", "/admin/secretarias"],
+    secretarias: [
+        "/",
+        "/secretarias",
+        "/transparencia/institucional",
+        "/transparencia/competencias",
+        "/a-prefeitura/estrutura",
+        "/contato",
+        "/admin/secretarias",
+    ],
     documentos: [
         "/transparencia/publicacoes",
         "/transparencia/relatorios",

@@ -1,8 +1,19 @@
 "use client";
 import { useState, useEffect } from "react";
-import { FaBuilding, FaUserTie, FaSave, FaSpinner, FaMapMarker, FaClock, FaEnvelope, FaPhone, FaCamera, FaFacebook, FaInstagram, FaYoutube, FaWhatsapp, FaShieldAlt, FaGlobe, FaImages } from "react-icons/fa";
+import Link from "next/link";
+import { FaBuilding, FaUserTie, FaSave, FaSpinner, FaMapMarker, FaClock, FaEnvelope, FaPhone, FaCamera, FaFacebook, FaInstagram, FaYoutube, FaWhatsapp, FaShieldAlt, FaGlobe, FaImages, FaExternalLinkAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
 import ImageUpload from "@/components/admin/ImageUpload";
+
+const COMPETENCIAS_PADRAO = [
+    "Administrar os serviços públicos municipais com eficiência, transparência e responsabilidade",
+    "Elaborar e executar o Plano Plurianual (PPA), a Lei de Diretrizes Orçamentárias (LDO) e a Lei Orçamentária Anual (LOA)",
+    "Garantir a prestação dos serviços de saúde, educação, assistência social, infraestrutura e meio ambiente",
+    "Arrecadar tributos municipais e aplicar os recursos com observância aos princípios constitucionais",
+    "Promover o desenvolvimento urbano e rural do território municipal",
+    "Assegurar o acesso à informação pública, nos termos da Lei nº 12.527/2011 (LAI)",
+    "Executar programas e projetos em parceria com o Estado e a União conforme convênios firmados",
+].join("\n");
 
 export default function AdminConfiguracoesPage() {
     const [loading, setLoading] = useState(true);
@@ -30,6 +41,9 @@ export default function AdminConfiguracoesPage() {
         gestao_slogan: "",
         cnpj: "",
         endereco_sede: "",
+        cep: "59.400-000",
+        site_url: "www.saotome.rn.gov.br",
+        institucional_competencias: COMPETENCIAS_PADRAO,
         horario_funcionamento: "",
         contato_email: "",
         contato_telefone: "",
@@ -54,7 +68,9 @@ export default function AdminConfiguracoesPage() {
                 const data = await res.json();
                 const newForm = { ...form };
                 data.forEach((c: any) => {
-                    if (c.chave in newForm) {
+                    if (["cep", "site_url", "institucional_competencias"].includes(c.chave)) {
+                        if (c.valor) (newForm as any)[c.chave] = c.valor;
+                    } else if (c.chave in newForm) {
                         (newForm as any)[c.chave] = c.valor || "";
                     }
                 });
@@ -120,6 +136,43 @@ export default function AdminConfiguracoesPage() {
                     {saving ? <FaSpinner className="animate-spin" /> : <FaSave />}
                     Salvar Alterações
                 </button>
+            </div>
+
+            {/* Painel de Atalhos: Informações Institucionais e Governança */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-sm font-black uppercase tracking-wider text-slate-800">
+                            Atalhos de Informações Institucionais e Governança
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                            Acesse diretamente os demais cadastros que alimentam o bloco “Informações Institucionais e Governança” no Portal da Transparência.
+                        </p>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    {[
+                        { label: "Secretarias Municipais", href: "/admin/secretarias", desc: "Titulares, endereços e serviços" },
+                        { label: "Unidades e Horários", href: "/admin/unidades", desc: "UBS, escolas, creches e CRAS" },
+                        { label: "Frota Municipal", href: "/admin/frota", desc: "Veículos próprios e locados" },
+                        { label: "Símbolos Oficiais", href: "/admin/configuracoes/simbolos", desc: "Brasão, bandeira e hino" },
+                        { label: "Links Oficiais / Radar", href: "/admin/links-externos", desc: "Atalhos institucionais" },
+                    ].map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className="group p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-200 transition-all flex flex-col justify-between gap-1"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-800 group-hover:text-blue-700">
+                                    {item.label}
+                                </span>
+                                <FaExternalLinkAlt size={10} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
+                            </div>
+                            <span className="text-[11px] text-slate-500 leading-snug">{item.desc}</span>
+                        </Link>
+                    ))}
+                </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -412,6 +465,16 @@ export default function AdminConfiguracoesPage() {
                             />
                         </div>
                         <div className="space-y-1">
+                            <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1">CEP da Sede</label>
+                            <input
+                                name="cep"
+                                value={form.cep}
+                                onChange={handleChange}
+                                placeholder="Ex: 59.400-000"
+                                className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-medium focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                            />
+                        </div>
+                        <div className="space-y-1">
                             <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1">
                                 Slogan Institucional (Seção Conheça São Tomé)
                             </label>
@@ -421,6 +484,30 @@ export default function AdminConfiguracoesPage() {
                                 onChange={handleChange}
                                 placeholder="Ex: O Trabalho Segue em Frente"
                                 className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-medium focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1 flex items-center gap-2">
+                                <FaGlobe /> Portal Oficial (URL)
+                            </label>
+                            <input
+                                name="site_url"
+                                value={form.site_url}
+                                onChange={handleChange}
+                                placeholder="Ex: www.saotome.rn.gov.br"
+                                className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-medium focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                            />
+                        </div>
+                        <div className="md:col-span-2 space-y-1">
+                            <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest ml-1">
+                                Competências Institucionais do Município (uma por linha)
+                            </label>
+                            <textarea
+                                name="institucional_competencias"
+                                value={form.institucional_competencias}
+                                onChange={handleChange}
+                                rows={6}
+                                className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-medium focus:ring-4 focus:ring-blue-500/10 outline-none transition-all leading-relaxed"
                             />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 md:col-span-2 gap-6">

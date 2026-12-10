@@ -12,6 +12,7 @@ import {
     FileText,
     ArrowRight,
     Scale,
+    Building2,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -51,6 +52,18 @@ export default async function SecretariaDetalhesPage({
     const IconHeader = getSecretariaIcon(secretaria.nome);
     const resumoCurto = getSecretariaShortSummary(secretaria);
 
+    const outrasSecretarias = await prisma.secretaria.findMany({
+        where: { ativa: true, slug: { not: secretaria.slug } },
+        orderBy: { ordem: "asc" },
+        select: { slug: true, nome: true },
+        take: 6,
+    });
+
+    const dataRef = secretaria.dataUltimaConferencia || secretaria.criadoEm;
+    const dataConferencia = dataRef
+        ? new Date(dataRef).toLocaleDateString("pt-BR")
+        : null;
+
     const telefoneExibicao = secretaria.telefone?.trim() || "(84) 99211-5922";
     const enderecoExibicao =
         secretaria.endereco?.trim() || "Praça Antônio Assunção, s/n, Centro – São Tomé/RN";
@@ -58,6 +71,7 @@ export default async function SecretariaDetalhesPage({
         secretaria.horarioFuncionamento?.trim() || "07h às 13h (Segunda a Sexta-feira)";
     const emailExibicao = secretaria.email?.trim() || "ouvidoria@saotome.rn.gov.br";
     const responsavelExibicao = secretaria.secretario?.trim() || "Titular em atualização";
+    const cargoExibicao = secretaria.contato?.trim() || "Responsável pela Pasta (Secretário/a)";
 
     return (
         <div className="min-h-screen bg-[#f4fbff]">
@@ -161,16 +175,31 @@ export default async function SecretariaDetalhesPage({
 
                             {/* Responsável */}
                             <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-[#f8fafc] border border-slate-200/90 sm:col-span-2 lg:col-span-2">
-                                <div className="w-11 h-11 rounded-xl bg-[#e8f6fd] text-[#00557d] flex items-center justify-center shrink-0">
-                                    <UserCheck size={20} aria-hidden="true" />
-                                </div>
-                                <div>
+                                {secretaria.imagem ? (
+                                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-white">
+                                        <img
+                                            src={secretaria.imagem}
+                                            alt={responsavelExibicao}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="w-11 h-11 rounded-xl bg-[#e8f6fd] text-[#00557d] flex items-center justify-center shrink-0">
+                                        <UserCheck size={20} aria-hidden="true" />
+                                    </div>
+                                )}
+                                <div className="min-w-0">
                                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                        Responsável pela Pasta (Secretário/a)
+                                        {cargoExibicao}
                                     </p>
                                     <p className="font-heading font-extrabold text-base text-slate-900 mt-0.5">
                                         {responsavelExibicao}
                                     </p>
+                                    {secretaria.atoNomeacaoSecretario && (
+                                        <p className="text-xs font-medium text-slate-600 mt-1">
+                                            Ato de Nomeação: {secretaria.atoNomeacaoSecretario}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -248,22 +277,35 @@ export default async function SecretariaDetalhesPage({
                     aria-labelledby="competencias-secretaria-heading"
                     className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-civic-sm"
                 >
-                    <div className="flex items-center gap-3 mb-4 pb-4 border-b border-slate-100">
-                        <span className="w-10 h-10 rounded-xl bg-[#e8f6fd] text-[#00557d] flex items-center justify-center shrink-0">
-                            <Scale size={20} aria-hidden="true" />
-                        </span>
-                        <div>
-                            <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                                Estrutura Organizacional e Legal
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+                        <div className="flex items-center gap-3">
+                            <span className="w-10 h-10 rounded-xl bg-[#e8f6fd] text-[#00557d] flex items-center justify-center shrink-0">
+                                <Scale size={20} aria-hidden="true" />
                             </span>
-                            <h2
-                                id="competencias-secretaria-heading"
-                                className="font-heading text-xl font-extrabold text-slate-900"
-                            >
-                                Competências Administrativas Completas
-                            </h2>
+                            <div>
+                                <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                                    Estrutura Organizacional e Legal
+                                </span>
+                                <h2
+                                    id="competencias-secretaria-heading"
+                                    className="font-heading text-xl font-extrabold text-slate-900"
+                                >
+                                    Competências Administrativas Completas
+                                </h2>
+                            </div>
                         </div>
+                        {dataConferencia && (
+                            <span className="text-xs font-semibold text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full w-fit">
+                                Última conferência: {dataConferencia}
+                            </span>
+                        )}
                     </div>
+
+                    {secretaria.normaCriacao && (
+                        <div className="mb-5 p-4 rounded-2xl bg-[#f4fbff] border border-sky-200/70 text-xs sm:text-sm font-semibold text-[#00557d]">
+                            Base Legal / Norma de Criação: <span className="text-slate-900">{secretaria.normaCriacao}</span>
+                        </div>
+                    )}
 
                     <div className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed whitespace-pre-line">
                         {secretaria.descricao ||
@@ -299,6 +341,45 @@ export default async function SecretariaDetalhesPage({
                                     <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#00557d] leading-snug line-clamp-2">
                                         {n.titulo}
                                     </h3>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {/* 5. Outras Secretarias Municipais */}
+                {outrasSecretarias.length > 0 && (
+                    <section
+                        aria-labelledby="outras-secretarias-heading"
+                        className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-civic-sm"
+                    >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <h2
+                                id="outras-secretarias-heading"
+                                className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2"
+                            >
+                                <Building2 size={18} className="text-[#006494]" aria-hidden="true" />
+                                <span>Outras Secretarias Municipais</span>
+                            </h2>
+                            <Link
+                                href="/secretarias"
+                                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#00557d] hover:underline"
+                            >
+                                <span>Ver todas as Secretarias</span>
+                                <ArrowRight size={15} aria-hidden="true" />
+                            </Link>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {outrasSecretarias.map((outra) => (
+                                <Link
+                                    key={outra.slug}
+                                    href={`/secretarias/${outra.slug}`}
+                                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#f8fafc] hover:bg-[#e8f6fd]/60 border border-slate-200 hover:border-[#006494] transition-colors group"
+                                >
+                                    <span className="font-bold text-sm text-slate-800 group-hover:text-[#00557d] line-clamp-2">
+                                        {outra.nome}
+                                    </span>
+                                    <ArrowRight size={14} className="text-slate-400 group-hover:text-[#00557d] shrink-0" aria-hidden="true" />
                                 </Link>
                             ))}
                         </div>
