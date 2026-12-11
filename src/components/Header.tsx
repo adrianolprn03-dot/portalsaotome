@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -7,11 +7,6 @@ import {
     Menu,
     X,
     ChevronDown,
-    ShieldCheck,
-    Building2,
-    Newspaper,
-    HeartPulse,
-    MessageSquarePlus,
     Phone,
     Lock,
     ArrowUpRight,
@@ -19,13 +14,29 @@ import {
 import BuscaGlobal from "./BuscaGlobal";
 import AccessibilityToolbar from "./AccessibilityToolbar";
 
-const navItems = [
+type NavChild = {
+    label: string;
+    desc: string;
+    href: string;
+};
+
+type NavItem =
+    | {
+          label: string;
+          href: string;
+          hasDropdown: false;
+      }
+    | {
+          label: string;
+          hasDropdown: true;
+          children: NavChild[];
+      };
+
+const navItems: NavItem[] = [
     { label: "Início", href: "/", hasDropdown: false },
     {
         label: "O Município",
-        href: "/a-prefeitura",
         hasDropdown: true,
-        icon: Building2,
         children: [
             { label: "A Prefeitura", desc: "Sede, missão e dados oficiais", href: "/a-prefeitura" },
             { label: "Prefeito e Vice", desc: "Gestão executiva municipal", href: "/a-prefeitura/prefeito" },
@@ -36,9 +47,7 @@ const navItems = [
     },
     {
         label: "Transparência",
-        href: "/transparencia",
         hasDropdown: true,
-        icon: ShieldCheck,
         children: [
             { label: "Portal da Transparência", desc: "Central completa PNTP 2026", href: "/transparencia" },
             { label: "Receitas e Despesas", desc: "Execução financeira em tempo real", href: "/transparencia/despesas" },
@@ -53,9 +62,7 @@ const navItems = [
     },
     {
         label: "Informativos",
-        href: "/noticias",
         hasDropdown: true,
-        icon: Newspaper,
         children: [
             { label: "Notícias Municipais", desc: "Ações e comunicados oficiais", href: "/noticias" },
             { label: "Agenda do Executivo", desc: "Compromissos oficiais da gestão", href: "/a-prefeitura/agenda" },
@@ -64,9 +71,7 @@ const navItems = [
     },
     {
         label: "Serviços",
-        href: "/transparencia/carta-servicos",
         hasDropdown: true,
-        icon: HeartPulse,
         children: [
             { label: "Saúde e Unidades UBS", desc: "Postos, médicos e medicamentos SUS", href: "/unidades-de-saude" },
             { label: "Educação e Escolas", desc: "Rede municipal de ensino e vagas", href: "/unidades-escolares" },
@@ -77,9 +82,7 @@ const navItems = [
     },
     {
         label: "Cidadão",
-        href: "/servicos/ouvidoria",
         hasDropdown: true,
-        icon: MessageSquarePlus,
         children: [
             { label: "Ouvidoria Municipal", desc: "Denúncias, sugestões e elogios", href: "/servicos/ouvidoria" },
             { label: "e-SIC (Acesso à Informação)", desc: "Solicite informações pela LAI", href: "/servicos/esic" },
@@ -90,6 +93,12 @@ const navItems = [
     },
 ];
 
+function matchesPath(pathname: string | null, href: string): boolean {
+    if (!pathname) return false;
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function Header() {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
@@ -97,6 +106,8 @@ export default function Header() {
     const pathname = usePathname();
     const [logo, setLogo] = useState("/logo_oficial.png");
     const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const navRef = useRef<HTMLElement | null>(null);
+    const openedByHoverRef = useRef<number | null>(null);
 
     useEffect(() => {
         const fetchLogo = async () => {
@@ -115,6 +126,12 @@ export default function Header() {
     }, []);
 
     useEffect(() => {
+        openedByHoverRef.current = null;
+        setOpenDropdown(null);
+        setMobileOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
         const handleScroll = () => {
             setScrolled(window.scrollY > 16);
         };
@@ -130,10 +147,23 @@ export default function Header() {
             }
             if (e.key === "Escape") {
                 setIsSearchOpen(false);
+                openedByHoverRef.current = null;
+                setOpenDropdown(null);
+                setMobileOpen(false);
+            }
+        };
+        const handleClickOutside = (e: MouseEvent) => {
+            if (navRef.current && !navRef.current.contains(e.target as Node)) {
+                openedByHoverRef.current = null;
+                setOpenDropdown(null);
             }
         };
         window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
     }, []);
 
     return (
@@ -150,141 +180,191 @@ export default function Header() {
                 }`}
             >
                 <div className="site-container h-full flex items-center justify-between gap-4">
-                {/* Brand Lockup */}
-                <div className="flex items-center gap-3 shrink-0">
-                    <Link href="/" className="flex items-center gap-3.5 group">
-                        <img
-                            src={logo}
-                            alt="Prefeitura Municipal de São Tomé"
-                            className="object-contain h-10 w-auto md:h-12 group-hover:scale-105 transition-transform duration-300 shrink-0"
-                        />
-                    </Link>
-                </div>
+                    {/* Brand Lockup */}
+                    <div className="flex items-center gap-3 shrink-0">
+                        <Link
+                            href="/"
+                            aria-label="Página inicial — Prefeitura Municipal de São Tomé"
+                            className="flex items-center gap-3.5 group"
+                        >
+                            <img
+                                src={logo}
+                                alt="Prefeitura Municipal de São Tomé"
+                                className="object-contain h-10 w-auto md:h-12 group-hover:scale-105 transition-transform duration-300 shrink-0"
+                            />
+                        </Link>
+                    </div>
 
-                {/* Desktop Navigation */}
-                <nav className="hidden lg:flex items-center gap-1" aria-label="Navegação Principal">
-                    {navItems.map((item, index) => {
-                        const isActive = pathname
-                            ? pathname === item.href ||
-                            (item.href !== "/" && pathname.startsWith(item.href))
-                            : false;
-                        const isDropdownOpen = openDropdown === index;
+                    {/* Desktop Navigation */}
+                    <nav ref={navRef} className="hidden lg:flex items-center gap-1" aria-label="Navegação Principal">
+                        {navItems.map((item, index) => {
+                            if (!item.hasDropdown) {
+                                const isActive = matchesPath(pathname, item.href);
+                                return (
+                                    <Link
+                                        key={item.label}
+                                        href={item.href}
+                                        aria-current={isActive ? "page" : undefined}
+                                        className={`h-10 px-3 xl:px-3.5 flex items-center gap-1.5 text-[13px] font-semibold rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 ${
+                                            isActive
+                                                ? "text-[#01b0ef] bg-[#01b0ef]/10 font-bold"
+                                                : "text-slate-700 hover:text-[#01b0ef] hover:bg-[#01b0ef]/5"
+                                        }`}
+                                    >
+                                        <span>{item.label}</span>
+                                    </Link>
+                                );
+                            }
 
-                        return (
-                            <div
-                                key={index}
-                                className="relative py-3"
-                                onMouseEnter={() => setOpenDropdown(index)}
-                                onMouseLeave={() => setOpenDropdown(null)}
-                            >
-                                <Link
-                                    href={item.href}
-                                    className={`h-10 px-3.5 xl:px-4 flex items-center gap-1.5 text-[13px] font-semibold rounded-xl transition-all duration-200 ${
-                                        isActive
-                                            ? "text-[#01b0ef] bg-[#01b0ef]/10 font-bold"
-                                            : "text-slate-700 hover:text-[#01b0ef] hover:bg-[#01b0ef]/5"
-                                    }`}
+                            const isActive = item.children.some((sub) => matchesPath(pathname, sub.href));
+                            const isDropdownOpen = openDropdown === index;
+
+                            return (
+                                <div
+                                    key={item.label}
+                                    className="relative py-3"
+                                    onMouseEnter={() => {
+                                        if (openDropdown !== index) {
+                                            openedByHoverRef.current = index;
+                                            setOpenDropdown(index);
+                                        }
+                                    }}
+                                    onMouseLeave={() => {
+                                        openedByHoverRef.current = null;
+                                        setOpenDropdown(null);
+                                    }}
                                 >
-                                    <span>{item.label}</span>
-                                    {item.children && (
+                                    <button
+                                        type="button"
+                                        aria-expanded={isDropdownOpen}
+                                        aria-haspopup="menu"
+                                        onClick={() => {
+                                            if (openedByHoverRef.current === index) {
+                                                openedByHoverRef.current = null;
+                                                setOpenDropdown(index);
+                                                return;
+                                            }
+                                            setOpenDropdown((prev) => (prev === index ? null : index));
+                                        }}
+                                        className={`h-10 px-3 xl:px-3.5 flex items-center gap-1.5 text-[13px] font-semibold rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                                            isActive || isDropdownOpen
+                                                ? "text-[#01b0ef] bg-[#01b0ef]/10 font-bold"
+                                                : "text-slate-700 hover:text-[#01b0ef] hover:bg-[#01b0ef]/5"
+                                        }`}
+                                    >
+                                        <span>{item.label}</span>
                                         <ChevronDown
                                             size={14}
-                                            className={`transition-transform duration-200 opacity-70 ${
+                                            className={`transition-transform duration-200 opacity-70 shrink-0 ${
                                                 isDropdownOpen ? "rotate-180 text-[#01b0ef]" : ""
                                             }`}
                                         />
-                                    )}
-                                </Link>
+                                    </button>
 
-                                {/* Mega Dropdown Menu */}
-                                {item.children && isDropdownOpen && (
-                                    <div className="absolute top-full left-0 pt-1.5 w-80 animate-dropdown-fade z-50">
-                                        <div className="bg-white rounded-2xl p-2.5 shadow-civic-xl border border-[#01b0ef]/20 overflow-hidden">
-                                            <div className="h-1 w-full heraldic-stripe rounded-full mb-2" />
-                                            <div className="space-y-0.5">
-                                                {item.children.map((sub, sIndex) => (
-                                                    <Link
-                                                        key={sIndex}
-                                                        href={sub.href}
-                                                        className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl hover:bg-[#01b0ef]/10 transition-all group/sub"
-                                                    >
-                                                        <div>
-                                                            <div className="text-[13px] font-bold text-slate-800 group-hover/sub:text-[#01b0ef] transition-colors">
-                                                                {sub.label}
-                                                            </div>
-                                                            <div className="text-[11px] text-slate-500 font-normal leading-snug mt-0.5">
-                                                                {sub.desc}
-                                                            </div>
-                                                        </div>
-                                                        <ArrowUpRight
-                                                            size={14}
-                                                            className="text-slate-300 group-hover/sub:text-[#fdb913] group-hover/sub:translate-x-0.5 group-hover/sub:-translate-y-0.5 transition-all shrink-0 mt-1"
-                                                        />
-                                                    </Link>
-                                                ))}
+                                    {/* Mega Dropdown Menu */}
+                                    {isDropdownOpen && (
+                                        <div
+                                            role="menu"
+                                            className="absolute top-full left-0 pt-1.5 w-80 animate-dropdown-fade z-50"
+                                        >
+                                            <div className="bg-white rounded-2xl p-2.5 shadow-civic-xl border border-[#01b0ef]/20 overflow-hidden">
+                                                <div className="h-1 w-full heraldic-stripe rounded-full mb-2" />
+                                                <div className="space-y-0.5">
+                                                    {item.children.map((sub) => {
+                                                        const subActive = matchesPath(pathname, sub.href);
+                                                        return (
+                                                            <Link
+                                                                key={sub.href}
+                                                                href={sub.href}
+                                                                role="menuitem"
+                                                                aria-current={subActive ? "page" : undefined}
+                                                                onClick={() => setOpenDropdown(null)}
+                                                                className={`flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl transition-all group/sub ${
+                                                                    subActive
+                                                                        ? "bg-[#01b0ef]/10"
+                                                                        : "hover:bg-[#01b0ef]/10"
+                                                                }`}
+                                                            >
+                                                                <div>
+                                                                    <div
+                                                                        className={`text-[13px] font-bold transition-colors ${
+                                                                            subActive
+                                                                                ? "text-[#01b0ef]"
+                                                                                : "text-slate-800 group-hover/sub:text-[#01b0ef]"
+                                                                        }`}
+                                                                    >
+                                                                        {sub.label}
+                                                                    </div>
+                                                                    <div className="text-[11px] text-slate-500 font-normal leading-snug mt-0.5">
+                                                                        {sub.desc}
+                                                                    </div>
+                                                                </div>
+                                                                <ArrowUpRight
+                                                                    size={14}
+                                                                    className="text-slate-300 group-hover/sub:text-[#fdb913] group-hover/sub:translate-x-0.5 group-hover/sub:-translate-y-0.5 transition-all shrink-0 mt-1"
+                                                                />
+                                                            </Link>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                    <Link
-                        href="/contato"
-                        className={`h-10 px-3.5 xl:px-4 flex items-center gap-1.5 text-[13px] font-semibold rounded-xl transition-all ${
-                            pathname === "/contato"
-                                ? "text-[#01b0ef] bg-[#01b0ef]/10 font-bold"
-                                : "text-slate-700 hover:text-[#01b0ef] hover:bg-[#01b0ef]/5"
-                        }`}
-                    >
-                        Contato
-                    </Link>
-                </nav>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        <Link
+                            href="/contato"
+                            aria-current={matchesPath(pathname, "/contato") ? "page" : undefined}
+                            className={`h-10 px-3 xl:px-3.5 flex items-center gap-1.5 text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 ${
+                                matchesPath(pathname, "/contato")
+                                    ? "text-[#01b0ef] bg-[#01b0ef]/10 font-bold"
+                                    : "text-slate-700 hover:text-[#01b0ef] hover:bg-[#01b0ef]/5"
+                            }`}
+                        >
+                            Contato
+                        </Link>
+                    </nav>
 
-                {/* Right Action Cluster */}
-                <div className="flex items-center gap-2.5">
-                    {/* Command Search Button */}
-                    <button
-                        onClick={() => setIsSearchOpen(true)}
-                        className="h-10 px-3.5 rounded-xl bg-[#01b0ef]/10 hover:bg-[#01b0ef]/15 text-slate-700 hover:text-slate-900 border border-[#01b0ef]/20 flex items-center gap-2.5 transition-all text-xs font-medium"
-                        title="Buscar no portal (Ctrl + K)"
-                        aria-label="Abrir busca no portal"
-                    >
-                        <Search size={16} className="text-[#01b0ef]" />
-                        <span className="hidden xl:inline text-slate-600">Buscar...</span>
-                        <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#007bb0] bg-white rounded border border-[#01b0ef]/25">
-                            Ctrl K
-                        </kbd>
-                    </button>
+                    {/* Right Action Cluster */}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        {/* Command Search Button */}
+                        <button
+                            id="busca"
+                            type="button"
+                            onClick={() => setIsSearchOpen(true)}
+                            className="h-10 px-3.5 rounded-xl bg-[#01b0ef]/10 hover:bg-[#01b0ef]/15 text-slate-700 hover:text-slate-900 border border-[#01b0ef]/20 flex items-center gap-2.5 transition-all text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+                            title="Buscar no portal (Ctrl + K)"
+                            aria-label="Abrir busca no portal"
+                        >
+                            <Search size={16} className="text-[#01b0ef] shrink-0" />
+                            <span className="hidden xl:inline text-slate-600">Buscar...</span>
+                            <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#007bb0] bg-white rounded border border-[#01b0ef]/25 whitespace-nowrap">
+                                Ctrl K
+                            </kbd>
+                        </button>
 
-                    {/* Quick CTA: Transparência */}
-                    <Link
-                        href="/transparencia"
-                        className="hidden sm:inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#01b0ef] hover:bg-[#0098d4] text-white text-xs font-bold tracking-wide transition-all shadow-civic-sm"
-                    >
-                        <ShieldCheck size={15} className="text-[#fdb913]" />
-                        <span>Transparência</span>
-                    </Link>
+                        {/* Admin Link */}
+                        <Link
+                            href="/admin"
+                            className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#fdb913]/15 text-slate-700 hover:bg-[#fdb913] hover:text-slate-900 transition-all border border-[#fdb913]/40 shrink-0"
+                            title="Painel Administrativo"
+                            aria-label="Painel Administrativo"
+                        >
+                            <Lock size={16} />
+                        </Link>
 
-                    {/* Admin Link */}
-                    <Link
-                        href="/admin"
-                        className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#fdb913]/15 text-slate-700 hover:bg-[#fdb913] hover:text-slate-900 transition-all border border-[#fdb913]/40"
-                        title="Painel Administrativo"
-                        aria-label="Painel Administrativo"
-                    >
-                        <Lock size={16} />
-                    </Link>
-
-                    {/* Mobile Menu Trigger */}
-                    <button
-                        onClick={() => setMobileOpen(!mobileOpen)}
-                        className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#01b0ef] text-white hover:bg-[#0098d4] transition-all shadow-sm"
-                        aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
-                    >
-                        {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
-                </div>
+                        {/* Mobile Menu Trigger */}
+                        <button
+                            type="button"
+                            onClick={() => setMobileOpen(!mobileOpen)}
+                            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#01b0ef] text-white hover:bg-[#0098d4] transition-all shadow-sm shrink-0 cursor-pointer"
+                            aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
+                            aria-expanded={mobileOpen}
+                        >
+                            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -292,18 +372,19 @@ export default function Header() {
             {mobileOpen && (
                 <div className="lg:hidden fixed inset-0 top-[108px] bg-white/98 backdrop-blur-xl z-40 overflow-y-auto animate-fade-in px-5 py-6 border-t border-[#01b0ef]/20">
                     <div className="max-w-lg mx-auto flex flex-col gap-6 pb-12">
-                        {navItems.map((item, index) => (
-                            <div key={index} className="flex flex-col gap-2">
+                        {navItems.map((item) => (
+                            <div key={item.label} className="flex flex-col gap-2">
                                 <div className="text-xs font-bold uppercase tracking-wider text-[#01b0ef] px-2 flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-[#fdb913]" />
                                     {item.label}
                                 </div>
                                 <div className="grid grid-cols-1 gap-1.5">
-                                    {(
-                                        item.children || [{ label: item.label, desc: "Página inicial", href: item.href }]
-                                    ).map((sub, sIdx) => (
+                                    {(item.hasDropdown
+                                        ? item.children
+                                        : [{ label: item.label, desc: "Página inicial", href: item.href }]
+                                    ).map((sub) => (
                                         <Link
-                                            key={sIdx}
+                                            key={sub.href}
                                             href={sub.href}
                                             onClick={() => setMobileOpen(false)}
                                             className="flex items-center justify-between px-4 py-3 text-slate-800 font-semibold text-sm bg-[#eefaff]/60 hover:bg-[#01b0ef]/10 border border-[#01b0ef]/15 rounded-xl transition-all"

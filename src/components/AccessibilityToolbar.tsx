@@ -7,7 +7,6 @@ import {
     RotateCcw,
     Network,
     Accessibility,
-    ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -31,7 +30,7 @@ export default function AccessibilityToolbar() {
                 </div>
 
                 {/* Atalhos e-MAG */}
-                <div className="hidden xl:flex items-center gap-4 text-[11px] text-white/95 border-l border-white/25 pl-6 font-medium">
+                <div className="hidden xl:flex items-center gap-4 text-[11px] text-white/95 border-l border-white/25 pl-6 font-medium whitespace-nowrap">
                     <a
                         href="#conteudo-principal"
                         accessKey="1"
@@ -69,8 +68,9 @@ export default function AccessibilityToolbar() {
             <div className="flex items-center gap-3 md:gap-4 shrink-0 ml-4">
                 <div className="flex items-center gap-1.5">
                     <button
+                        type="button"
                         onClick={toggleHighContrast}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white transition-all text-[11px] font-bold"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white transition-all text-[11px] font-bold whitespace-nowrap cursor-pointer"
                         title="Alternar Alto Contraste"
                         aria-label="Alternar Alto Contraste"
                     >
@@ -106,24 +106,17 @@ export default function AccessibilityToolbar() {
                     </div>
                 </div>
 
-                <div className="hidden md:flex items-center gap-3.5 border-l border-white/25 pl-4 text-[11px] font-bold">
-                    <Link
-                        href="/transparencia/radar"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fdb913] text-slate-900 hover:brightness-105 transition-all"
-                    >
-                        <ShieldCheck size={12} />
-                        <span>PNTP 2026</span>
-                    </Link>
+                <div className="hidden md:flex items-center gap-3.5 border-l border-white/25 pl-4 text-[11px] font-bold whitespace-nowrap">
                     <Link
                         href="/mapa-do-site"
-                        className="flex items-center gap-1.5 text-white hover:text-[#fdb913] transition-colors"
+                        className="flex items-center gap-1.5 text-white hover:text-[#fdb913] transition-colors whitespace-nowrap"
                     >
                         <Network size={13} />
                         <span>Mapa do Site</span>
                     </Link>
                     <Link
                         href="/transparencia/acessibilidade"
-                        className="flex items-center gap-1.5 text-white hover:text-[#fdb913] transition-colors"
+                        className="flex items-center gap-1.5 text-white hover:text-[#fdb913] transition-colors whitespace-nowrap"
                     >
                         <Accessibility size={13} />
                         <span>Acessibilidade</span>
