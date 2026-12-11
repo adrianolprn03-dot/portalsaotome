@@ -154,12 +154,12 @@ export default function AccessibilityToolbar() {
                     {/* Símbolo Universal de Acessibilidade em Destaque (Critério 13.1 — visível em todos os tamanhos de tela) */}
                     <Link
                         href="/transparencia/acessibilidade"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#fdb913] hover:bg-[#e5a60d] text-slate-950 font-extrabold text-[11px] transition-colors whitespace-nowrap shadow-sm"
+                        className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md bg-[#fdb913] hover:bg-[#e5a60d] text-slate-950 font-extrabold text-[11px] transition-colors whitespace-nowrap shadow-sm"
                         title="Acessibilidade Digital — Declaração e Recursos (e-MAG / WCAG)"
                         aria-label="Acessibilidade Digital"
                     >
                         <Accessibility size={16} aria-hidden="true" />
-                        <span>Acessibilidade</span>
+                        <span className="hidden sm:inline">Acessibilidade</span>
                     </Link>
                 </div>
             </div>

@@ -142,7 +142,7 @@ export default function DividaAtivaClient({
     return (
         <section className="space-y-6">
             <BannerPNTP
-                criterio="Critério 3.3 — Receita / Dívida Ativa"
+                criterio="3.3 — Receita / Dívida Ativa"
                 requisito="Divulgação da lista dos inscritos em dívida ativa contendo nome do inscrito e valor total da dívida, com atualização periódica e exportação de relatórios."
                 status="REGULAR"
             />
