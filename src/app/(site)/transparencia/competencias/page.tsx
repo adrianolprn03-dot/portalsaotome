@@ -81,7 +81,7 @@ export default async function CompetenciasPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12 space-y-12">
+            <div className="site-container py-12 space-y-12">
 
                 {/* Banner de Conformidade Legal */}
                 <div className="bg-gradient-to-r from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] border-b-4 border-[#fdb913] rounded-[2.5rem] p-8 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden shadow-xl shadow-[#01b0ef]/20">

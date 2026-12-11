@@ -38,7 +38,7 @@ export default function SecretariasCarousel({
 
     return (
         <section className="py-20 bg-white border-t border-slate-200/80">
-            <div className="max-w-[1240px] mx-auto px-6">
+            <div className="site-container">
                 {/* Header & Controls */}
                 <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 gap-6">
                     <div className="space-y-3">

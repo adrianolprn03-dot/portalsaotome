@@ -97,9 +97,9 @@ export default function QuadroServidoresClient({
                 ]}
             />
 
-            <BannerPNTP />
+            <BannerPNTP contained />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12">
+            <div className="site-container py-12">
                 {/* Bento Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                     <div className="bg-white p-8 rounded-[2.5rem] shadow-xl shadow-blue-500/5 border border-slate-100 flex items-center gap-6 transition-all hover:scale-[1.02]">

@@ -64,7 +64,7 @@ export default function APrefeituraPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-14 pb-24 space-y-12">
+            <div className="site-container py-14 pb-24 space-y-12">
                 {/* Card de Dados Institucionais da Sede */}
                 <div className="bg-white rounded-3xl border border-slate-200/80 shadow-civic-sm overflow-hidden">
                     <div className="h-1.5 w-full heraldic-stripe" />

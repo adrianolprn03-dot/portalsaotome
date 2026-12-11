@@ -59,7 +59,7 @@ export default function GaleriaPage() {
 
             {/* Filtros de Álbum */}
             <div className="bg-white border-b border-[#01b0ef]/15 overflow-x-auto">
-                <div className="max-w-[1240px] mx-auto px-6 py-4 flex items-center gap-2.5 no-scrollbar">
+                <div className="site-container py-4 flex items-center gap-2.5 no-scrollbar">
                     {albuns.map((album) => (
                         <button
                             key={album}
@@ -76,7 +76,7 @@ export default function GaleriaPage() {
                 </div>
             </div>
 
-            <div className="max-w-[1240px] mx-auto px-6 py-14 pb-24">
+            <div className="site-container py-14 pb-24">
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24">
                         <div className="w-10 h-10 border-3 border-[#01b0ef] border-t-transparent rounded-full animate-spin mb-3" />

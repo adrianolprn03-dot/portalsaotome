@@ -24,7 +24,7 @@ export default function SICGraficosPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 
                 {/* Intro Section */}
                 <div className="bg-white p-10 md:p-16 rounded-[3.5rem] border border-gray-100 shadow-xl shadow-gray-200/40 mb-16 relative overflow-hidden">

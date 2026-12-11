@@ -62,7 +62,7 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                 ]}
             />
 
-            <main className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 relative z-30 space-y-6">
+            <main className="site-container -mt-10 relative z-30 space-y-6">
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <Link href="/transparencia/licitacoes" className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-[#01b0ef]">

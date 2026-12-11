@@ -77,7 +77,7 @@ export default function Covid19Page() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12">
+            <div className="site-container py-12">
                 {/* Aviso */}
                 <div className="bg-red-50 border border-red-200 rounded-[2rem] p-6 mb-10 flex items-start gap-4">
                     <FaInfoCircle className="text-red-500 mt-1 shrink-0" size={20} />

@@ -112,7 +112,7 @@ export default function TabelaDiariasPage() {
                 ]}
             />
 
-            <div className="container mx-auto px-4 max-w-6xl -mt-8 relative z-20 space-y-8">
+            <div className="site-container -mt-8 relative z-20 space-y-8">
                 <div className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden">
                     <div className="p-6 md:p-8 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-[#003da5]/5 via-white to-blue-50/40">
                         <div>

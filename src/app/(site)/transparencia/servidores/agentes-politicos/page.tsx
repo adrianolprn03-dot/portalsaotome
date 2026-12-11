@@ -18,7 +18,7 @@ export default function AgentesPoliticosPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16 -mt-24 relative z-30 text-center">
+            <div className="site-container py-16 -mt-24 relative z-30 text-center">
                 <div className="bg-white rounded-[3rem] p-20 shadow-xl shadow-gray-200/40 border border-white">
                     <div className="w-24 h-24 bg-sky-50 text-sky-500 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-inner">
                         <FaIdCard size={40} />
@@ -39,7 +39,7 @@ export default function AgentesPoliticosPage() {
 
             {/* Rodapé Informativo */}
             <div className="pb-24 border-t border-slate-100 pt-16">
-                <BannerPNTP />
+                <BannerPNTP contained />
             </div>
         </div>
     );

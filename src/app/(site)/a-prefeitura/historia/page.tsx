@@ -30,8 +30,8 @@ export default async function HistoriaPage() {
                 ]}
             />
 
-            <div className="max-w-[900px] mx-auto px-6 py-20">
-                <div className="prose prose-blue max-w-none prose-p:text-gray-600 prose-p:leading-relaxed prose-headings:text-gray-800 prose-headings:font-black prose-headings:uppercase prose-headings:tracking-tighter">
+            <div className="site-container py-20">
+                <div className="prose prose-blue max-w-[900px] prose-p:text-gray-600 prose-p:leading-relaxed prose-headings:text-gray-800 prose-headings:font-black prose-headings:uppercase prose-headings:tracking-tighter">
                     <section className="mb-16">
                         <div className="relative w-full h-[400px] rounded-[3rem] overflow-hidden mb-12 shadow-2xl shadow-blue-900/10">
                             <Image

@@ -50,7 +50,7 @@ export default function SancoesAdministrativasPage() {
                 ]}
             />
 
-            <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+            <main className="site-container py-8 space-y-8">
                 {/* Ações e Exportações */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-2">

@@ -58,7 +58,7 @@ export default function NoticiasPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 md:py-14 pb-24 space-y-8">
+            <div className="site-container py-10 md:py-14 pb-24 space-y-8">
                 {/* Filtro rápido: Todas, Notícias, Avisos e Editais */}
                 <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por tipo de publicação">

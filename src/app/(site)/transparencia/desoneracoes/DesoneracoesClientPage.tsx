@@ -49,7 +49,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12">
+            <div className="site-container py-12">
                 {/* Aviso Legal */}
                 <div className="bg-teal-50 border border-teal-100 rounded-[2rem] p-6 mb-10 flex items-start gap-4 shadow-sm">
                     <FaInfoCircle className="text-teal-500 mt-1 shrink-0" size={20} />

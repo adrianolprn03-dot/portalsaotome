@@ -106,7 +106,7 @@ export default async function DividaAtivaPage() {
                 ]}
             />
 
-            <div className="max-w-5xl mx-auto px-6 py-16 space-y-12">
+            <div className="site-container py-16 space-y-12">
                 {rows.length > 0 ? (
                     <div className="bg-white rounded-[2rem] border border-sky-100 shadow-xl overflow-hidden">
                         <div className="p-8 md:p-10 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-sky-50/60 via-white to-emerald-50/40">

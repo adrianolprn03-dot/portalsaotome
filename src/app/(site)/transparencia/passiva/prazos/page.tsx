@@ -58,7 +58,7 @@ export default function SICPrazosPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-20">
+            <div className="site-container py-20">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-20">
                     <div className="space-y-8">
                         <h2 className="text-3xl font-black text-gray-800 uppercase tracking-tighter leading-tight">

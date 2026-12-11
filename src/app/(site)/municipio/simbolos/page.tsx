@@ -56,7 +56,7 @@ export default function SimbolosPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 
                 {/* Brasão e Bandeira Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-20">

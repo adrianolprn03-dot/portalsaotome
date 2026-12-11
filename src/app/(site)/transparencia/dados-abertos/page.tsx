@@ -176,7 +176,7 @@ export default function DadosAbertosPage() {
             />
 
             <div className="bg-[#e6f8ff] border-b border-[#01b0ef]/25">
-                <div className="max-w-[1240px] mx-auto flex flex-wrap items-center justify-center gap-10 py-5 px-6">
+                <div className="site-container flex flex-wrap items-center justify-center gap-10 py-5 px-6">
                     {[
                         { label: "Open Data Charter", icon: <FaBolt className="text-[#01b0ef]" /> },
                         { label: "Metadados e Dicionário", icon: <FaDatabase className="text-emerald-600" /> },
@@ -194,7 +194,7 @@ export default function DadosAbertosPage() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1240px] mx-auto px-6 py-16 -mt-12 relative z-30"
+                className="site-container py-16 -mt-12 relative z-30"
             >
                 <motion.div variants={itemVariants} className="bg-white rounded-[2.5rem] border border-slate-100 shadow-2xl shadow-slate-200/50 p-10 lg:p-14 mb-16 flex flex-col md:flex-row items-center gap-12 group">
                     <div className="w-24 h-24 bg-blue-50 text-blue-600 rounded-[2rem] flex items-center justify-center shrink-0 border border-blue-50 group-hover:bg-blue-600 group-hover:text-white transition-all duration-700 shadow-inner">

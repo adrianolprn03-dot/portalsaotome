@@ -54,7 +54,7 @@ export default function SICRegulamentacaoPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-20">
+            <div className="site-container py-20">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     
                     {/* Intro / Contexto */}

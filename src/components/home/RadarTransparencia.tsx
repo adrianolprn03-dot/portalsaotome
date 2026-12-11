@@ -10,7 +10,7 @@ import {
     Award,
 } from "lucide-react";
 
-export default function RadarTransparencia() {
+export default function RadarTransparencia({ embedded = false }: { embedded?: boolean } = {}) {
     const radarUrl = "https://radardatransparencia.atricon.org.br/index.html";
 
     const pilares = [
@@ -28,8 +28,8 @@ export default function RadarTransparencia() {
     ];
 
     return (
-        <section className="bg-[#f4fbff] py-20 md:py-24 px-6 relative overflow-hidden border-b border-[#01b0ef]/15">
-            <div className="max-w-[1240px] mx-auto">
+        <section className="bg-[#f4fbff] py-20 md:py-24 relative overflow-hidden border-b border-[#01b0ef]/15">
+            <div className={embedded ? "w-full px-6 sm:px-8 lg:px-10" : "site-container"}>
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     {/* Left Side: Text Content (7 cols) */}
                     <div className="lg:col-span-7 space-y-6">

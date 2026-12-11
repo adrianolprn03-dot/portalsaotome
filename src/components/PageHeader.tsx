@@ -29,7 +29,7 @@ export default function PageHeader({
                 <div className="absolute -top-20 right-0 w-96 h-96 bg-white/15 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-24 left-1/4 w-80 h-80 bg-[#fdb913]/20 rounded-full blur-3xl pointer-events-none" />
 
-                <div className="max-w-[1240px] mx-auto px-6 relative z-10">
+                <div className="site-container relative z-10">
                     {/* Breadcrumbs */}
                     {breadcrumbs && breadcrumbs.length > 0 && (
                         <nav
@@ -91,7 +91,7 @@ export default function PageHeader({
             <div className="absolute inset-0 civic-grid-pattern opacity-70 pointer-events-none" />
             <div className="absolute top-0 right-0 w-96 h-96 bg-[#01b0ef]/10 rounded-full -translate-y-1/2 translate-x-1/3 blur-3xl pointer-events-none" />
 
-            <div className="max-w-[1240px] mx-auto px-6 relative z-10 flex flex-col items-start text-left">
+            <div className="site-container relative z-10 flex flex-col items-start text-left">
                 {breadcrumbs && breadcrumbs.length > 0 && (
                     <nav
                         className="flex items-center flex-wrap gap-2 text-xs font-medium text-slate-600 mb-5"

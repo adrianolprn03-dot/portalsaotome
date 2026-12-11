@@ -42,7 +42,7 @@ export default async function SecretariasPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-12 pb-24 relative z-10 w-full">
+            <div className="site-container py-12 pb-24 relative z-10 w-full">
                 {secretarias.length === 0 ? (
                     <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300">
                         <p className="text-slate-600 font-medium">

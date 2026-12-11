@@ -41,7 +41,7 @@ export default async function TransparenciaHub() {
 
     return (
         <section className="bg-white py-24 relative border-b border-gray-50">
-            <div className="max-w-[1300px] mx-auto px-6">
+            <div className="site-container">
                 
                 <div className="flex flex-col lg:flex-row justify-between items-end gap-10 mb-16">
                     <div className="max-w-xl text-center lg:text-left mx-auto lg:mx-0">

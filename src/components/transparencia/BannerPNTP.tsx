@@ -8,13 +8,15 @@ export default function BannerPNTP({
     criterio,
     requisito,
     status,
+    contained = false,
 }: {
     criterio?: string;
     requisito?: string;
     status?: string;
+    contained?: boolean;
 } = {}) {
     return (
-        <div className="w-full max-w-[1240px] mx-auto px-6 mb-10">
+        <div className={contained ? "site-container mb-10" : "w-full mb-10"}>
             <div className="relative overflow-hidden bg-gradient-to-r from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] rounded-3xl p-7 md:p-9 text-white shadow-civic-xl border-b-4 border-[#fdb913]">
                 <div className="absolute inset-0 civic-grid-light opacity-55 pointer-events-none" />
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/15 rounded-full blur-3xl pointer-events-none" />

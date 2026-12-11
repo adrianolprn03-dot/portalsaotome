@@ -208,7 +208,7 @@ export default function DiariasPage() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1240px] mx-auto px-6 py-10 relative z-30"
+                className="site-container py-10 relative z-30"
             >
                 {/* Summary Section - Padrão Novo Modelo */}
                 <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10 items-stretch">

@@ -262,7 +262,7 @@ export default function AtasRegistroClient() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1240px] mx-auto px-6 py-12 -mt-12 relative z-30"
+                className="site-container py-12 -mt-12 relative z-30"
             >
                 {/* Filtros Premium */}
                 <motion.div variants={itemVariants} className="mb-12">

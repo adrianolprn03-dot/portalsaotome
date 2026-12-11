@@ -92,8 +92,8 @@ export default function TerceirizadosPage() {
             />
 
             {/* Banner PNTP */}
-            <div className="bg-[#01b0ef]/10 py-5 px-6 border-b border-blue-100">
-                <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-center gap-6 text-[#01b0ef] text-[10px] font-black uppercase tracking-widest">
+            <div className="bg-[#01b0ef]/10 py-5 border-b border-blue-100">
+                <div className="site-container flex flex-wrap items-center justify-center gap-6 text-[#01b0ef] text-[10px] font-black uppercase tracking-widest">
                     {["Lei de Licitações", "Transparência Pública", "PNTP 2026"].map((item) => (
                         <span key={item} className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-blue-100">
                             <span className="text-[#50B749]">✓</span> {item}
@@ -102,7 +102,7 @@ export default function TerceirizadosPage() {
                 </div>
             </div>
 
-            <div className="max-w-[1240px] mx-auto px-6 pt-12">
+            <div className="site-container pt-12">
                 <TransparencyFilters
                     searchValue={busca}
                     onSearch={setBusca}
@@ -221,7 +221,7 @@ export default function TerceirizadosPage() {
                 )}
             </div>
 
-            <div className="max-w-5xl mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 <div className="bg-white rounded-[2rem] p-12 shadow-xl border border-slate-100 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
                         <UserPlus size={200} />

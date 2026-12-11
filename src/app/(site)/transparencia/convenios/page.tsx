@@ -202,7 +202,7 @@ export default function ConveniosPage() {
                 ]}
             />
 
-            <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
+            <main className="site-container py-8">
                 {/* Abas e Ações de Exportação */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                     <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-[#e2e8f0] shadow-sm flex-wrap">

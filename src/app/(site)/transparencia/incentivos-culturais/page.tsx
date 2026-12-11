@@ -157,7 +157,7 @@ export default async function IncentivosCulturaisPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12">
+            <div className="site-container py-12">
                 {/* Resumo Financeiro */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-14">
                     <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-purple-100/50 border-l-4 border-l-purple-500">

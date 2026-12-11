@@ -165,7 +165,7 @@ function BuscaPageContent() {
                 ]}
             />
 
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-8 space-y-8">
+            <div className="site-container pt-8 space-y-8">
                 {/* Formulário de busca editável */}
                 <section
                     aria-label="Formulário de pesquisa geral"

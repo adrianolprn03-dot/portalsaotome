@@ -20,7 +20,7 @@ export default function VideoHero() {
 
     return (
         <section className="relative w-full py-14 md:py-20 bg-[#eefaff] border-y border-[#01b0ef]/20 overflow-hidden">
-            <div className="max-w-[1240px] mx-auto px-6">
+            <div className="site-container">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                     {/* Left: Interactive 16:9 Invitation Frame (Static High-Luminance Poster) */}
                     <div className="lg:col-span-7">

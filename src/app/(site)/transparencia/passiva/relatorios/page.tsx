@@ -111,7 +111,7 @@ export default async function SICRelatoriosPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 {/* Resumo Numérico em Tempo Real */}
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-14">
                     <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">

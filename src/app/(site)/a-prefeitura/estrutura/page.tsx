@@ -37,7 +37,7 @@ export default async function EstruturaPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-14 pb-24 relative z-10 w-full space-y-16">
+            <div className="site-container py-14 pb-24 relative z-10 w-full space-y-16">
                 {/* Organograma Visual */}
                 <div className="bg-white rounded-3xl p-8 md:p-10 shadow-civic-sm border border-slate-200/80 text-center relative overflow-hidden">
                     <div className="absolute top-0 left-0 right-0 h-1.5 heraldic-stripe" />

@@ -362,7 +362,7 @@ export default function LicitacoesClient() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-width-[1240px] mx-auto px-6 py-12 -mt-16 relative z-30"
+                className="site-container py-12 -mt-16 relative z-30"
             >
                 {/* Atalhos Rápidos PNTP 2026 (Dimensão 8: Critérios 8.1 a 8.7) */}
                 <motion.div variants={itemVariants} className="bg-white/95 backdrop-blur-xl rounded-2xl border border-[#e2e8f0] p-4 mb-8 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -507,13 +507,13 @@ export default function LicitacoesClient() {
                             onExport={handleExport}
                             placeholder="Pesquisar por número, objeto, unidade compradora ou código PNCP..."
                         >
-                            <div className="flex flex-wrap gap-3 items-center">
-                                <div className="relative">
+                            <div className="flex flex-wrap gap-3 items-center w-full">
+                                <div className="relative w-full sm:w-auto min-w-0">
                                     <select
                                         aria-label="Filtrar por tipo de contratação"
                                         value={tipoContratacaoFiltro}
                                         onChange={(e) => setTipoContratacaoFiltro(e.target.value)}
-                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                        className="w-full sm:w-auto max-w-full px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
                                     >
                                         {tipoContratacaoOptions.map((opt) => (
                                             <option key={opt.value || "all"} value={opt.value}>
@@ -522,45 +522,45 @@ export default function LicitacoesClient() {
                                         ))}
                                     </select>
                                 </div>
-                                <div className="relative">
+                                <div className="relative w-full sm:w-auto min-w-0">
                                     <select
                                         aria-label="Filtrar por modalidade"
                                         value={modalidadeFiltro}
                                         onChange={(e) => setModalidadeFiltro(e.target.value)}
-                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                        className="w-full sm:w-auto max-w-full px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
                                     >
                                         <option value="">Todas as Modalidades</option>
                                         {Object.entries(modalidadeLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                                     </select>
                                 </div>
-                                <div className="relative">
+                                <div className="relative w-full sm:w-auto min-w-0">
                                     <select
                                         aria-label="Filtrar por situação"
                                         value={statusFiltro}
                                         onChange={(e) => setStatusFiltro(e.target.value)}
-                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                        className="w-full sm:w-auto max-w-full px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
                                     >
                                         <option value="">Todos os Status</option>
                                         {Object.entries(statusConfig).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
                                     </select>
                                 </div>
-                                <div className="relative">
+                                <div className="relative w-full sm:w-auto min-w-0">
                                     <select
                                         aria-label="Filtrar por unidade compradora"
                                         value={unidadeFiltro}
                                         onChange={(e) => setUnidadeFiltro(e.target.value)}
-                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef] max-w-[220px]"
+                                        className="w-full sm:w-auto sm:max-w-[220px] max-w-full px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
                                     >
                                         <option value="">Todas as Unidades</option>
                                         {unidadesDisponiveis.map((u) => <option key={u} value={u}>{u}</option>)}
                                     </select>
                                 </div>
-                                <div className="relative">
+                                <div className="relative w-full sm:w-auto min-w-0">
                                     <select
                                         aria-label="Filtrar por origem"
                                         value={origemFiltro}
                                         onChange={(e) => setOrigemFiltro(e.target.value)}
-                                        className="px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
+                                        className="w-full sm:w-auto max-w-full px-4 py-2.5 bg-[#f4fbff] border border-[#e2e8f0] rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-[#01b0ef]"
                                     >
                                         <option value="">Todas as Origens (Base Única)</option>
                                         <option value="pncp">Integrados ao PNCP</option>

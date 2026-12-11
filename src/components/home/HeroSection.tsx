@@ -114,7 +114,7 @@ export default function HeroSection() {
             />
 
             {/* Main Asymmetric Stage */}
-            <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-8 py-10 sm:py-12 lg:py-16">
+            <div className="relative z-10 site-container py-10 sm:py-12 lg:py-16">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                     {/* Left Column: Monumental Typography, Search Command & Dual CTAs (6 cols) */}
                     <div className="lg:col-span-6 min-w-0 w-full space-y-6 sm:space-y-7 max-w-[540px]">

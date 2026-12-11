@@ -69,7 +69,7 @@ export default function PublicEmendasPixPage() {
     }), { previsto: 0, recebido: 0, executado: 0 });
 
     return (
-        <div className="container mx-auto px-4 py-12 space-y-12">
+        <div className="site-container py-12 space-y-12">
             {/* Header */}
             <div className="bg-gradient-to-br from-emerald-600 to-emerald-800 rounded-[2.5rem] p-12 text-white shadow-2xl relative overflow-hidden">
                 <div className="relative z-10 space-y-4 max-w-3xl">

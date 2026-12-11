@@ -110,7 +110,7 @@ export default function TerceirizadosPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-6 py-12 -mt-10 relative z-30">
+            <div className="site-container py-12 -mt-10 relative z-30">
                 <TransparencyFilters
                     searchValue={busca}
                     onSearch={setBusca}

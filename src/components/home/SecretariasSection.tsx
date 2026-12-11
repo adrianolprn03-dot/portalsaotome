@@ -65,7 +65,7 @@ export default function SecretariasSection() {
 
     return (
         <section className="py-24 bg-[#f8fafc] border-b border-gray-100" aria-labelledby="secretarias-titulo">
-            <div className="max-w-[1300px] mx-auto px-6">
+            <div className="site-container">
 
                 {/* Header */}
                 <div className="flex flex-col lg:flex-row items-center lg:items-end justify-between gap-8 mb-16">

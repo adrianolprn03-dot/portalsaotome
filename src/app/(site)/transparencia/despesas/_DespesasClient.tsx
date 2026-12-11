@@ -224,7 +224,7 @@ export default function DespesasPage() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1240px] mx-auto px-6 py-10 relative z-30"
+                className="site-container py-10 relative z-30"
             >
                 <div className="mb-8">
                     <DataAtualizacao

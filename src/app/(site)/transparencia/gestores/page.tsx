@@ -64,7 +64,7 @@ export default async function GestoresTransparencyPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 {/* Banner de Transparência */}
                 <div className="mb-16 bg-gradient-to-r from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] border-b-4 border-[#fdb913] rounded-[3rem] p-10 flex flex-col md:flex-row items-center gap-8 relative overflow-hidden shadow-2xl shadow-[#01b0ef]/20">
                     <div className="absolute top-0 right-0 w-80 h-80 bg-white/15 rounded-full blur-3xl -mr-40 -mt-40 pointer-events-none" />

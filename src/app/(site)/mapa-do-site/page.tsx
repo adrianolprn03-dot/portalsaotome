@@ -82,7 +82,7 @@ export default function MapaDoSitePage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-14 pb-24">
+            <div className="site-container py-14 pb-24">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
                     {sitemapData.map((secao) => (
                         <div

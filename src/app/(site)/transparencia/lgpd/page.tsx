@@ -170,7 +170,7 @@ export default function LGPDPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+            <div className="site-container py-8">
                 {/* Destaque e Canal DPO */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                     {/* Card de Compromisso Institucional */}

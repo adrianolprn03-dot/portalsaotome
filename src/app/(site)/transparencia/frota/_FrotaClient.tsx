@@ -79,7 +79,7 @@ export default function FrotaClient({ initialVeiculos }: FrotaClientProps) {
                 ]}
             />
 
-            <main className="max-w-[1240px] mx-auto px-6 py-12 -mt-16 relative z-30">
+            <main className="site-container py-12 -mt-16 relative z-30">
                 {/* Dashboard Bento Summary */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
                     {/* Main Stats Card */}

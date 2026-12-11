@@ -312,7 +312,7 @@ export default function RelatorioAnualEsicClient({
                 breadcrumbs={breadcrumbs}
             />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+            <main className="site-container py-10 space-y-8">
                 <BannerPNTP
                     criterio="Art. 30, Inciso III da LAI"
                     requisito="Divulgação anual de relatório estatístico contendo pedidos recebidos, atendidos, indeferidos e informações genéricas sobre os solicitantes"

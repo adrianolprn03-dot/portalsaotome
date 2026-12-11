@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +30,8 @@ export default async function PrivacidadePage() {
                 ]}
             />
 
-            <div className="max-w-4xl mx-auto px-6 py-16 space-y-10">
+            <div className="site-container py-16">
+                <div className="max-w-4xl space-y-10">
 
                 {/* Atualização */}
                 <div className="bg-blue-50 border border-blue-100 rounded-2xl px-8 py-6 flex items-center gap-4">
@@ -153,6 +154,7 @@ Você também pode registrar reclamações junto à Autoridade Nacional de Prote
                     <Link href="/servicos/esic" className="inline-block mt-4 text-[#01b0ef] text-xs font-black uppercase tracking-widest hover:underline">
                         Exercer meus direitos via e-SIC →
                     </Link>
+                </div>
                 </div>
             </div>
         </div>

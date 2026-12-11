@@ -56,7 +56,7 @@ export default async function ServicosSaudePage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-10">
+            <div className="site-container pt-10 space-y-10">
                 {/* Atalhos para Transparência da Saúde (PNTP 18.1 - 18.6) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {atalhosSaude.map((item) => {

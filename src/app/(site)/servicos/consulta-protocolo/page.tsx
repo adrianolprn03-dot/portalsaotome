@@ -181,7 +181,8 @@ export default function ConsultaProtocoloPage() {
                 breadcrumbs={[{ label: "Serviços", href: "/servicos" }, { label: "Consulta de Protocolo" }]}
             />
 
-            <section className="flex-grow py-16 px-4">
+            <section className="flex-grow py-16">
+                <div className="site-container">
                 <div className="max-w-3xl mx-auto space-y-8">
                     {/* Barra de Busca */}
                     <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 text-center relative overflow-hidden">
@@ -484,6 +485,7 @@ export default function ConsultaProtocoloPage() {
                             </div>
                         </div>
                     )}
+                </div>
                 </div>
             </section>
         </main>

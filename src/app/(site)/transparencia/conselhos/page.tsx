@@ -59,12 +59,13 @@ export default async function ConselhosPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
+            <div className="site-container pt-10 space-y-12">
                 <ConselhosClient conselhos={conselhos} />
             </div>
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="18.6, 19.3 e 19.4"
                     requisito="Divulgação da composição atual e funcionamento dos Conselhos de Saúde, FUNDEB e Assistência Social"
                     status="Atendimento Completo PNTP 2026"

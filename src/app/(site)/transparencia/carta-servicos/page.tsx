@@ -54,7 +54,7 @@ export default async function CartaServicosTransparencyPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-12">
+            <div className="site-container py-12">
                 <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
                     <h2 className="text-sm font-extrabold text-slate-700 uppercase tracking-wider">
                         Serviços Públicos Disponíveis ({servicos.length})

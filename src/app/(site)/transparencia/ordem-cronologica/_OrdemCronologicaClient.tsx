@@ -119,7 +119,7 @@ export default function OrdemCronologicaClient() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 py-8 -mt-10 relative z-30">
+            <div className="site-container py-8 -mt-10 relative z-30">
                 {/* Aviso Legal */}
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-8 flex items-start gap-4">
                     <FaInfoCircle className="text-amber-500 mt-0.5 shrink-0" size={16} />

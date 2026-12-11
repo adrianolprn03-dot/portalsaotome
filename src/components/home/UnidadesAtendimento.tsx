@@ -64,7 +64,7 @@ export default function UnidadesAtendimento() {
             className="bg-white py-20 border-b border-slate-200/80"
             aria-labelledby="unidades-titulo"
         >
-            <div className="max-w-[1240px] mx-auto px-6">
+            <div className="site-container">
                 <div className="flex flex-col items-center mb-14 text-center max-w-2xl mx-auto">
                     <div className="section-eyebrow mb-3">
                         <MapPinned size={14} className="text-[#01b0ef]" />

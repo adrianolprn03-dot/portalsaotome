@@ -87,7 +87,7 @@ export default async function SecretariaDetalhesPage({
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 md:py-14 pb-24 space-y-10">
+            <div className="site-container py-10 md:py-14 pb-24 space-y-10">
                 {/* 1. PRIMEIRO BLOCO: Telefone, Endereço, Horário e Responsável */}
                 <section
                     aria-labelledby="atendimento-responsavel-heading"

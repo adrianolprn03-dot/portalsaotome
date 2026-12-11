@@ -80,7 +80,7 @@ export default function AcessibilidadePage() {
                 ]}
             />
 
-            <div className="w-full px-6 md:px-12 lg:px-20 py-12 space-y-16">
+            <div className="site-container py-12 space-y-16">
 
                 {/* Declaração de Conformidade */}
                 <section>

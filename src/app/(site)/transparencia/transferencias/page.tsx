@@ -184,7 +184,7 @@ export default function TransferenciasPage() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1280px] mx-auto px-6 py-12 -mt-12 relative z-30"
+                className="site-container py-12 -mt-12 relative z-30"
             >
                 {/* Intro Bento Box - Premium Context */}
                 <motion.div variants={itemVariants} className="mb-16">

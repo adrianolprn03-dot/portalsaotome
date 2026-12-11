@@ -110,7 +110,7 @@ export default function ServidoresHub() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-width-[1240px] mx-auto px-6 py-12 -mt-20 relative z-30"
+                className="site-container py-12 -mt-20 relative z-30"
             >
                 {/* Featured Highlight Section */}
                 <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16 items-stretch">

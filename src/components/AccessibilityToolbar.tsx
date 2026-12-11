@@ -16,8 +16,9 @@ export default function AccessibilityToolbar() {
         useAccessibility();
 
     return (
-        <div className="bg-[#01b0ef] text-white h-9 w-full border-b border-white/20 flex items-center justify-between overflow-x-auto no-scrollbar relative z-[100] px-4 md:px-8 lg:px-12 text-xs">
-            <div className="flex items-center gap-6 shrink-0">
+        <div className="bg-[#01b0ef] text-white h-9 w-full border-b border-white/20 overflow-x-auto no-scrollbar relative z-[100] text-xs">
+            <div className="site-container h-full flex items-center justify-between">
+                <div className="flex items-center gap-6 shrink-0">
                 {/* Identificação Oficial */}
                 <div className="flex items-center gap-2 text-[11px] font-bold">
                     <span className="w-2 h-2 rounded-full bg-[#fdb913] shrink-0" />
@@ -128,6 +129,7 @@ export default function AccessibilityToolbar() {
                         <span>Acessibilidade</span>
                     </Link>
                 </div>
+            </div>
             </div>
         </div>
     );

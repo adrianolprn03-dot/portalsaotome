@@ -35,7 +35,7 @@ export default async function CulturaPage() {
                 ]}
             />
             
-            <div className="max-w-7xl mx-auto px-6 py-16 mb-20 relative z-10 w-full">
+            <div className="site-container py-16 mb-20 relative z-10 w-full">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {unidades.length === 0 ? (
                         <div className="lg:col-span-2 text-center py-20 bg-white rounded-[2rem] border border-dashed border-gray-200">

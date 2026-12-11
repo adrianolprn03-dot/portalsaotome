@@ -67,7 +67,7 @@ export default async function EmendaPixPage() {
 
   return (
     <main className="min-h-screen bg-[#f8fafc] pt-32 pb-20">
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
+      <div className="site-container">
         <header className="mb-12">
           <div className="flex items-center gap-3 mb-4">
             <span className="h-px w-8 bg-teal-500"></span>

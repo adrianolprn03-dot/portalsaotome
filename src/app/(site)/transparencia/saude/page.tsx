@@ -41,7 +41,7 @@ export default async function SaudeTransparencyPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16 space-y-8">
+            <div className="site-container py-16 space-y-8">
                 {/* Hub Completo da Saúde Pública - PNTP 2026 (Itens 18.1 a 18.6) */}
                 <section className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">

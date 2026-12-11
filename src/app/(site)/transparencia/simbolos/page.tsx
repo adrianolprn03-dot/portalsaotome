@@ -63,7 +63,7 @@ export default function TransparenciaSimbolosPage() {
                 ]}
             />
 
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-14">
+            <div className="site-container py-12 sm:py-16 space-y-14">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Brasão Oficial */}
                     <div className="bg-white rounded-[28px] p-8 sm:p-10 shadow-gov border border-[#e2e8f0] border-b-4 border-b-[#01b0ef] flex flex-col items-center text-center">

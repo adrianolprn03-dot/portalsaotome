@@ -278,7 +278,7 @@ export default function LRFDocumentCatalog({
                 />
             )}
 
-            <div className={embedded ? "w-full py-2" : "w-full px-4 md:px-10 lg:px-20 py-10"}>
+            <div className={embedded ? "w-full py-2" : "site-container py-10"}>
                 {topBanner}
 
                 {/* ═══════ STATS CARDS (PADRÃO LRF) ═══════ */}

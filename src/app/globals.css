@@ -153,6 +153,10 @@ html.font-xlarge {
 
 /* === DESIGN SYSTEM COMPONENT UTILITIES === */
 @layer components {
+  .site-container {
+    @apply w-full max-w-[1280px] mx-auto px-4 sm:px-6;
+  }
+
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 bg-[#01b0ef] hover:bg-[#0098d4] text-white font-bold text-sm px-6 py-3 rounded-xl transition-all duration-200 shadow-civic-sm hover:shadow-civic active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#01b0ef] focus:ring-offset-2;
   }

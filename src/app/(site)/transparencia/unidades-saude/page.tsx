@@ -30,12 +30,13 @@ export default async function TransparenciaUnidadesSaudePage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
+            <div className="site-container pt-10 space-y-12">
                 <UnidadesSaudeCatalog initialUnidades={unidades} />
             </div>
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="18.2"
                     requisito="Divulgação das unidades, horários, serviços, especialidades e profissionais prestadores de saúde"
                     status="Atendimento Integral • Dados em Tempo Real"

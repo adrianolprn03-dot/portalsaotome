@@ -38,7 +38,8 @@ async function NoticiaLoader({ slug }: { slug: string }) {
                 ]}
             />
 
-            <article className="max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-12 relative z-10">
+            <div className="site-container py-10 md:py-12 relative z-10">
+            <article className="max-w-4xl">
                 <div className="mb-6">
                     <Link
                         href="/noticias"
@@ -144,6 +145,7 @@ async function NoticiaLoader({ slug }: { slug: string }) {
                     </div>
                 </div>
             </article>
+            </div>
         </div>
     );
 }

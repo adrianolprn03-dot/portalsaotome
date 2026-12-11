@@ -30,7 +30,7 @@ export default function GlossarioClientPage({ initialData }: { initialData: Term
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 pt-12">
+            <div className="site-container pt-12">
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6 bg-gray-50 p-6 rounded-[2rem] border border-gray-100">
                     <div className="relative w-full md:w-96 group">
                         <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#01b0ef] transition-colors" />
@@ -46,7 +46,7 @@ export default function GlossarioClientPage({ initialData }: { initialData: Term
                 </div>
             </div>
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12">
+            <div className="site-container py-12">
                 {filteredItems.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50 rounded-[3rem] border border-dashed border-gray-200">
                         <p className="text-gray-400 font-bold italic">Nenhum termo encontrado para sua busca.</p>

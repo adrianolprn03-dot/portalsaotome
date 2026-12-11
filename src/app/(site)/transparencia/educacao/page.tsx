@@ -66,7 +66,7 @@ export default async function TransparenciaEducacaoHubPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-10">
+            <div className="site-container pt-10 space-y-10">
                 {/* Grid de Critérios PNTP 2026 (19.1 a 19.4) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* 19.1 */}
@@ -223,6 +223,7 @@ export default async function TransparenciaEducacaoHubPage() {
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="19.1 - 19.4"
                     requisito="Transparência Integral da Educação Básica (PME, Relatórios, Creches, FUNDEB) e Assistência Social"
                     status="Atendimento Completo PNTP 2026"

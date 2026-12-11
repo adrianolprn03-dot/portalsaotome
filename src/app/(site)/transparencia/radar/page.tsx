@@ -78,8 +78,8 @@ export default function RadarPage() {
             />
 
             {/* Banner Institucional de Meta */}
-            <div className="bg-white border-b border-[#e2e8f0] py-3.5 px-4 sm:px-6 shadow-xs">
-                <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="bg-white border-b border-[#e2e8f0] py-3.5 shadow-xs">
+                <div className="site-container flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2 font-bold text-slate-900">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#fdb913] animate-pulse" />
                         <span>Ciclo de Avaliação PNTP 2026 · ATRICON / TCE-RN / TCU</span>
@@ -99,7 +99,7 @@ export default function RadarPage() {
                 </div>
             </div>
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+            <main className="site-container py-8 space-y-8">
                 
                 {/* 1. CARDS DE RESUMO DA MATRIZ */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

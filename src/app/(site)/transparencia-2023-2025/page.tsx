@@ -404,7 +404,7 @@ export default function Transparencia2023_2025Page() {
 
     return (
         <div className="bg-[#f4fbff] min-h-screen text-slate-900 pt-5 sm:pt-7 pb-24">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-7">
+            <div className="site-container space-y-7">
                 <SeletorPeriodos periodoAtivo="2023-2025" linksExternos={linksExternos} />
 
                 {/* Banner 2023-2025 */}

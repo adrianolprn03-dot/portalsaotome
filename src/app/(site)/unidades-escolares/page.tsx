@@ -30,7 +30,7 @@ export default async function UnidadesEscolaresPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
+            <div className="site-container pt-10 space-y-12">
                 <UnidadesEscolaresCatalog
                     unidades={dados.unidades}
                     declaracao={dados.declaracao}
@@ -41,6 +41,7 @@ export default async function UnidadesEscolaresPage() {
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="19.2"
                     requisito="Divulgação das creches/escolas, lista de espera e critérios legais de priorização"
                     status="Atende 100%"

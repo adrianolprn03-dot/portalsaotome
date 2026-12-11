@@ -70,7 +70,7 @@ export default async function PrefeitoPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
                     {/* Prefeito */}
                     <div className="group bg-white rounded-[4rem] overflow-hidden shadow-2xl shadow-gray-200/50 border border-white hover:border-blue-200 transition-all duration-700 flex flex-col">

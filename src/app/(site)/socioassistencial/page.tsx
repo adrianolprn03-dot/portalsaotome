@@ -33,7 +33,7 @@ export default async function SocioassistencialPage() {
                 ]}
             />
             
-            <div className="max-w-7xl mx-auto px-6 py-16 mb-20 relative z-10 w-full">
+            <div className="site-container py-16 mb-20 relative z-10 w-full">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {unidades.map((unidade: any) => (
                         <div key={unidade.id} className="group bg-white rounded-[2.5rem] overflow-hidden shadow-2xl shadow-gray-200/50 hover:shadow-primary-900/10 transition-all duration-500 border border-transparent hover:border-primary-100 flex flex-col h-full">

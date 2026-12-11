@@ -70,7 +70,7 @@ export default async function ServicosRapidos() {
             id="servicos"
             aria-labelledby="servicos-titulo"
         >
-            <div className="max-w-[1240px] mx-auto px-6">
+            <div className="site-container">
                 <h2 id="servicos-titulo" className="sr-only">
                     Principais Canais de Atendimento e Transparência
                 </h2>

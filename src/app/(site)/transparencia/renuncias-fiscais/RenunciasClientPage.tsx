@@ -79,7 +79,7 @@ export default function RenunciasClientPage({ initialData }: { initialData: Renu
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-w-[1240px] mx-auto px-6 py-12 -mt-12 relative z-30"
+                className="site-container py-12 -mt-12 relative z-30"
             >
                 {/* Intro & Info Banner */}
                 <motion.div variants={itemVariants} className="bg-white/60 backdrop-blur-xl border border-orange-100 rounded-[2.5rem] p-8 mb-12 shadow-2xl shadow-orange-500/5 relative overflow-hidden group">

@@ -143,12 +143,13 @@ export default function Header() {
             {/* MAIN NAVBAR */}
             <div
                 id="menu-principal"
-                className={`w-full transition-all duration-300 flex items-center justify-between gap-4 px-4 md:px-8 lg:px-12 relative ${
+                className={`w-full transition-all duration-300 relative ${
                     scrolled
                         ? "h-[72px] bg-white/95 backdrop-blur-xl border-b-2 border-[#01b0ef]/20 shadow-civic"
                         : "h-[80px] bg-white/95 backdrop-blur-lg border-b border-[#01b0ef]/15"
                 }`}
             >
+                <div className="site-container h-full flex items-center justify-between gap-4">
                 {/* Brand Lockup */}
                 <div className="flex items-center gap-3 shrink-0">
                     <Link href="/" className="flex items-center gap-3.5 group">
@@ -283,6 +284,7 @@ export default function Header() {
                     >
                         {mobileOpen ? <X size={20} /> : <Menu size={20} />}
                     </button>
+                </div>
                 </div>
             </div>
 

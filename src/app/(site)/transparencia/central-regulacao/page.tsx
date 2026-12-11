@@ -103,12 +103,13 @@ export default async function CentralRegulacaoPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
+            <div className="site-container pt-10 space-y-12">
                 <CentralRegulacaoClient itens={itens} config={config} />
             </div>
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="18.3"
                     requisito="Divulgação da lista de espera de regulação para consultas, exames e serviços médicos com preservação da privacidade (LGPD)"
                     status="Transparente e Exportável"

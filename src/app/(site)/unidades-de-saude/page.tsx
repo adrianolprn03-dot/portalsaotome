@@ -29,12 +29,13 @@ export default async function UnidadesDeSaudePage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
+            <div className="site-container pt-10 space-y-12">
                 <UnidadesSaudeCatalog initialUnidades={unidades} />
             </div>
 
             <div className="mt-14">
                 <BannerPNTP
+                    contained
                     criterio="18.2"
                     requisito="Serviços de saúde com indicação de local, horário, especialidades e profissionais"
                     status="Atende 100%"

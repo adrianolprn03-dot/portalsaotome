@@ -58,7 +58,7 @@ export default function ContatoPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-14 pb-24">
+            <div className="site-container py-14 pb-24">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
                     {/* Informações de Contato Rápidas (4 cols) */}
                     <div className="lg:col-span-4 space-y-6">

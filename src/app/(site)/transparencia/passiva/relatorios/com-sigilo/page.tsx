@@ -172,7 +172,7 @@ export default function SICRelatoriosClassificadosPage() {
                 ]}
             />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <main className="site-container py-10 space-y-6">
                 <BannerPNTP
                     criterio="Art. 30, Inciso II e Art. 24 da LAI"
                     requisito="Rol das informações classificadas em cada grau de sigilo com assunto, categoria, dispositivo legal e respectivo prazo de restrição"

@@ -55,7 +55,7 @@ export default async function InstitucionalSICPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     
                     {/* Conteúdo Principal */}

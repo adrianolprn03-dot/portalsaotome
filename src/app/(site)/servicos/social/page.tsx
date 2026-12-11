@@ -47,7 +47,7 @@ export default function SocialPage() {
             />
 
             <div className="py-16 bg-gray-50 min-h-[400px]">
-                <div className="max-w-[1240px] mx-auto px-6">
+                <div className="site-container">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         {loading ? (
                             <div className="md:col-span-2 flex justify-center py-10">

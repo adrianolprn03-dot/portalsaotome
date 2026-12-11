@@ -174,7 +174,7 @@ export default function ContratosPage() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className="max-width-[1240px] mx-auto px-6 py-12 -mt-16 relative z-30"
+                className="site-container py-12 -mt-16 relative z-30"
             >
                 {/* Summary Section - Padrão Novo Modelo */}
                 <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10 items-stretch">

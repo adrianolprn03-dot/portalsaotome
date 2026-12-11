@@ -191,7 +191,7 @@ export default function SICRelatoriosDesclassificadosPage() {
                 ]}
             />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <main className="site-container py-10 space-y-6">
                 <BannerPNTP
                     criterio="Art. 30, Inciso I da LAI"
                     requisito="Divulgação da lista de informações desclassificadas nos últimos 12 meses"

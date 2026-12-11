@@ -36,7 +36,7 @@ export default function CargosSalariosPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-12 -mt-16 relative z-30">
+            <div className="site-container py-12 -mt-16 relative z-30">
                 <div className="grid grid-cols-1 gap-8">
                     {tabelas.map((tab, idx) => (
                         <div key={idx} className="bg-white rounded-2xl shadow-xl shadow-blue-900/5 border border-white overflow-hidden">
@@ -90,9 +90,9 @@ export default function CargosSalariosPage() {
 
             {/* Rodapé Informativo */}
             <div className="mt-20 pb-24 border-t border-slate-100 pt-16">
-                <BannerPNTP />
+                <BannerPNTP contained />
                 
-                <div className="max-w-7xl mx-auto px-6 mt-16 text-center">
+                <div className="site-container mt-16 text-center">
                     <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.4em]">Lei de Responsabilidade Fiscal • Município de São Tomé</p>
                     <div className="w-12 h-1 bg-indigo-500/20 mx-auto rounded-full mt-4" />
                 </div>

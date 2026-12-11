@@ -50,7 +50,7 @@ export default async function ServicosEducacaoPage() {
                 ]}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-10">
+            <div className="site-container pt-10 space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {atalhosEducacao.map((item) => {
                         const Icon = item.icon;

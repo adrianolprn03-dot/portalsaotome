@@ -114,7 +114,7 @@ export default function OuvidoriaPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 md:py-14 pb-24">
+            <div className="site-container py-10 md:py-14 pb-24">
                 {/* Barra de distinção clara: Ouvidoria vs e-SIC vs Consultar Protocolo */}
                 <div className="mb-8 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-civic-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>

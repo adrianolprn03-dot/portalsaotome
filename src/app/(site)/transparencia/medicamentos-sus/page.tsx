@@ -54,7 +54,7 @@ export default async function MedicamentosSUSPage({
                 ]}
             />
 
-            <main className="max-w-[1240px] mx-auto px-6 pt-12 relative z-30">
+            <main className="site-container pt-12 relative z-30">
                 <MedicamentosSUSClient
                     medicamentos={medicamentos}
                     orientacoes={orientacoes}

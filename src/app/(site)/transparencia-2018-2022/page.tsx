@@ -39,7 +39,7 @@ export default function Transparencia2018_2022Page() {
 
     return (
         <div className="bg-[#f4fbff] min-h-screen text-slate-900 pt-5 sm:pt-7 pb-24">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-7">
+            <div className="site-container space-y-7">
                 <SeletorPeriodos periodoAtivo="2018-2022" linksExternos={linksExternos} />
 
                 <section className="bg-white rounded-[28px] border border-sky-100 shadow-gov overflow-hidden">

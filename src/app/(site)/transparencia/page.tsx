@@ -412,7 +412,7 @@ export default function TransparenciaPage() {
 
     return (
         <div className="bg-[#f4fbff] min-h-screen text-slate-900 pt-5 sm:pt-7 pb-24">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-7">
+            <div className="site-container space-y-7">
                 <SeletorPeriodos periodoAtivo="atual" linksExternos={linksExternos} />
 
                 {/* =====================================================================
@@ -858,7 +858,7 @@ export default function TransparenciaPage() {
 
                 {/* Explicação PNTP, Radar da Transparência e Matriz de Conformidade */}
                 <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm">
-                    <RadarTransparencia />
+                    <RadarTransparencia embedded />
                 </div>
             </div>
         </div>

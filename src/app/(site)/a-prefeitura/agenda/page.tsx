@@ -109,7 +109,7 @@ export default async function AgendaPublicaPage() {
                 ]}
             />
 
-            <div className="max-w-[1240px] mx-auto px-6 py-16">
+            <div className="site-container py-16">
                 
                 {/* Destaque / Próximos Compromissos */}
                 <section className="mb-20">

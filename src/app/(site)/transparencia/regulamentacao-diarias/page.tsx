@@ -50,7 +50,7 @@ export default function RegulamentacaoDiariasPage() {
                 ]}
             />
 
-            <div className="container mx-auto px-4 max-w-6xl -mt-8 relative z-20 space-y-8">
+            <div className="site-container -mt-8 relative z-20 space-y-8">
                 <div className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/50 p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div className="space-y-3 max-w-3xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#003da5] text-xs font-black uppercase tracking-wider">

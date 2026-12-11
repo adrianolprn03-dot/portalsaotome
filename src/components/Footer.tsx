@@ -119,7 +119,7 @@ export default async function Footer() {
         <footer className="bg-[#01b0ef] text-white relative overflow-hidden" role="contentinfo">
             {/* Top Luminous CTA Strip */}
             <div className="bg-[#eefaff] border-y-4 border-[#fdb913] relative">
-                <div className="max-w-[1280px] mx-auto px-6 py-10 md:py-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+                <div className="site-container py-10 md:py-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
                     <div className="space-y-2 max-w-xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fdb913]/20 border border-[#fdb913]/50 text-xs font-bold uppercase tracking-wider text-slate-900">
                             <span className="w-2 h-2 rounded-full bg-[#fdb913]" />
@@ -159,7 +159,7 @@ export default async function Footer() {
             </div>
 
             {/* Main Architectural Grid */}
-            <div className="max-w-[1280px] mx-auto px-6 py-16 relative z-10">
+            <div className="site-container py-16 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
                     {/* Institutional Identity Column (4 cols) */}
                     <div className="lg:col-span-4 space-y-6">
@@ -299,8 +299,8 @@ export default async function Footer() {
             </div>
 
             {/* Legal & LGPD Bottom Strip */}
-            <div className="bg-[#0096ce] py-4 px-6 border-t border-white/20">
-                <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/95 text-center sm:text-left font-medium">
+            <div className="bg-[#0096ce] py-4 border-t border-white/20">
+                <div className="site-container flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/95 text-center sm:text-left font-medium">
                     <p>
                         © {new Date().getFullYear()} {razaoSocial} – RN. Todos os direitos reservados.
                     </p>

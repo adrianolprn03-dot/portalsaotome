@@ -93,7 +93,7 @@ export default function GovernoDigitalPage() {
                 ]}
             />
 
-            <div className="max-w-[1200px] mx-auto px-6 py-12 space-y-12">
+            <div className="site-container py-12 space-y-12">
 
                 {/* Banner Legal */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
