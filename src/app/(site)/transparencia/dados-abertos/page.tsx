@@ -78,7 +78,7 @@ const conjuntos = [
     {
         titulo: "Obras Públicas",
         descricao: "Dados técnicos, medições, evolução física, valores pagos e situação de obras municipais.",
-        endpoint: "/api/admin/obras",
+        endpoint: "/api/obras",
         formatos: ["JSON", "CSV", "XLSX"],
         atualizacao: "Mensal",
         lei: "PNTP",
@@ -207,7 +207,7 @@ export default function DadosAbertosPage() {
                         </div>
                         <h2 className="font-black text-slate-800 text-3xl uppercase tracking-tighter mb-4 leading-none">Catálogo de Bases Públicas e Dicionário de Dados</h2>
                         <p className="text-slate-600 text-sm leading-relaxed font-medium max-w-3xl">
-                            Todos os conjuntos de dados incluem metadados de identificação do ente (IBGE 2412005), data/hora da extração, fonte oficial e proteção contra injeção de fórmulas em planilhas, sem exigência de cadastro prévio ou CAPTCHA.
+                            Todos os conjuntos de dados incluem metadados de identificação do ente (IBGE 2412906), data/hora da extração, fonte oficial e proteção contra injeção de fórmulas em planilhas, sem exigência de cadastro prévio ou CAPTCHA.
                         </p>
                     </div>
                 </motion.div>

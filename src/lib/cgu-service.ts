@@ -26,7 +26,7 @@ export interface CGUIntegrationResult {
 
 /**
  * Consulta transferências federais na API oficial do Portal da Transparência (CGU)
- * utilizando o código IBGE oficial de São Tomé/RN (2412005).
+ * utilizando o código IBGE oficial de São Tomé/RN (2412906).
  * Nunca retorna dados fictícios (mock) em caso de ausência de credencial ou erro de rede.
  */
 export async function getTransferenciasCGUWithStatus(

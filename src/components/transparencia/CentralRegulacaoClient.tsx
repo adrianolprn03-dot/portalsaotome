@@ -17,6 +17,8 @@ import {
     FaUserMd,
 } from "react-icons/fa";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
+import DeclaracaoInexistenciaCard from "@/components/transparencia/DeclaracaoInexistenciaCard";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { normalizeText } from "@/lib/unidades";
 
@@ -79,15 +81,51 @@ export default function CentralRegulacaoClient({
 }) {
     const [busca, setBusca] = useState("");
     const [tipoFiltro, setTipoFiltro] = useState("todos");
+    const [competenciaFiltro, setCompetenciaFiltro] = useState("todas");
+    const [especialidadeFiltro, setEspecialidadeFiltro] = useState("todas");
+    const [prioridadeFiltro, setPrioridadeFiltro] = useState("todas");
+    const [statusFiltro, setStatusFiltro] = useState("todos");
 
     const categorias = useMemo(
         () => Array.from(new Set(itens.map((i) => i.tipo))).filter(Boolean),
         [itens]
     );
 
+    const competenciasDisponiveis = useMemo(
+        () => Array.from(new Set(itens.map((i) => i.competencia).filter((c): c is string => Boolean(c)))),
+        [itens]
+    );
+
+    const especialidadesDisponiveis = useMemo(() => {
+        const set = new Set<string>();
+        itens.forEach((i) => i.protocolosLista.forEach((p) => { if (p.especialidade) set.add(p.especialidade); }));
+        return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }, [itens]);
+
+    const prioridadesDisponiveis = useMemo(() => {
+        const set = new Set<string>();
+        itens.forEach((i) => i.protocolosLista.forEach((p) => { if (p.prioridade) set.add(p.prioridade); }));
+        return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }, [itens]);
+
+    const statusesDisponiveis = useMemo(() => {
+        const set = new Set<string>();
+        itens.forEach((i) => i.protocolosLista.forEach((p) => { if (p.status) set.add(p.status); }));
+        return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }, [itens]);
+
+    const ultimaAtualizacao = useMemo(() => {
+        const maxItemMs = itens.reduce((max, i) => {
+            const ms = i.atualizadoEm ? new Date(i.atualizadoEm).getTime() : 0;
+            return ms > max ? ms : max;
+        }, config.atualizadoEm ? new Date(config.atualizadoEm).getTime() : 0);
+        return maxItemMs > 0 ? new Date(maxItemMs).toISOString() : null;
+    }, [itens, config.atualizadoEm]);
+
     const itensFiltrados = useMemo(() => {
         return itens.filter((item) => {
             if (tipoFiltro !== "todos" && item.tipo !== tipoFiltro) return false;
+            if (competenciaFiltro !== "todas" && item.competencia !== competenciaFiltro) return false;
             if (!busca.trim()) return true;
             const q = normalizeText(busca);
             return (
@@ -103,12 +141,15 @@ export default function CentralRegulacaoClient({
                 )
             );
         });
-    }, [itens, busca, tipoFiltro]);
+    }, [itens, busca, tipoFiltro, competenciaFiltro]);
 
     const todosProtocolos = useMemo(() => {
         const list: Array<ProtocoloRegulacaoPublico & { categoria: string; competencia?: string | null }> = [];
         itensFiltrados.forEach((item) => {
             item.protocolosLista.forEach((p) => {
+                if (especialidadeFiltro !== "todas" && p.especialidade !== especialidadeFiltro) return;
+                if (prioridadeFiltro !== "todas" && p.prioridade !== prioridadeFiltro) return;
+                if (statusFiltro !== "todos" && p.status !== statusFiltro) return;
                 if (
                     !busca.trim() ||
                     normalizeText(p.protocolo).includes(normalizeText(busca)) ||
@@ -125,7 +166,7 @@ export default function CentralRegulacaoClient({
             });
         });
         return list;
-    }, [itensFiltrados, busca]);
+    }, [itensFiltrados, busca, especialidadeFiltro, prioridadeFiltro, statusFiltro]);
 
     const totalPacientesGeral = useMemo(
         () => itensFiltrados.reduce((acc, item) => acc + item.totalPacientes, 0),
@@ -178,6 +219,12 @@ export default function CentralRegulacaoClient({
 
     return (
         <div className="space-y-8">
+            <DataAtualizacao
+                dataAtualizacao={ultimaAtualizacao}
+                fonte="Secretaria Municipal de Saúde / Central de Regulação"
+                variant="inline"
+            />
+
             {/* Resumo Situacional */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -211,10 +258,66 @@ export default function CentralRegulacaoClient({
                 onClear={() => {
                     setBusca("");
                     setTipoFiltro("todos");
+                    setCompetenciaFiltro("todas");
+                    setEspecialidadeFiltro("todas");
+                    setPrioridadeFiltro("todas");
+                    setStatusFiltro("todos");
                 }}
                 onExport={handleExport}
                 placeholder="Pesquisar por especialidade, exame, cirurgia, protocolo ou iniciais..."
             >
+                {competenciasDisponiveis.length > 0 && (
+                    <select
+                        value={competenciaFiltro}
+                        onChange={(e) => setCompetenciaFiltro(e.target.value)}
+                        aria-label="Filtrar por competência / período"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-500"
+                    >
+                        <option value="todas">Todas as Competências</option>
+                        {competenciasDisponiveis.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                        ))}
+                    </select>
+                )}
+                {especialidadesDisponiveis.length > 0 && (
+                    <select
+                        value={especialidadeFiltro}
+                        onChange={(e) => setEspecialidadeFiltro(e.target.value)}
+                        aria-label="Filtrar por especialidade ou exame"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-500"
+                    >
+                        <option value="todas">Todas as Especialidades</option>
+                        {especialidadesDisponiveis.map((esp) => (
+                            <option key={esp} value={esp}>{esp}</option>
+                        ))}
+                    </select>
+                )}
+                {prioridadesDisponiveis.length > 0 && (
+                    <select
+                        value={prioridadeFiltro}
+                        onChange={(e) => setPrioridadeFiltro(e.target.value)}
+                        aria-label="Filtrar por prioridade"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-500"
+                    >
+                        <option value="todas">Todas as Prioridades</option>
+                        {prioridadesDisponiveis.map((pri) => (
+                            <option key={pri} value={pri}>{pri}</option>
+                        ))}
+                    </select>
+                )}
+                {statusesDisponiveis.length > 0 && (
+                    <select
+                        value={statusFiltro}
+                        onChange={(e) => setStatusFiltro(e.target.value)}
+                        aria-label="Filtrar por status do protocolo"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-500"
+                    >
+                        <option value="todos">Todos os Status</option>
+                        {statusesDisponiveis.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                        ))}
+                    </select>
+                )}
                 {categorias.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 w-full">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
@@ -249,21 +352,24 @@ export default function CentralRegulacaoClient({
                 )}
             </TransparencyFilters>
 
-            {/* Cards das Filas ou Aviso Oficial */}
-            {itensFiltrados.length === 0 ? (
+            {/* Cards das Filas ou Declaração Oficial */}
+            {itens.length === 0 ? (
+                <DeclaracaoInexistenciaCard
+                    modulo="central_regulacao"
+                    criterioPntp="18.3"
+                    tituloFallback="Sem Fila Reprimida Cadastrada na Central de Regulação"
+                    textoFallback="Os encaminhamentos médicos para consultas especializadas, exames diagnósticos e procedimentos eletivos estão sendo regulados continuamente junto às unidades de referência e sistemas oficiais (SISREG / Regula RN), sem fila de espera reprimida registrada até a presente data."
+                />
+            ) : itensFiltrados.length === 0 ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-8 md:p-10 text-center space-y-3">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                         <FaCheckCircle size={24} />
                     </div>
                     <h3 className="text-lg font-bold text-emerald-950">
-                        {itens.length === 0
-                            ? "Sem Fila Reprimida Cadastrada no Painel no Momento"
-                            : "Nenhum procedimento encontrado com o filtro selecionado"}
+                        Nenhum procedimento encontrado com o filtro selecionado
                     </h3>
                     <p className="text-sm text-emerald-900 max-w-2xl mx-auto leading-relaxed">
-                        {itens.length === 0
-                            ? "Os encaminhamentos médicos para consultas especializadas, exames diagnósticos e procedimentos eletivos estão sendo regulados continuamente junto às unidades de referência e sistemas oficiais (SISREG / Regula RN)."
-                            : "Limpe o termo de busca ou selecione 'Todas' para visualizar as demais filas."}
+                        Limpe o termo de busca ou selecione &lsquo;Todas&rsquo; para visualizar as demais filas.
                     </p>
                 </div>
             ) : (

@@ -14,12 +14,18 @@ export async function GET(req: NextRequest) {
         const anoParam = searchParams.get("ano");
         const q = searchParams.get("q")?.trim();
 
+        const parsedAnoFiltro =
+            anoParam && anoParam !== "todos" && anoParam !== "TODOS"
+                ? parseInt(anoParam, 10)
+                : null;
+        const anoNumericoValido =
+            parsedAnoFiltro !== null && !Number.isNaN(parsedAnoFiltro)
+                ? parsedAnoFiltro
+                : null;
+
         const filaWhere: Record<string, any> = {};
-        if (anoParam && anoParam !== "todos") {
-            const parsedAno = parseInt(anoParam, 10);
-            if (!Number.isNaN(parsedAno)) {
-                filaWhere.ano = parsedAno;
-            }
+        if (anoNumericoValido !== null) {
+            filaWhere.ano = anoNumericoValido;
         }
         if (q) {
             filaWhere.OR = [
@@ -31,7 +37,17 @@ export async function GET(req: NextRequest) {
             ];
         }
 
-        const [declaracao, criteriosConfig, unidadesRaw, fila] = await Promise.all([
+        const [declaracaoPorAno, declaracaoFallback, criteriosConfig, unidadesRaw, fila, todasAnosFila] = await Promise.all([
+            anoNumericoValido !== null
+                ? prisma.declaracaoTransparencia.findFirst({
+                      where: {
+                          ativa: true,
+                          exercicio: anoNumericoValido,
+                          OR: [{ modulo: "fila_creches" }, { modulo: "creches" }],
+                      },
+                      orderBy: [{ dataConferencia: "desc" }, { dataEmissao: "desc" }],
+                  })
+                : Promise.resolve(null),
             prisma.declaracaoTransparencia.findFirst({
                 where: {
                     ativa: true,
@@ -55,7 +71,26 @@ export async function GET(req: NextRequest) {
                 where: filaWhere,
                 orderBy: [{ ano: "desc" }, { posicaoFila: "asc" }, { dataInscricao: "asc" }],
             }),
+            prisma.filaEsperaCreche.findMany({
+                select: { ano: true },
+            }),
         ]);
+
+        const declaracao = declaracaoPorAno || declaracaoFallback;
+        const anoAtual = Math.max(2026, new Date().getFullYear());
+        const anosSet = new Set<number>();
+        for (let y = anoAtual; y >= 2021; y--) anosSet.add(y);
+        todasAnosFila.forEach((f) => anosSet.add(f.ano));
+        const anosDisponiveis = Array.from(anosSet).sort((a, b) => b - a);
+
+        const latestFilaMs = fila.reduce((max, f) => {
+            const ms = f.atualizadoEm ? new Date(f.atualizadoEm).getTime() : new Date(f.dataInscricao).getTime();
+            return ms > max ? ms : max;
+        }, 0);
+        const ultimaAtualizacao =
+            latestFilaMs > 0
+                ? new Date(latestFilaMs).toISOString()
+                : declaracao?.dataConferencia?.toISOString() || declaracao?.dataEmissao?.toISOString() || null;
 
         const criteriosPrioridade = parseCriteriosCreche(criteriosConfig?.valor);
         const unidades = unidadesRaw.map(normalizeUnidadeRecord);
@@ -66,6 +101,8 @@ export async function GET(req: NextRequest) {
             criteriosPrioridade,
             unidades,
             fila,
+            anosDisponiveis,
+            ultimaAtualizacao,
         });
     } catch (error) {
         console.error("Erro ao consultar fila de creches:", error);

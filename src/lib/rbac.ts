@@ -111,14 +111,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
             perfil: (dbUser.perfil as PerfilUsuario) || "editor",
             secretariasAutorizadas,
         };
-    } catch {
-        return {
-            id: userAny.id || "session-user",
-            nome: session.user.name || "Servidor Autenticado",
-            email: session.user.email,
-            perfil: (userAny.role as PerfilUsuario) || "editor",
-            secretariasAutorizadas: [],
-        };
+    } catch (err) {
+        console.error("[RBAC] Erro ao validar sessão no banco:", err);
+        return null;
     }
 }
 
@@ -159,13 +154,17 @@ export function canAccessSecretaria(user: AuthContext, secretariaAlvo?: string |
         return true;
     }
     if (!secretariaAlvo) return true;
-    if (user.secretariasAutorizadas.length === 0) return true; // Caso não tenha restrição específica cadastrada
+    if (user.secretariasAutorizadas.length === 0) return false;
 
-    const alvoNorm = secretariaAlvo.toLowerCase().trim();
-    return user.secretariasAutorizadas.some((sec) => {
-        const secNorm = sec.toLowerCase().trim();
-        return alvoNorm.includes(secNorm) || secNorm.includes(alvoNorm);
-    });
+    const normalize = (val: string) =>
+        val
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+
+    const alvoNorm = normalize(secretariaAlvo);
+    return user.secretariasAutorizadas.some((sec) => normalize(sec) === alvoNorm);
 }
 
 export function canApprovePublication(user: AuthContext): boolean {

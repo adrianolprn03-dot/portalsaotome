@@ -1,0 +1,21 @@
+-- CreateIndex
+CREATE INDEX IF NOT EXISTS "Noticia_publicada_publicadoEm_idx" ON "Noticia"("publicada", "publicadoEm");
+CREATE INDEX IF NOT EXISTS "Licitacao_ano_status_idx" ON "Licitacao"("ano", "status");
+CREATE INDEX IF NOT EXISTS "Licitacao_situacaoPublicacao_dataPublicacao_idx" ON "Licitacao"("situacaoPublicacao", "dataPublicacao");
+CREATE INDEX IF NOT EXISTS "Contrato_ano_status_idx" ON "Contrato"("ano", "status");
+CREATE INDEX IF NOT EXISTS "Contrato_situacaoPublicacao_idx" ON "Contrato"("situacaoPublicacao");
+CREATE INDEX IF NOT EXISTS "Diaria_ano_mes_idx" ON "Diaria"("ano", "mes");
+CREATE INDEX IF NOT EXISTS "Servidor_ativo_secretaria_idx" ON "Servidor"("ativo", "secretaria");
+CREATE INDEX IF NOT EXISTS "Receita_ano_mes_idx" ON "Receita"("ano", "mes");
+CREATE INDEX IF NOT EXISTS "Despesa_ano_mes_idx" ON "Despesa"("ano", "mes");
+CREATE INDEX IF NOT EXISTS "Documento_tipo_ano_idx" ON "Documento"("tipo", "ano");
+CREATE INDEX IF NOT EXISTS "Documento_ativo_criadoEm_idx" ON "Documento"("ativo", "criadoEm");
+CREATE INDEX IF NOT EXISTS "Esic_status_criadoEm_idx" ON "Esic"("status", "criadoEm");
+CREATE INDEX IF NOT EXISTS "Esic_grauSigilo_idx" ON "Esic"("grauSigilo");
+CREATE INDEX IF NOT EXISTS "Obra_status_situacaoPublicacao_idx" ON "Obra"("status", "situacaoPublicacao");
+CREATE INDEX IF NOT EXISTS "Medicamento_ativo_status_idx" ON "Medicamento"("ativo", "status");
+CREATE INDEX IF NOT EXISTS "EmendaParlamentar_anoEmenda_esfera_idx" ON "EmendaParlamentar"("anoEmenda", "esfera");
+CREATE INDEX IF NOT EXISTS "RelatorioFiscal_tipo_ano_idx" ON "RelatorioFiscal"("tipo", "ano");
+CREATE INDEX IF NOT EXISTS "Pagamento_status_dataEmpenho_idx" ON "Pagamento"("status", "dataEmpenho");
+CREATE INDEX IF NOT EXISTS "RenunciaFiscal_ano_ativo_idx" ON "RenunciaFiscal"("ano", "ativo");
+CREATE INDEX IF NOT EXISTS "SancaoAdministrativa_ano_status_idx" ON "SancaoAdministrativa"("ano", "status");

@@ -11,29 +11,32 @@ export const metadata: Metadata = {
 };
 
 export default async function ProcessoSeletivoPage() {
-    // Busca inicial de concursos do tipo PSS
     const initialData = await prisma.concurso.findMany({
-        where: { 
-            tipo: { in: ["pss", "processo-seletivo"] },
-            ativo: true 
+        where: {
+            tipo: {
+                in: ["pss", "processo-seletivo", "Processo Seletivo", "Processo Seletivo Simplificado (PSS)"],
+            },
+            ativo: true,
         },
         orderBy: { dataPublicacao: "desc" },
-        take: 50
+        take: 50,
     });
 
-    const formattedData = initialData.map(item => ({
+    const formattedData = initialData.map((item) => ({
         ...item,
         dataPublicacao: item.dataPublicacao.toISOString(),
         criadoEm: item.criadoEm.toISOString(),
     }));
 
     return (
-        <ConcursosClient 
-            initialData={formattedData as any} 
+        <ConcursosClient
+            initialData={formattedData as any}
             typeFilter="pss"
             title="Processos Seletivos"
-            subtitle="Editais, convocações e resultados de contratações temporárias e PSS."
-            specialBannerText={`A Prefeitura Municipal de ${MUNICIPIO.nome} informa que não realizou processo seletivo para o período de 01/01/2021 à 21/04/2026.`}
+            subtitle="Editais, listas de aprovados, classificações, convocações e resultados de PSS."
+            declaracaoModulo="processo_seletivo"
+            declaracaoCriterio="6.6"
+            declaracaoFallbackTexto={`A ${MUNICIPIO.nomeCompleto} (${MUNICIPIO.uf}) declara que não realizou Processo Seletivo Simplificado (PSS) no exercício selecionado até a presente data.`}
         />
     );
 }

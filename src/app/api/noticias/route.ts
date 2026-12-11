@@ -1,8 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireServerAuth } from "@/lib/rbac";
 import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidate-site";
 import { parseEndOfDayFortaleza } from "@/lib/timezone";
 
@@ -69,8 +68,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const session = await getServerSession(authOptions);
-    if (!session) return jsonNoStore({ error: "Não autorizado" }, { status: 401 });
+    const auth = await requireServerAuth(["admin", "controladoria", "comunicacao", "editor"]);
+    if (!auth.authorized) return auth.response;
 
     try {
         const body = await req.json();

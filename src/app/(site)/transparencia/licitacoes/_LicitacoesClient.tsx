@@ -60,6 +60,7 @@ type Licitacao = {
     ano: number;
     dataAbertura?: string | null;
     dataPublicacao?: string | null;
+    dataAtualizacaoEfetiva?: string | null;
     situacaoPncp?: string | null;
     editalUrl?: string | null;
     arquivo?: string | null;
@@ -599,6 +600,9 @@ export default function LicitacoesClient() {
                                     {ultimaSincronizacao
                                         ? `Última sincronização PNCP: ${new Date(ultimaSincronizacao).toLocaleString("pt-BR")}`
                                         : "Base local sincronizável via PNCP"}
+                                    {licitacoes[0]?.dataAtualizacaoEfetiva
+                                        ? ` · Última atualização municipal: ${new Date(licitacoes[0].dataAtualizacaoEfetiva).toLocaleDateString("pt-BR")}`
+                                        : ""}
                                 </span>
                             </div>
                         </TransparencyFilters>

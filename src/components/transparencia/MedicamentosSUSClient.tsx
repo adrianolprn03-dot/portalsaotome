@@ -23,6 +23,8 @@ import {
     FaShieldHalved,
 } from "react-icons/fa6";
 import ExportButtons from "@/components/transparencia/ExportButtons";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
+import { MUNICIPIO } from "@/config/municipio";
 import {
     COMPONENTES_SUS,
     DEFAULT_ORIENTACOES_MEDICAMENTOS,
@@ -39,6 +41,8 @@ type Medicamento = {
     formaFarmaceutica?: string | null;
     unidadeMedida?: string | null;
     quantidadeEstoque?: number | null;
+    estoqueMinimo?: number | null;
+    loteValidade?: string | null;
     estoqueStatus?: string | null;
     unidadeSaude?: string | null;
     dataReferenciaEstoque?: string | null;
@@ -367,6 +371,7 @@ export default function MedicamentosSUSClient({
     const [categoriaFiltro, setCategoriaFiltro] = useState("todos");
     const [componenteFiltro, setComponenteFiltro] = useState("todos");
     const [statusFiltro, setStatusFiltro] = useState("todos");
+    const [unidadeFiltro, setUnidadeFiltro] = useState("todos");
 
     useEffect(() => {
         setAbaAtiva(abaInicial);
@@ -378,11 +383,38 @@ export default function MedicamentosSUSClient({
         new Set(medicamentosArray.map((m) => m?.categoria).filter((c): c is string => Boolean(c)))
     ).sort();
 
+    const unidadesDisponiveis = Array.from(
+        new Set(medicamentosArray.map((m) => m?.unidadeSaude || "Farmácia Básica Central"))
+    ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+    const ultimaAtualizacaoEstoque = (() => {
+        const maxMs = medicamentosArray.reduce((max, m) => {
+            const raw = m?.dataReferenciaEstoque || m?.atualizadoEm;
+            const ms = raw ? new Date(raw).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    })();
+
     const medicamentosFiltrados = medicamentosArray.filter((item) => {
         if (!item) return false;
         const comp = item.tipoComponente || "Básico (CBAF)";
         const matchComp = componenteFiltro === "todos" || comp === componenteFiltro;
-        const matchStatus = statusFiltro === "todos" || item.status === statusFiltro;
+        const unidadeItem = item.unidadeSaude || "Farmácia Básica Central";
+        const matchUnidade = unidadeFiltro === "todos" || unidadeItem === unidadeFiltro;
+
+        const rawStatus = (item.estoqueStatus || item.status || "").toLowerCase();
+        const qtd = item.quantidadeEstoque ?? 0;
+        const minimo = item.estoqueMinimo ?? 10;
+        const isBaixo = rawStatus.includes("baixo") || rawStatus.includes("parcial") || (item.status === "disponivel" && qtd > 0 && qtd <= minimo);
+
+        const matchStatus =
+            statusFiltro === "todos"
+                ? true
+                : statusFiltro === "baixo"
+                  ? isBaixo
+                  : item.status === statusFiltro;
+
         const matchCat = categoriaFiltro === "todos" || item.categoria === categoriaFiltro;
         const term = busca.toLowerCase().trim();
         const matchBusca =
@@ -393,8 +425,25 @@ export default function MedicamentosSUSClient({
             (item.apresentacao && item.apresentacao.toLowerCase().includes(term)) ||
             (item.unidadeSaude && item.unidadeSaude.toLowerCase().includes(term)) ||
             (item.observacao && item.observacao.toLowerCase().includes(term));
-        return matchComp && matchStatus && matchCat && matchBusca;
+        return matchComp && matchUnidade && matchStatus && matchCat && matchBusca;
     });
+
+    const exportPayload = medicamentosFiltrados.map((item) => ({
+        "Medicamento": item.nome,
+        "Princípio Ativo": item.principioAtivo || "-",
+        "Apresentação": item.apresentacao || item.concentracao || "-",
+        "Componente SUS": item.tipoComponente || "Básico (CBAF)",
+        "Categoria": item.categoria || "-",
+        "Farmácia / Unidade": item.unidadeSaude || "Farmácia Básica Central",
+        "Quantidade em Estoque": item.quantidadeEstoque ?? 0,
+        "Unidade de Medida": item.unidadeMedida || "Unidade",
+        "Estoque Mínimo": item.estoqueMinimo ?? 10,
+        "Lote / Validade": item.loteValidade || "-",
+        "Situação": item.estoqueStatus || item.status || "-",
+        "Referência Estoque": item.dataReferenciaEstoque
+            ? new Date(item.dataReferenciaEstoque).toLocaleDateString("pt-BR")
+            : "-",
+    }));
 
     const irParaListaDoComponente = (comp: string) => {
         setComponenteFiltro(comp);
@@ -404,6 +453,12 @@ export default function MedicamentosSUSClient({
 
     return (
         <div className="space-y-10">
+            <DataAtualizacao
+                dataAtualizacao={ultimaAtualizacaoEstoque}
+                fonte={`CAF / Farmácia Básica Municipal · Periodicidade PNTP: ${MUNICIPIO.periodicidadesPntpDias.estoqueMedicamentos} dias`}
+                variant="inline"
+            />
+
             {/* Seletor de Abas Principal */}
             <div className="flex flex-wrap items-center justify-center gap-3 bg-white p-2.5 rounded-[2rem] border border-gray-100 shadow-xl shadow-gray-200/50 max-w-4xl mx-auto">
                 <button
@@ -463,7 +518,15 @@ export default function MedicamentosSUSClient({
                                     </p>
                                 </div>
                             </div>
-                            <ExportButtons data={medicamentosFiltrados} filename="lista_medicamentos_sus" />
+                            <ExportButtons
+                                data={exportPayload}
+                                filename="medicamentos_estoques_sus_saotome"
+                                title={`Catálogo REMUME e Estoques de Medicamentos SUS – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 18.4/18.5)`}
+                                meta={{
+                                    fonte: "Secretaria Municipal de Saúde / Assistência Farmacêutica",
+                                    filtros: `Componente=${componenteFiltro} | Unidade=${unidadeFiltro} | Status=${statusFiltro}`,
+                                }}
+                            />
                         </div>
 
                         {/* Filtro por Componente SUS + Busca */}
@@ -507,7 +570,20 @@ export default function MedicamentosSUSClient({
                                 >
                                     <option value="todos">Qualquer Situação</option>
                                     <option value="disponivel">Apenas Disponíveis</option>
+                                    <option value="baixo">Baixo Estoque</option>
                                     <option value="indisponivel">Em Falta / Indisponível</option>
+                                </select>
+
+                                <select
+                                    value={unidadeFiltro}
+                                    onChange={(e) => setUnidadeFiltro(e.target.value)}
+                                    aria-label="Filtrar por farmácia ou unidade de saúde"
+                                    className="px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none focus:border-[#01b0ef]"
+                                >
+                                    <option value="todos">Todas as Farmácias / Unidades</option>
+                                    {unidadesDisponiveis.map((u) => (
+                                        <option key={u} value={u}>{u}</option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -696,6 +772,26 @@ export default function MedicamentosSUSClient({
                                                         </span>
                                                         <span className="text-slate-600 font-medium">
                                                             {new Date(refEstoque).toLocaleDateString("pt-BR")}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {item.estoqueMinimo !== undefined && item.estoqueMinimo !== null && (
+                                                    <div className="flex justify-between gap-2">
+                                                        <span className="text-slate-400 font-bold uppercase text-[10px]">
+                                                            Estoque Mínimo:
+                                                        </span>
+                                                        <span className="text-slate-600 font-medium">
+                                                            {item.estoqueMinimo} {item.unidadeMedida || "un."}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {item.loteValidade && (
+                                                    <div className="flex justify-between gap-2">
+                                                        <span className="text-slate-400 font-bold uppercase text-[10px]">
+                                                            Lote / Validade:
+                                                        </span>
+                                                        <span className="text-slate-600 font-medium">
+                                                            {item.loteValidade}
                                                         </span>
                                                     </div>
                                                 )}

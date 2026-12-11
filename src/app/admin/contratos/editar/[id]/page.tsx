@@ -367,8 +367,8 @@ export default function EditarContratoPage() {
                         </p>
                     </div>
 
-                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                        <div>
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                        <div className="md:col-span-2">
                             <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Nome do Fiscal</label>
                             <input
                                 type="text"
@@ -403,14 +403,26 @@ export default function EditarContratoPage() {
 
                         <div>
                             <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Tipo</label>
+                            <select
+                                value={novoFiscal.tipo}
+                                onChange={(e) => setNovoFiscal({ ...novoFiscal, tipo: e.target.value as any })}
+                                className="input-field text-xs"
+                            >
+                                <option value="titular">Titular</option>
+                                <option value="substituto">Substituto</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">Situação</label>
                             <div className="flex gap-2">
                                 <select
-                                    value={novoFiscal.tipo}
-                                    onChange={(e) => setNovoFiscal({ ...novoFiscal, tipo: e.target.value as any })}
+                                    value={novoFiscal.status}
+                                    onChange={(e) => setNovoFiscal({ ...novoFiscal, status: e.target.value as "ativo" | "encerrado" })}
                                     className="input-field text-xs"
                                 >
-                                    <option value="titular">Titular</option>
-                                    <option value="substituto">Substituto</option>
+                                    <option value="ativo">Ativo / Vigente</option>
+                                    <option value="encerrado">Encerrado</option>
                                 </select>
                                 <button
                                     type="button"
@@ -428,9 +440,9 @@ export default function EditarContratoPage() {
                             {fiscais.map((f, idx) => (
                                 <div
                                     key={idx}
-                                    className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-white text-xs shadow-xs"
+                                    className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 bg-white text-xs shadow-xs"
                                 >
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex flex-wrap items-center gap-2.5">
                                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                                             f.tipo === "titular" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                                         }`}>
@@ -440,13 +452,27 @@ export default function EditarContratoPage() {
                                         <span className="text-gray-500 font-mono">({f.portaria})</span>
                                         <span className="text-gray-400">• {f.periodoAtuacao}</span>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleRemoveFiscal(idx)}
-                                        className="text-rose-500 hover:text-rose-700 p-1"
-                                    >
-                                        <FaTrash />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <select
+                                            value={f.status || "ativo"}
+                                            onChange={(e) => {
+                                                const updated = [...fiscais];
+                                                updated[idx] = { ...f, status: e.target.value as "ativo" | "encerrado" };
+                                                setFiscais(updated);
+                                            }}
+                                            className="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-bold bg-gray-50"
+                                        >
+                                            <option value="ativo">Ativo / Vigente</option>
+                                            <option value="encerrado">Encerrado</option>
+                                        </select>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveFiscal(idx)}
+                                            className="text-rose-500 hover:text-rose-700 p-1"
+                                        >
+                                            <FaTrash />
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>

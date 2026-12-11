@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
     const dataTipo = searchParams.get("dataTipo") === "publicacao" ? "dataPublicacao" : "dataAbertura";
     const query = searchParams.get("query");
     const ataRegistroPreco = searchParams.get("ataRegistroPreco");
+    const tipoAta = searchParams.get("tipoAta");
     const incluirRascunhos = searchParams.get("incluirRascunhos") === "true";
     const exportFormat = searchParams.get("export");
     const returnAll = searchParams.get("all") === "true";
@@ -67,7 +68,35 @@ export async function GET(req: NextRequest) {
         where.numeroControlePncp = null;
     }
     if (ano && /^\d{4}$/.test(ano)) where.ano = parseInt(ano, 10);
-    if (ataRegistroPreco === "true") where.ataRegistroPreco = true;
+    if (ataRegistroPreco === "true") {
+        if (tipoAta === "adesao") {
+            where.AND = [
+                ...(where.AND || []),
+                {
+                    OR: [
+                        { adesaoArp: true },
+                        { modalidade: { contains: "adesao", mode: "insensitive" } },
+                        { modalidade: { contains: "adesão", mode: "insensitive" } },
+                    ],
+                },
+            ];
+        } else if (tipoAta === "propria") {
+            where.ataRegistroPreco = true;
+            where.adesaoArp = false;
+        } else {
+            where.AND = [
+                ...(where.AND || []),
+                {
+                    OR: [
+                        { ataRegistroPreco: true },
+                        { adesaoArp: true },
+                        { modalidade: { contains: "adesao", mode: "insensitive" } },
+                        { modalidade: { contains: "adesão", mode: "insensitive" } },
+                    ],
+                },
+            ];
+        }
+    }
     if (dataInicio || dataFim) {
         const range: any = {};
         if (dataInicio) range.gte = new Date(`${dataInicio}T00:00:00Z`);

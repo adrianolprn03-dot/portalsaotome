@@ -1,5 +1,6 @@
 "use client";
 import RelatoriosFiscaisTemplate from "@/components/transparencia/RelatoriosFiscaisTemplate";
+import DeclaracaoInexistenciaCard from "@/components/transparencia/DeclaracaoInexistenciaCard";
 import { FaBalanceScale } from "react-icons/fa";
 
 export default function ParecerTCEPage() {
@@ -10,12 +11,14 @@ export default function ParecerTCEPage() {
             icon={<FaBalanceScale />}
             tipo="PARECER_TCE"
             breadcrumbLabel="Parecer TCE"
-            declaracao={{
-                exercicios: "EXERCÍCIOS DE 2023 A 2025",
-                textoInicial: "A PREFEITURA MUNICIPAL DE SÃO TOMÉ/RN, após consulta aos registros administrativos internos e ao portal oficial do Tribunal de Contas do Estado do Rio Grande do Norte (TCE/RN).",
-                declaracao: "DECLARA, para fins de transparência pública, controle social e atendimento ao critério do Programa Nacional de Transparência Pública – PNTP, que as Contas Anuais de Governo da Prefeitura Municipal de São Tomé/RN, referentes aos exercícios de 2023, 2024 e 2025 encontram-se em tramitação e análise técnica junto ao Tribunal de Contas do Estado (TCE/RN), aguardando emissão de Parecer Prévio definitivo.",
-                dataAtualizacao: "11/08/2026"
-            }}
+            declaracao={
+                <DeclaracaoInexistenciaCard
+                    modulo="parecer_tce"
+                    criterioPntp="11.3"
+                    tituloFallback="Situação dos Pareceres Prévios do TCE/RN (Contas Anuais)"
+                    textoFallback="A Prefeitura Municipal de São Tomé/RN informa que os pareceres prévios emitidos pelo TCE/RN encontram-se publicados acima conforme disponibilidade oficial e que eventuais exercícios ainda sem acórdão definitivo aguardam apreciação técnica pela Corte de Contas."
+                />
+            }
         />
     );
 }

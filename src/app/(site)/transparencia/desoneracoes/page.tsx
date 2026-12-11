@@ -5,27 +5,35 @@ export const revalidate = 300;
 
 export const metadata = {
   title: "Desonerações Fiscais | Transparência São Tomé",
-  description: "Detalhamento de incentivos, isenções e anistias fiscais concedidas pelo município.",
+  description: "Detalhamento dos beneficiários de incentivos, isenções e desonerações tributárias concedidas pelo município.",
 };
 
 export default async function DesoneracoesPage() {
   const renuncias = await prisma.renunciaFiscal.findMany({
     where: {
       ativo: true,
+      situacaoPublicacao: "publicado",
     },
-    orderBy: {
-      valorEstimado: "desc",
-    },
+    orderBy: [
+      { ano: "desc" },
+      { valorEstimado: "desc" },
+    ],
   });
 
   const initialData = renuncias.map((r) => ({
     id: r.id,
     tipo: r.descricao,
+    categoria: r.categoria,
+    modalidadeIncentivo: r.modalidadeIncentivo || "Tributário",
     beneficiario: r.beneficiarios,
+    cnpjBeneficiario: r.cnpjBeneficiario,
     fundamentoLegal: r.baseLegal,
-    valorRenunciado: Number(r.valorEstimado),
+    valorRenunciado: Number(r.valorEstimado || 0),
+    valorRealizado: Number(r.valorRealizado || 0),
     vigencia: r.vigencia,
-    beneficiadosCount: r.beneficiarios, // Reaproveitando beneficiarios como string descritiva
+    ano: r.ano,
+    dataUltimaConferencia: r.dataUltimaConferencia ? r.dataUltimaConferencia.toISOString() : null,
+    atualizadoEm: r.atualizadoEm.toISOString(),
   }));
 
   return <DesoneracoesClientPage initialData={initialData} />;

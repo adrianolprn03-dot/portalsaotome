@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { buildWhatsAppHref, isValidPublicUrl } from "@/lib/portal-links";
+import { MUNICIPIO } from "@/config/municipio";
 
 const footerLinks = [
     {
@@ -116,7 +117,7 @@ export default async function Footer() {
     ].filter((social) => isValidPublicUrl(social.href));
 
     return (
-        <footer className="bg-[#01b0ef] text-white relative overflow-hidden" role="contentinfo">
+        <footer id="rodape" tabIndex={-1} className="bg-[#01b0ef] text-white relative overflow-hidden outline-none" role="contentinfo">
             {/* Top Luminous CTA Strip */}
             <div className="bg-[#eefaff] border-y-4 border-[#fdb913] relative">
                 <div className="site-container py-10 md:py-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
@@ -215,7 +216,7 @@ export default async function Footer() {
                                 CNPJ: {cnpj}
                             </span>
                             <span className="px-3 py-1 rounded-lg bg-white/20 border border-white/30 text-[11px] font-mono font-bold text-white">
-                                IBGE: 2412005
+                                IBGE: {MUNICIPIO.ibge}
                             </span>
                         </div>
                     </div>

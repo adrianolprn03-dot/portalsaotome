@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireServerAuth } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidate-site";
 import {
@@ -18,10 +17,8 @@ import {
  * Se todas estiverem ausentes ou o modo forceCreate=true for informado, cria unidades modelo ausentes.
  */
 export async function POST(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session) {
-        return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-    }
+    const auth = await requireServerAuth(["admin"]);
+    if (!auth.authorized) return auth.response;
 
     try {
         const body = await req.json().catch(() => ({}));

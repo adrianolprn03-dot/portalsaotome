@@ -9,18 +9,31 @@ const nextConfig = {
     ],
   },
   experimental: {
-    serverActions: { allowedOrigins: ['*'] },
+    serverActions: { allowedOrigins: ['saotome.rn.gov.br', 'www.saotome.rn.gov.br', 'localhost:3000'] },
     serverComponentsExternalPackages: ["@vercel/blob"],
     optimizePackageImports: ['lucide-react', 'react-icons', 'framer-motion'],
     outputFileTracingExcludes: {
       '*': ['public/uploads/**/*']
     }
   },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   }
 }
 

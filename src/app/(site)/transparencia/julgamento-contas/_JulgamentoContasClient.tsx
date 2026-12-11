@@ -1,5 +1,6 @@
 "use client";
 import RelatoriosFiscaisTemplate from "@/components/transparencia/RelatoriosFiscaisTemplate";
+import DeclaracaoInexistenciaCard from "@/components/transparencia/DeclaracaoInexistenciaCard";
 import { FaGavel } from "react-icons/fa";
 
 export default function JulgamentoContasPage() {
@@ -10,12 +11,14 @@ export default function JulgamentoContasPage() {
             icon={<FaGavel />}
             tipo="JULGAMENTO_CAMARA"
             breadcrumbLabel="Julgamento de Contas"
-            declaracao={{
-                exercicios: "EXERCÍCIOS DE 2023 A 2025",
-                textoInicial: "A PREFEITURA MUNICIPAL DE SÃO TOMÉ/RN, após consulta aos registros administrativos internos e às páginas oficiais de resultados das Contas Anuais Municipais disponibilizadas.",
-                declaracao: "DECLARA, para fins de transparência pública, controle social e atendimento ao critério do Programa Nacional de Transparência Pública – PNTP, que as Contas Anuais de Gestão da Prefeitura Municipal de São Tomé/RN, referentes aos exercícios de 2023, 2024 e 2025 não foram objeto de julgamento específico da Câmara Municipal de São Tomé/RN, não existindo, até a presente data, acórdão, decisão, parecer ou outro ato de julgamento a ser publicado.",
-                dataAtualizacao: "11/08/2026"
-            }}
+            declaracao={
+                <DeclaracaoInexistenciaCard
+                    modulo="julgamento_contas"
+                    criterioPntp="11.4"
+                    tituloFallback="Situação do Julgamento das Contas pela Câmara Municipal"
+                    textoFallback="A Prefeitura Municipal de São Tomé/RN informa que os decretos legislativos e resultados de julgamento das contas já apreciadas encontram-se publicados nesta seção e que os demais exercícios sem publicação de julgamento aguardam conclusão do processo legislativo pela Câmara Municipal."
+                />
+            }
         />
     );
 }

@@ -1,7 +1,6 @@
 import PageHeader from "@/components/PageHeader";
-import DeclaracaoInexistenciaCard, {
-    type DeclaracaoPublica,
-} from "@/components/transparencia/DeclaracaoInexistenciaCard";
+import { type DeclaracaoPublica } from "@/components/transparencia/DeclaracaoInexistenciaCard";
+import DividaAtivaClient from "./_DividaAtivaClient";
 import { prisma } from "@/lib/prisma";
 import { resolverFiltroModuloDeclaracao } from "@/lib/declaracoes-catalogo";
 import { Scale, Info, AlertCircle, ExternalLink, CheckCircle2 } from "lucide-react";
@@ -39,7 +38,7 @@ export default async function DividaAtivaPage() {
     let portalContribuinteUrl = DEFAULT_PORTAL_CONTRIBUINTE_URL;
 
     try {
-        const { aliases, criterioEfetivo } = resolverFiltroModuloDeclaracao("divida_ativa", "3.2");
+        const { aliases, criterioEfetivo } = resolverFiltroModuloDeclaracao("divida_ativa", "3.3");
         const [found, configDivida, linkContribuinte] = await Promise.all([
             prisma.declaracaoTransparencia
                 .findFirst({
@@ -107,7 +106,12 @@ export default async function DividaAtivaPage() {
             />
 
             <div className="site-container py-16 space-y-12">
-                {rows.length > 0 ? (
+                <DividaAtivaClient
+                    declaracaoInicial={declaracaoInicial}
+                    portalContribuinteUrl={portalContribuinteUrl}
+                />
+
+                {rows.length > 0 && (
                     <div className="bg-white rounded-[2rem] border border-sky-100 shadow-xl overflow-hidden">
                         <div className="p-8 md:p-10 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-sky-50/60 via-white to-emerald-50/40">
                             <div>
@@ -115,7 +119,7 @@ export default async function DividaAtivaPage() {
                                     <CheckCircle2 size={13} /> Demonstrativo Consolidado Oficial
                                 </div>
                                 <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase">
-                                    {parsedDivida?.titulo || "Demonstrativo da Dívida Ativa Municipal"}
+                                    {parsedDivida?.titulo || "Demonstrativo Consolidado por Tributo"}
                                 </h2>
                                 <p className="text-xs md:text-sm text-slate-500 mt-1 font-medium">
                                     {parsedDivida?.subtitulo ||
@@ -172,14 +176,6 @@ export default async function DividaAtivaPage() {
                             </table>
                         </div>
                     </div>
-                ) : (
-                    <DeclaracaoInexistenciaCard
-                        modulo="divida_ativa"
-                        criterioPntp="3.2"
-                        declaracaoInicial={declaracaoInicial}
-                        tituloFallback="Inexistência de Inscritos em Dívida Ativa"
-                        textoFallback="O Município de São Tomé/RN informa que, após consulta aos registros tributários, contábeis e administrativos, não foram identificadas pessoas físicas ou jurídicas com débitos inscritos em dívida ativa municipal, tributária ou não tributária, nos exercícios de 2024, 2025 e 2026, até a presente data. Caso ocorram futuras inscrições, as informações serão publicadas nesta página conforme as diretrizes do PNTP 2026."
-                    />
                 )}
 
                 <div className="bg-white rounded-[2rem] p-12 shadow-xl border border-sky-100 relative overflow-hidden">

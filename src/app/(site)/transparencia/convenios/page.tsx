@@ -476,12 +476,12 @@ export default function ConveniosPage() {
                                     Ver Todos os Exercícios
                                 </button>
                                 <a
-                                    href={`https://portaldatransparencia.gov.br/transferencias/por-municipio?codigoIbge=2412005&anoReferencia=${ano}`}
+                                    href={`https://portaldatransparencia.gov.br/transferencias/por-municipio?codigoIbge=2412906&anoReferencia=${ano}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
                                 >
-                                    <FaExternalLinkAlt size={11} /> Confirmar no Portal Federal (IBGE 2412005)
+                                    <FaExternalLinkAlt size={11} /> Confirmar no Portal Federal (IBGE 2412906)
                                 </a>
                             </div>
                         </div>
@@ -592,7 +592,7 @@ export default function ConveniosPage() {
                         <p className="text-xs text-slate-600">
                             PORTAL DA TRANSPARÊNCIA • PREFEITURA DE SÃO TOMÉ/RN <br/>
                             <span className="italic">
-                                Identificador Municipal Oficial: Código IBGE 2412005 • CNPJ 08.080.210/0001-49 (Distinto de Lajes/RN - IBGE 2406700).
+                                Identificador Municipal Oficial: Código IBGE 2412906 • CNPJ 08.080.210/0001-49 (Distinto de Lajes/RN - IBGE 2406700).
                             </span>
                         </p>
                     </div>

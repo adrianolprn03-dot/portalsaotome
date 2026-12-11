@@ -121,7 +121,7 @@ export default async function SaudeTransparencyPage() {
                         </Link>
 
                         <Link
-                            href="/transparencia/conselhos"
+                            href="/transparencia/conselhos?tipo=saude"
                             className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-300 transition space-y-2"
                         >
                             <div className="flex items-center justify-between text-indigo-700">

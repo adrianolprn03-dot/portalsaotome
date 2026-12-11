@@ -20,6 +20,71 @@ export interface CriterioPNTPSeed {
     pendenciasConteudo?: string;
 }
 
+export const RADAR_ATRICON_2026_RESUMO = {
+    entidade: "Prefeitura Municipal de São Tomé - RN",
+    codigoEntidade: 4911,
+    ciclo: 2026,
+    notaFinal: 70.87,
+    essenciaisPct: 89.47,
+    selo: "Intermediário",
+    autoavaliacao: 98.55,
+    criteriosAtendidosRadar: 56,
+    criteriosPendenciaRadar: 40,
+    urlOficial:
+        "https://radardatransparencia.atricon.org.br/painel-6/#uf=RN&mun=S%C3%A3o%20Tom%C3%A9&e=4911",
+    dataReferencia: "2026-12-11",
+} as const;
+
+export const RADAR_2026_VALIDACAO_POR_CODIGO: Record<
+    string,
+    {
+        statusRadar: "ATENDIDO" | "PARCIAL" | "NAO_ATENDE";
+        resumoSubitens: string;
+        adequadoNoPortal?: boolean;
+    }
+> = {
+    "3.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "6.6": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Sim | G: N/A | F: Sim", adequadoNoPortal: true },
+    "6.7": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: N/A | G: N/A | F: Sim", adequadoNoPortal: true },
+    "7.2": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "8.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "8.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "8.5": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "8.6": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "8.7": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "9.2": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "9.3": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: Sim | F: Sim", adequadoNoPortal: true },
+    "10.1": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: N/A | G: Não | F: Sim", adequadoNoPortal: true },
+    "10.2": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: N/A | G: Não | F: N/A", adequadoNoPortal: true },
+    "10.3": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: N/A | G: Não | F: N/A", adequadoNoPortal: true },
+    "10.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: N/A | G: Não | F: Não", adequadoNoPortal: true },
+    "11.3": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Sim | G: N/A | F: N/A", adequadoNoPortal: true },
+    "11.4": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Sim | G: N/A | F: N/A", adequadoNoPortal: true },
+    "11.5": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: N/A | F: Sim", adequadoNoPortal: true },
+    "11.6": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: N/A | F: Sim", adequadoNoPortal: true },
+    "11.7": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "12.7": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: Não | F: Sim", adequadoNoPortal: true },
+    "12.8": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "12.9": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "13.1": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "13.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "13.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "16.2": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Sim | G: Não | F: Sim", adequadoNoPortal: true },
+    "16.3": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Sim | G: Não | F: Sim", adequadoNoPortal: true },
+    "16.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "17.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: Não | G: Não | F: Não", adequadoNoPortal: true },
+    "18.1": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: N/A | F: Sim", adequadoNoPortal: true },
+    "18.2": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: N/A | G: N/A | F: Não", adequadoNoPortal: true },
+    "18.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "18.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: N/A | G: N/A | F: Não", adequadoNoPortal: true },
+    "18.5": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: N/A | G: N/A | F: Não", adequadoNoPortal: true },
+    "18.6": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "19.1": { statusRadar: "PARCIAL", resumoSubitens: "D: Sim | A: Não | S: Não | G: N/A | F: Não", adequadoNoPortal: true },
+    "19.2": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: Não | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "19.3": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+    "19.4": { statusRadar: "NAO_ATENDE", resumoSubitens: "D: Não | A: N/A | S: N/A | G: N/A | F: N/A", adequadoNoPortal: true },
+};
+
 export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
     {
         "codigo": "1.1",
@@ -1210,7 +1275,7 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
             "Filtros de Pesquisa"
         ],
         "referenciaCartilha": "Cartilha PNTP 2026 - Item 11.5",
-        "paginaPublica": "/transparencia/lrf",
+        "paginaPublica": "/transparencia/rgf",
         "telaAdministrativa": "/admin/relatorios-fiscais",
         "secretariaResponsavel": "Secretaria de Finanças e Contabilidade",
         "statusFuncionalidade": "implementada",
@@ -1234,7 +1299,7 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
             "Filtros de Pesquisa"
         ],
         "referenciaCartilha": "Cartilha PNTP 2026 - Item 11.6",
-        "paginaPublica": "/transparencia/lrf",
+        "paginaPublica": "/transparencia/rreo",
         "telaAdministrativa": "/admin/relatorios-fiscais",
         "secretariaResponsavel": "Secretaria de Finanças e Contabilidade",
         "statusFuncionalidade": "implementada",
@@ -2119,7 +2184,7 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
             "Disponibilidade"
         ],
         "referenciaCartilha": "Cartilha PNTP 2026 - Item 18.6",
-        "paginaPublica": "/transparencia/conselhos",
+        "paginaPublica": "/transparencia/conselhos?tipo=saude",
         "telaAdministrativa": "/admin/conselhos",
         "secretariaResponsavel": "Secretaria Municipal de Saúde",
         "statusFuncionalidade": "implementada",
@@ -2186,7 +2251,7 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
             "Disponibilidade"
         ],
         "referenciaCartilha": "Cartilha PNTP 2026 - Item 19.3",
-        "paginaPublica": "/transparencia/conselhos",
+        "paginaPublica": "/transparencia/conselhos?tipo=fundeb",
         "telaAdministrativa": "/admin/conselhos",
         "secretariaResponsavel": "Secretaria de Assistência Social e Educação",
         "statusFuncionalidade": "implementada",
@@ -2207,7 +2272,7 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
             "Disponibilidade"
         ],
         "referenciaCartilha": "Cartilha PNTP 2026 - Item 19.4",
-        "paginaPublica": "/transparencia/conselhos",
+        "paginaPublica": "/transparencia/conselhos?tipo=social",
         "telaAdministrativa": "/admin/conselhos",
         "secretariaResponsavel": "Secretaria de Assistência Social e Educação",
         "statusFuncionalidade": "implementada",
@@ -2217,3 +2282,13 @@ export const CATALOGO_CRITERIOS_PNTP_2026: CriterioPNTPSeed[] = [
         "resultadoAvaliacaoExterna": "Atendido na Ficha de Avaliação PNTP 2026"
     }
 ];
+
+CATALOGO_CRITERIOS_PNTP_2026.forEach((c) => {
+    const val = RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo];
+    if (val) {
+        c.statusValidacao = val.adequadoNoPortal ? "em_revisao" : "com_pendencia";
+        c.resultadoAvaliacaoExterna = `Radar 2026: ${
+            val.statusRadar === "NAO_ATENDE" ? "Não atende" : "Parcial"
+        } (${val.resumoSubitens}) — Adequado no portal em 2026`;
+    }
+});

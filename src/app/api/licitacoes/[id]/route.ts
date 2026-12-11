@@ -1,8 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireServerAuth } from "@/lib/rbac";
 import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidate-site";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -25,8 +24,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-    const session = await getServerSession(authOptions);
-    if (!session) return jsonNoStore({ error: "Não autorizado" }, { status: 401 });
+    const auth = await requireServerAuth(["admin", "controladoria", "financas", "integracao", "editor"]);
+    if (!auth.authorized) return auth.response;
 
     try {
         const body = await req.json();
@@ -73,8 +72,8 @@ export async function PUT(req: NextRequest, context: { params: { id: string } })
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-    const session = await getServerSession(authOptions);
-    if (!session) return jsonNoStore({ error: "Não autorizado" }, { status: 401 });
+    const auth = await requireServerAuth(["admin", "controladoria", "financas", "integracao", "editor"]);
+    if (!auth.authorized) return auth.response;
 
     try {
         await prisma.licitacao.delete({ where: { id: params.id } });

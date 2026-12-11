@@ -16,6 +16,7 @@ import {
     FaSitemap
 } from "react-icons/fa";
 import AdminModal from "@/components/admin/AdminModal";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 interface NewsContentEditorProps {
     value: string;
@@ -298,7 +299,7 @@ export default function NewsContentEditor({
                             prose-headings:font-bold prose-headings:text-[#01b0ef]
                             prose-a:text-[#01b0ef] hover:prose-a:text-[#01b0ef] prose-a:font-bold prose-a:underline
                             prose-p:leading-relaxed"
-                            dangerouslySetInnerHTML={{ __html: value }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }}
                         />
                     ) : (
                         <p className="text-gray-400 italic text-center py-12">Nenhum conteúdo digitado ainda.</p>

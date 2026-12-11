@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireServerAuth, canAccessSecretaria, canApprovePublication } from "@/lib/rbac";
+import { requireServerAuth, canAccessSecretaria, canApprovePublication, getAuthContext } from "@/lib/rbac";
 import { registrarHistoricoAlteracao } from "@/lib/audit";
 
 function parseNullableMonetary(value: unknown): number | null {
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("query");
     const categoria = searchParams.get("categoria");
     const natureza = searchParams.get("natureza");
-    const incluirNaoPublicados = searchParams.get("admin") === "true";
+    const incluirNaoPublicados = searchParams.get("admin") === "true" && !!(await getAuthContext());
 
     const where: any = {};
     if (ano) where.ano = parseInt(ano, 10);

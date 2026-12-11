@@ -18,6 +18,16 @@ const LRF_PATHS_TO_REVALIDATE = [
 ];
 
 export async function GET(req: NextRequest) {
+    const auth = await requireServerAuth([
+        "admin",
+        "controladoria",
+        "lrf_contas",
+        "financas",
+        "integracao",
+        "editor",
+    ]);
+    if (!auth.authorized) return auth.response;
+
     try {
         const { searchParams } = new URL(req.url);
         const tipo = searchParams.get("tipo");

@@ -17,6 +17,7 @@ import LRFDocumentCatalog, {
     type CatalogItem,
     type CatalogStatCard,
 } from "@/components/transparencia/LRFDocumentCatalog";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 
 type RelatorioFiscal = {
     id: string;
@@ -42,6 +43,8 @@ interface Props {
     icon: React.ReactNode;
     breadcrumbLabel: string;
     showTabs?: string[];
+    initialTab?: string;
+    bottomContent?: React.ReactNode;
     declaracao?: DeclaracaoInfo | React.ReactNode;
     yearSubtitle?: string;
     sortAscLabel?: string;
@@ -191,6 +194,8 @@ export default function RelatoriosFiscaisTemplate({
     icon,
     breadcrumbLabel,
     showTabs,
+    initialTab,
+    bottomContent,
     declaracao,
     yearSubtitle = "Demonstrativos da LRF",
     sortAscLabel = "Ordem: 1º ao 6º Bimestre",
@@ -200,7 +205,19 @@ export default function RelatoriosFiscaisTemplate({
     const [relatorios, setRelatorios] = useState<RelatorioFiscal[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
-    const [tabAtiva, setTabAtiva] = useState(showTabs ? "TODOS" : tipo);
+    const [tabAtiva, setTabAtiva] = useState(
+        initialTab && showTabs?.includes(initialTab)
+            ? initialTab
+            : showTabs
+            ? "TODOS"
+            : tipo
+    );
+
+    useEffect(() => {
+        if (initialTab && showTabs?.includes(initialTab)) {
+            setTabAtiva(initialTab);
+        }
+    }, [initialTab, showTabs]);
     const [anoFiltro, setAnoFiltro] = useState<number | null>(null);
     const [ordemPeriodo, setOrdemPeriodo] = useState<"asc" | "desc">(
         orderByPeriod ? "asc" : "desc"
@@ -214,8 +231,8 @@ export default function RelatoriosFiscaisTemplate({
                 setLoading(true);
                 const urls = [
                     showTabs
-                        ? "/api/admin/relatorios-fiscais"
-                        : `/api/admin/relatorios-fiscais?tipo=${encodeURIComponent(tipo)}`,
+                        ? "/api/transparencia/relatorios-fiscais"
+                        : `/api/transparencia/relatorios-fiscais?tipo=${encodeURIComponent(tipo)}`,
                 ];
 
                 const hasBudget = showTabs?.some((t) => ["LOA", "LDO", "PPA"].includes(t));
@@ -357,7 +374,7 @@ export default function RelatoriosFiscaisTemplate({
             : anos.sort((a, b) => (ordemPeriodo === "desc" ? b - a : a - b));
     }, [filtered, orderByPeriod, ordemPeriodo]);
 
-    const handleExport = (format: "pdf" | "csv" | "xlsx") => {
+    const handleExport = (format: "pdf" | "csv" | "xlsx" | "json") => {
         const payload = sortedFiltered.map((r) => ({
             "Título": r.titulo,
             "Tipo": r.tipo,
@@ -372,8 +389,18 @@ export default function RelatoriosFiscaisTemplate({
 
         if (format === "csv") exportToCSV(payload, filename);
         else if (format === "xlsx") exportToXLSX(payload, filename);
+        else if (format === "json") exportToJSON(payload, filename, { titulo: exportTitle });
         else exportToPDF(payload, filename, exportTitle);
     };
+
+    const latestPublishedDate = useMemo(() => {
+        if (relatorios.length === 0) return null;
+        const maxTime = relatorios.reduce((max, r) => {
+            const t = new Date(r.dataPublicacao).getTime();
+            return Number.isFinite(t) && t > max ? t : max;
+        }, 0);
+        return maxTime > 0 ? new Date(maxTime).toLocaleDateString("pt-BR") : null;
+    }, [relatorios]);
 
     const currentYear = new Date().getFullYear();
 
@@ -519,7 +546,16 @@ export default function RelatoriosFiscaisTemplate({
                 { label: "Transparência", href: "/transparencia" },
                 { label: breadcrumbLabel },
             ]}
-            topBanner={declaracaoBanner}
+            topBanner={
+                <div className="space-y-6">
+                    <DataAtualizacao
+                        dataAtualizacao={latestPublishedDate}
+                        fonte="Controladoria / Contabilidade Municipal e SICONFI (STN)"
+                        variant="banner"
+                    />
+                    {declaracaoBanner}
+                </div>
+            }
             stats={stats}
             loading={loading}
             loadingText="Carregando relatórios e documentos..."
@@ -557,6 +593,8 @@ export default function RelatoriosFiscaisTemplate({
             sortAscLabel={sortAscLabel}
             sortDescLabel={sortDescLabel}
             onExport={handleExport}
+            onExportJson={() => handleExport("json")}
+            bottomContent={bottomContent}
             activeFilterBadges={activeFilterBadges}
             hasActiveFilters={Boolean(search || anoFiltro || (showTabs && tabAtiva !== "TODOS"))}
             onClearAllFilters={() => {

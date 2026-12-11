@@ -1,11 +1,15 @@
 export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireServerAuth } from "@/lib/rbac";
 import { jsonNoStore, revalidatePaths, REVALIDATE_GROUPS } from "@/lib/revalidate-site";
 
+const ALLOWED_ROLES = ["admin", "controladoria", "financas", "lrf_contas", "editor"] as const;
+
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+    const auth = await requireServerAuth([...ALLOWED_ROLES]);
+    if (!auth.authorized) return auth.response;
+
     try {
         const item = await prisma.emendaPix.findUnique({
             where: { id: params.id },
@@ -18,8 +22,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 }
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-    const session = await getServerSession(authOptions);
-    if (!session) return jsonNoStore({ error: "Não autorizado" }, { status: 401 });
+    const auth = await requireServerAuth([...ALLOWED_ROLES]);
+    if (!auth.authorized) return auth.response;
 
     try {
         const body = await req.json();
@@ -58,8 +62,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-    const session = await getServerSession(authOptions);
-    if (!session) return jsonNoStore({ error: "Não autorizado" }, { status: 401 });
+    const auth = await requireServerAuth([...ALLOWED_ROLES]);
+    if (!auth.authorized) return auth.response;
 
     try {
         await prisma.emendaPix.delete({

@@ -17,7 +17,9 @@ import {
     FaArrowUpRightFromSquare,
     FaChevronDown,
     FaChevronUp,
+    FaCode,
 } from "react-icons/fa6";
+import { exportToJSON } from "@/lib/exportUtils";
 import {
     ResponsiveContainer,
     BarChart,
@@ -134,6 +136,7 @@ export interface LRFDocumentCatalogProps {
     sortDescLabel?: string;
 
     onExport?: (format: "pdf" | "csv" | "xlsx") => void;
+    onExportJson?: () => void;
 
     activeFilterBadges?: ActiveFilterBadge[];
     hasActiveFilters?: boolean;
@@ -198,6 +201,7 @@ export default function LRFDocumentCatalog({
     sortAscLabel = "Mais antigos primeiro",
     sortDescLabel = "Mais atuais primeiro",
     onExport,
+    onExportJson,
     activeFilterBadges = [],
     hasActiveFilters = false,
     onClearAllFilters,
@@ -647,6 +651,31 @@ export default function LRFDocumentCatalog({
                                             {tool.icon}
                                         </button>
                                     ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (onExportJson) {
+                                                onExportJson();
+                                            } else {
+                                                exportToJSON(
+                                                    items.map((i) => ({
+                                                        Ano: i.ano,
+                                                        Categoria: i.badgeText,
+                                                        Periodo: i.secondaryPill || "",
+                                                        Titulo: i.titulo,
+                                                        Arquivo: i.fileUrl || "",
+                                                    })),
+                                                    `catalogo_${title.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+                                                    { titulo: title }
+                                                );
+                                            }
+                                        }}
+                                        title="Exportar como JSON"
+                                        aria-label="Exportar como JSON"
+                                        className="p-2.5 rounded-lg transition-all text-amber-700 hover:bg-amber-50 border border-transparent hover:border-current/10 cursor-pointer"
+                                    >
+                                        <FaCode size={13} />
+                                    </button>
                                 </div>
                             </>
                         )}

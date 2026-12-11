@@ -250,12 +250,12 @@ export default function TransferenciasPage() {
                             </p>
                             
                             <a 
-                                href="https://portaldatransparencia.gov.br/transferencias/por-municipio?codigoIbge=2412005" 
+                                href="https://portaldatransparencia.gov.br/transferencias/por-municipio?codigoIbge=2412906" 
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="h-16 flex items-center justify-between bg-[#01b0ef] hover:bg-[#0098d4] text-white font-black px-8 rounded-2xl transition-all duration-300 shadow-lg shadow-[#01b0ef]/25 text-[10px] uppercase tracking-widest group/btn"
                             >
-                                Acessar Portal CGU (São Tomé • 2412005) <FaExternalLinkAlt className="group-hover/btn:rotate-12 transition-transform" />
+                                Acessar Portal CGU (São Tomé • 2412906) <FaExternalLinkAlt className="group-hover/btn:rotate-12 transition-transform" />
                             </a>
                         </div>
                     </div>
@@ -333,12 +333,12 @@ export default function TransferenciasPage() {
                             </p>
                             <div className="flex flex-wrap gap-4">
                                 <a 
-                                    href="https://portaldatransparencia.gov.br/emendas/consulta?codigoIbge=2412005" 
+                                    href="https://portaldatransparencia.gov.br/emendas/consulta?codigoIbge=2412906" 
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="h-16 inline-flex items-center gap-4 bg-[#fdb913] text-slate-900 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-[#e5a60d] transition-all shadow-xl group/btn"
                                 >
-                                    Ver Painel Federal (IBGE 2412005) <FaArrowRight className="group-hover/btn:translate-x-1 transition-transform" />
+                                    Ver Painel Federal (IBGE 2412906) <FaArrowRight className="group-hover/btn:translate-x-1 transition-transform" />
                                 </a>
                                 <Link 
                                     href="/transparencia/emendas" 

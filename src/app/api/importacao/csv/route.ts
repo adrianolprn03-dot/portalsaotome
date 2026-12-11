@@ -17,6 +17,9 @@ function parseBrMonetary(raw: unknown): number | null {
 }
 
 export async function GET() {
+    const auth = await requireServerAuth(["admin", "controladoria", "integracao", "financas", "rh"]);
+    if (!auth.authorized) return auth.response;
+
     try {
         const rows = await prisma.importacaoCSV.findMany({
             orderBy: { criadoEm: "desc" },

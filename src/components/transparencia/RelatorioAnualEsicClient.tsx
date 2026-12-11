@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import {
     ResponsiveContainer,
@@ -43,6 +44,9 @@ import {
     FaLock,
     FaLockOpen,
     FaEnvelopeOpenText,
+    FaSearch,
+    FaFilter,
+    FaUndo,
 } from "react-icons/fa";
 
 type DistribuicaoItem = {
@@ -167,6 +171,9 @@ export default function RelatorioAnualEsicClient({
     const [stats, setStats] = useState<ExercicioStats[]>([]);
     const [consolidado, setConsolidado] = useState<ExercicioStats | null>(null);
     const [exercicioSelecionado, setExercicioSelecionado] = useState<number>(2026);
+    const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string | null>(null);
+    const [buscaFiltro, setBuscaFiltro] = useState<string>("");
+    const [orgaoFiltro, setOrgaoFiltro] = useState<string>("TODOS");
     const [abaVisualizacao, setAbaVisualizacao] = useState<"graficos" | "tabela">("graficos");
 
     useEffect(() => {
@@ -179,6 +186,9 @@ export default function RelatorioAnualEsicClient({
                 setStats(lista);
                 if (data.consolidadoHistorico) {
                     setConsolidado(data.consolidadoHistorico);
+                }
+                if (data.resumoExecutivo?.ultimaAtualizacao) {
+                    setUltimaAtualizacao(data.resumoExecutivo.ultimaAtualizacao);
                 }
                 if (data.resumoExecutivo?.exercicioAtual) {
                     setExercicioSelecionado(data.resumoExecutivo.exercicioAtual);
@@ -216,34 +226,141 @@ export default function RelatorioAnualEsicClient({
     };
 
     const exportarDados = (format: "csv" | "json" | "pdf" | "xlsx") => {
-        const payload = stats.map((s) => ({
-            "Exercício": s.exercicio,
-            "Pedidos Recebidos": s.totalRecebidos,
-            "Pedidos Atendidos": s.atendidos,
-            "Pedidos Indeferidos": s.indeferidos,
-            "Em Tramitação": s.emTramitacao,
-            "Taxa Atendimento (%)": `${s.taxaAtendimento}%`,
-            "Tempo Médio (Dias)": s.tempoMedioDias,
-            "Pessoa Física": s.perfilSolicitantes.pessoaFisica,
-            "Pessoa Jurídica": s.perfilSolicitantes.pessoaJuridica,
-            "Anônimo / Simplificado": s.perfilSolicitantes.anonimoNaoIdentificado || 0,
-            "Recursos Interpostos": s.recursos.interpostos,
-            "Recursos Respondidos": s.recursos.respondidos ?? s.recursos.deferidos ?? 0,
-        }));
-
-        const filename = `relatorio_estatistico_anual_esic_saotome`;
-        const title = `Relatório Estatístico Anual do e-SIC (LAI) – São Tomé/RN`;
+        const filename = `relatorio_estatistico_anual_esic_${atual.exercicio}_saotome`;
+        const title = `Relatório Estatístico Anual do e-SIC (LAI Art. 30, III) – Exercício ${atual.exercicio} – São Tomé/RN`;
+        const filtrosAplicados = [
+            `Exercício: ${atual.exercicio}`,
+            orgaoFiltro !== "TODOS" ? `Órgão: ${orgaoFiltro}` : null,
+            buscaFiltro.trim() ? `Busca: ${buscaFiltro.trim()}` : null,
+        ]
+            .filter(Boolean)
+            .join(" | ");
         const meta = {
             titulo: title,
             fonte: "e-SIC / Transparência Passiva",
-            periodo: `Série Histórica (2021–${anosDisponiveis[anosDisponiveis.length - 1]})`,
+            periodo: `Exercício ${atual.exercicio} e Série Histórica (2021–${anosDisponiveis[anosDisponiveis.length - 1]})`,
+            filtros: filtrosAplicados || `Exercício: ${atual.exercicio}`,
         };
 
+        if (format === "json") {
+            const jsonPayload = [
+                {
+                    exercicioSelecionado: atual.exercicio,
+                    resumoExercicio: {
+                        totalRecebidos: atual.totalRecebidos,
+                        atendidos: atual.atendidos,
+                        indeferidos: atual.indeferidos,
+                        emTramitacao: atual.emTramitacao,
+                        taxaAtendimentoPct: atual.taxaAtendimento,
+                        tempoMedioDias: atual.tempoMedioDias,
+                        recursos: atual.recursos,
+                    },
+                    movimentoMensal: atual.porMes || [],
+                    perfilGenericoSolicitantes: atual.perfilSolicitantes,
+                    serieHistoricaAnual: stats.map((s) => ({
+                        exercicio: s.exercicio,
+                        totalRecebidos: s.totalRecebidos,
+                        atendidos: s.atendidos,
+                        indeferidos: s.indeferidos,
+                        emTramitacao: s.emTramitacao,
+                        taxaAtendimentoPct: s.taxaAtendimento,
+                        tempoMedioDias: s.tempoMedioDias,
+                        pessoaFisica: s.perfilSolicitantes.pessoaFisica,
+                        pessoaJuridica: s.perfilSolicitantes.pessoaJuridica,
+                        anonimoNaoIdentificado: s.perfilSolicitantes.anonimoNaoIdentificado || 0,
+                        recursosInterpostos: s.recursos.interpostos,
+                        recursosRespondidos: s.recursos.respondidos ?? s.recursos.deferidos ?? 0,
+                    })),
+                },
+            ];
+            exportToJSON(jsonPayload, filename, meta);
+            return;
+        }
+
+        const linhasAnuais = stats.map((s) => ({
+            "Seção": "Série Histórica Anual",
+            "Referência": String(s.exercicio),
+            "Categoria / Dimensão": "Consolidado do Exercício",
+            "Recebidos / Quantidade": s.totalRecebidos,
+            "Atendidos": s.atendidos,
+            "Indeferidos": s.indeferidos,
+            "Em Tramitação": s.emTramitacao,
+            "Taxa / Percentual": `${s.taxaAtendimento}%`,
+            "Observações / Perfil": `Tempo Médio: ${s.tempoMedioDias} dias | PF: ${s.perfilSolicitantes.pessoaFisica} | PJ: ${s.perfilSolicitantes.pessoaJuridica} | Anônimos: ${s.perfilSolicitantes.anonimoNaoIdentificado || 0} | Recursos: ${s.recursos.interpostos}`,
+        }));
+
+        const linhasMensais = (atual.porMes || []).map((m) => ({
+            "Seção": `Movimento Mensal (${atual.exercicio})`,
+            "Referência": `${m.nomeMes}/${atual.exercicio}`,
+            "Categoria / Dimensão": `Mês ${String(m.mes).padStart(2, "0")}`,
+            "Recebidos / Quantidade": m.recebidos,
+            "Atendidos": m.atendidos,
+            "Indeferidos": m.indeferidos,
+            "Em Tramitação": m.emTramitacao,
+            "Taxa / Percentual":
+                m.recebidos > 0 ? `${Math.round((m.atendidos / m.recebidos) * 100)}%` : "0%",
+            "Observações / Perfil": "Consolidado mensal de solicitações",
+        }));
+
+        const gruposPerfil: Array<{ nome: string; itens?: DistribuicaoItem[] }> = [
+            { nome: "Natureza do Solicitante", itens: atual.perfilSolicitantes.detalhamento?.porTipoPessoa },
+            { nome: "Escolaridade", itens: atual.perfilSolicitantes.detalhamento?.porEscolaridade },
+            { nome: "Gênero", itens: atual.perfilSolicitantes.detalhamento?.porGenero },
+            { nome: "Ocupação", itens: atual.perfilSolicitantes.detalhamento?.porOcupacao },
+            { nome: "Localidade", itens: atual.perfilSolicitantes.detalhamento?.porLocalidade },
+            { nome: "Forma de Retorno", itens: atual.perfilSolicitantes.detalhamento?.porFormaRetorno },
+            { nome: "Órgão / Secretaria", itens: atual.perfilSolicitantes.detalhamento?.porOrgao },
+        ];
+
+        const linhasPerfil = gruposPerfil.flatMap((g) =>
+            (g.itens || []).map((item) => ({
+                "Seção": `Perfil Genérico / Demanda (${atual.exercicio})`,
+                "Referência": String(atual.exercicio),
+                "Categoria / Dimensão": `${g.nome}: ${item.label}`,
+                "Recebidos / Quantidade": item.quantidade,
+                "Atendidos": "-",
+                "Indeferidos": "-",
+                "Em Tramitação": "-",
+                "Taxa / Percentual": `${item.percentual}%`,
+                "Observações / Perfil": "Dado estatístico anonimizado (LAI Art. 30, III / LGPD)",
+            }))
+        );
+
+        const payload = [...linhasAnuais, ...linhasMensais, ...linhasPerfil];
+
         if (format === "csv") exportToCSV(payload, filename, meta);
-        else if (format === "json") exportToJSON(payload, filename, meta);
         else if (format === "xlsx") exportToXLSX(payload, filename, meta);
         else exportToPDF(payload, filename, title, meta);
     };
+
+    const orgaosDisponiveis = Array.from(
+        new Set(
+            stats.flatMap((s) =>
+                (s.perfilSolicitantes.detalhamento?.porOrgao || []).map((o) => o.label)
+            )
+        )
+    ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+    const filtrarItens = (itens?: DistribuicaoItem[], isOrgaoBlock = false) => {
+        const lista = itens || [];
+        const q = buscaFiltro.trim().toLowerCase();
+        return lista.filter((item) => {
+            if (isOrgaoBlock && orgaoFiltro !== "TODOS" && item.label !== orgaoFiltro) {
+                return false;
+            }
+            if (q && !item.label.toLowerCase().includes(q)) {
+                return false;
+            }
+            return true;
+        });
+    };
+
+    const orgaosFiltrados = filtrarItens(atual.perfilSolicitantes.detalhamento?.porOrgao, true);
+    const mesesFiltrados = (atual.porMes || []).filter((m) => {
+        const q = buscaFiltro.trim().toLowerCase();
+        if (!q) return true;
+        return m.nomeMes.toLowerCase().includes(q) || String(m.mes).includes(q);
+    });
 
     const anonimoQtd = atual.perfilSolicitantes.anonimoNaoIdentificado || 0;
     const totalSolicitantes = atual.totalRecebidos;
@@ -317,6 +434,12 @@ export default function RelatorioAnualEsicClient({
                     criterio="Art. 30, Inciso III da LAI"
                     requisito="Divulgação anual de relatório estatístico contendo pedidos recebidos, atendidos, indeferidos e informações genéricas sobre os solicitantes"
                     status="REGULAR"
+                />
+
+                <DataAtualizacao
+                    dataAtualizacao={ultimaAtualizacao}
+                    fonte="e-SIC / Controladoria Geral (LAI Art. 30, III)"
+                    variant="inline"
                 />
 
                 {loading ? (
@@ -402,6 +525,51 @@ export default function RelatorioAnualEsicClient({
                                     >
                                         <FaCode /> JSON
                                     </button>
+                                </div>
+                            </div>
+
+                            {/* Busca textual e Filtro por Órgão/Secretaria no detalhamento anual */}
+                            <div className="w-full pt-3 mt-1 border-t border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <div className="relative flex-1">
+                                    <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                                    <input
+                                        type="text"
+                                        value={buscaFiltro}
+                                        onChange={(e) => setBuscaFiltro(e.target.value)}
+                                        placeholder="Filtrar detalhamento por mês, órgão/secretaria, ocupação ou localidade..."
+                                        aria-label="Filtrar detalhamento anual do e-SIC"
+                                        className="w-full h-10 pl-9 pr-4 rounded-xl border border-gray-200 bg-gray-50/70 text-xs font-medium text-gray-700 outline-none focus:ring-2 focus:ring-[#01b0ef]/30 focus:border-[#01b0ef]"
+                                    />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <div className="relative min-w-[220px]">
+                                        <FaFilter className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                                        <select
+                                            value={orgaoFiltro}
+                                            onChange={(e) => setOrgaoFiltro(e.target.value)}
+                                            aria-label="Filtrar por órgão ou secretaria"
+                                            className="w-full h-10 pl-9 pr-4 rounded-xl border border-gray-200 bg-gray-50/70 text-xs font-bold text-gray-700 outline-none focus:ring-2 focus:ring-[#01b0ef]/30 focus:border-[#01b0ef]"
+                                        >
+                                            <option value="TODOS">Todos os Órgãos / Secretarias</option>
+                                            {orgaosDisponiveis.map((org) => (
+                                                <option key={org} value={org}>
+                                                    {org}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    {(buscaFiltro.trim() !== "" || orgaoFiltro !== "TODOS") && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setBuscaFiltro("");
+                                                setOrgaoFiltro("TODOS");
+                                            }}
+                                            className="h-10 px-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-100 inline-flex items-center gap-1.5"
+                                        >
+                                            <FaUndo className="text-[10px]" /> Limpar
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -675,8 +843,6 @@ export default function RelatorioAnualEsicClient({
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        )}
 
                         {/* Informações Genéricas sobre os Solicitantes (LAI Art. 30, III) */}
                         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm space-y-6">
@@ -787,83 +953,154 @@ export default function RelatorioAnualEsicClient({
                                 <BlocoDistribuicao
                                     titulo="Escolaridade Declarada"
                                     icon={<FaGraduationCap />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porEscolaridade}
+                                    itens={filtrarItens(atual.perfilSolicitantes.detalhamento?.porEscolaridade)}
                                     totalBase={atual.totalRecebidos}
                                 />
                                 <BlocoDistribuicao
                                     titulo="Gênero Declarado"
                                     icon={<FaUsers />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porGenero}
+                                    itens={filtrarItens(atual.perfilSolicitantes.detalhamento?.porGenero)}
                                     totalBase={atual.totalRecebidos}
                                 />
                                 <BlocoDistribuicao
                                     titulo="Localidade / Município de Origem"
                                     icon={<FaMapMarkerAlt />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porLocalidade}
+                                    itens={filtrarItens(atual.perfilSolicitantes.detalhamento?.porLocalidade)}
                                     totalBase={atual.totalRecebidos}
                                 />
                                 <BlocoDistribuicao
                                     titulo="Ocupação / Área de Atuação"
                                     icon={<FaFileAlt />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porOcupacao}
+                                    itens={filtrarItens(atual.perfilSolicitantes.detalhamento?.porOcupacao)}
                                     totalBase={atual.totalRecebidos}
                                 />
                                 <BlocoDistribuicao
                                     titulo="Forma de Retorno Solicitada"
                                     icon={<FaEnvelopeOpenText />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porFormaRetorno}
+                                    itens={filtrarItens(atual.perfilSolicitantes.detalhamento?.porFormaRetorno)}
                                     totalBase={atual.totalRecebidos}
                                 />
                                 <BlocoDistribuicao
                                     titulo="Órgãos / Secretarias Demandadas"
                                     icon={<FaBuilding />}
-                                    itens={atual.perfilSolicitantes.detalhamento?.porOrgao}
+                                    itens={orgaosFiltrados}
                                     totalBase={atual.totalRecebidos}
                                 />
                             </div>
                         </div>
-
-                        {/* Recursos Administrativos */}
-                        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <h3 className="text-base font-black text-gray-900 flex items-center gap-2">
-                                        <FaBalanceScale className="text-[#fdb913]" /> Recursos Administrativos Interpostos ({atual.exercicio})
-                                    </h3>
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        Pedidos de revisão protocolados em 1ª e 2ª instâncias administrativas nos termos da LAI (Arts. 15 a 18).
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
-                                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-center">
-                                    <span className="block text-2xl font-black text-gray-900">{atual.recursos.interpostos}</span>
-                                    <span className="text-[11px] font-bold text-gray-500 uppercase">Total Interpostos</span>
-                                </div>
-                                <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-100 text-center">
-                                    <span className="block text-2xl font-black text-[#01b0ef]">
-                                        {atual.recursos.primeiraInstancia ?? atual.recursos.interpostos}
-                                    </span>
-                                    <span className="text-[11px] font-bold text-[#01b0ef] uppercase">1ª Instância</span>
-                                </div>
-                                <div className="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 text-center">
-                                    <span className="block text-2xl font-black text-indigo-700">
-                                        {atual.recursos.segundaInstancia ?? 0}
-                                    </span>
-                                    <span className="text-[11px] font-bold text-indigo-700 uppercase">2ª Instância</span>
-                                </div>
-                                <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 text-center">
-                                    <span className="block text-2xl font-black text-emerald-700">
-                                        {atual.recursos.respondidos ?? atual.recursos.deferidos ?? 0}
-                                    </span>
-                                    <span className="text-[11px] font-bold text-emerald-700 uppercase">Julgados</span>
-                                </div>
-                            </div>
                         </div>
+                        )}
 
-                        {/* Quadro Histórico Completo */}
-                        <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                        {abaVisualizacao === "tabela" && (
+                        <div className="space-y-6">
+                            {/* Detalhamento Mensal do Exercício Selecionado */}
+                            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                                <div className="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h3 className="text-base font-black text-gray-900">
+                                            Detalhamento Mensal do Exercício ({atual.exercicio})
+                                        </h3>
+                                        <p className="text-xs text-gray-500">
+                                            Distribuição mês a mês de pedidos recebidos, atendidos, indeferidos e em tramitação.
+                                        </p>
+                                    </div>
+                                    <span className="text-xs font-bold bg-blue-50 text-[#01b0ef] px-3 py-1.5 rounded-xl">
+                                        {mesesFiltrados.length} mês(es) exibido(s)
+                                    </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse text-sm">
+                                        <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-500 border-b border-gray-200">
+                                            <tr>
+                                                <th className="py-3.5 px-5">Mês</th>
+                                                <th className="py-3.5 px-5 text-center">Recebidos</th>
+                                                <th className="py-3.5 px-5 text-center">Atendidos</th>
+                                                <th className="py-3.5 px-5 text-center">Indeferidos</th>
+                                                <th className="py-3.5 px-5 text-center">Em Tramitação</th>
+                                                <th className="py-3.5 px-5 text-center">Resolutividade</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100">
+                                            {mesesFiltrados.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={6} className="py-8 text-center text-xs text-gray-400">
+                                                        Nenhum mês correspondente ao filtro aplicado.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                mesesFiltrados.map((m) => (
+                                                    <tr key={m.mes} className="hover:bg-gray-50">
+                                                        <td className="py-3 px-5 font-bold text-gray-900">
+                                                            {m.nomeMes} / {atual.exercicio}
+                                                        </td>
+                                                        <td className="py-3 px-5 text-center font-bold">{m.recebidos}</td>
+                                                        <td className="py-3 px-5 text-center text-emerald-700 font-bold">{m.atendidos}</td>
+                                                        <td className="py-3 px-5 text-center text-rose-700 font-bold">{m.indeferidos}</td>
+                                                        <td className="py-3 px-5 text-center text-amber-600 font-bold">{m.emTramitacao}</td>
+                                                        <td className="py-3 px-5 text-center text-xs font-bold text-slate-600">
+                                                            {m.recebidos > 0
+                                                                ? `${Math.round((m.atendidos / m.recebidos) * 100)}%`
+                                                                : "—"}
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Detalhamento por Órgão / Secretaria */}
+                            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                                <div className="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h3 className="text-base font-black text-gray-900">
+                                            Demandas por Órgão / Secretaria ({atual.exercicio})
+                                        </h3>
+                                        <p className="text-xs text-gray-500">
+                                            Consolidado setorial das unidades administrativas demandadas no e-SIC.
+                                        </p>
+                                    </div>
+                                    <span className="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl">
+                                        {orgaosFiltrados.length} órgão(s)
+                                    </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse text-sm">
+                                        <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-500 border-b border-gray-200">
+                                            <tr>
+                                                <th className="py-3.5 px-5">Órgão / Secretaria</th>
+                                                <th className="py-3.5 px-5 text-center">Quantidade de Pedidos</th>
+                                                <th className="py-3.5 px-5 text-center">Participação</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100">
+                                            {orgaosFiltrados.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={3} className="py-8 text-center text-xs text-gray-400">
+                                                        Nenhum órgão ou demanda registrada para os filtros selecionados.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                orgaosFiltrados.map((org) => (
+                                                    <tr key={org.label} className="hover:bg-gray-50">
+                                                        <td className="py-3 px-5 font-semibold text-gray-900">{org.label}</td>
+                                                        <td className="py-3 px-5 text-center font-bold text-[#01b0ef]">
+                                                            {org.quantidade}
+                                                        </td>
+                                                        <td className="py-3 px-5 text-center font-bold text-slate-700">
+                                                            {org.percentual}%
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Quadro Histórico Completo */}
+                            <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
                             <div className="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
                                 <div>
                                     <h3 className="text-base font-black text-gray-900">
@@ -942,6 +1179,47 @@ export default function RelatorioAnualEsicClient({
                                         )}
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                        </div>
+                        )}
+
+                        {/* Recursos Administrativos */}
+                        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-base font-black text-gray-900 flex items-center gap-2">
+                                        <FaBalanceScale className="text-[#fdb913]" /> Recursos Administrativos Interpostos ({atual.exercicio})
+                                    </h3>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        Pedidos de revisão protocolados em 1ª e 2ª instâncias administrativas nos termos da LAI (Arts. 15 a 18).
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+                                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-center">
+                                    <span className="block text-2xl font-black text-gray-900">{atual.recursos.interpostos}</span>
+                                    <span className="text-[11px] font-bold text-gray-500 uppercase">Total Interpostos</span>
+                                </div>
+                                <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-100 text-center">
+                                    <span className="block text-2xl font-black text-[#01b0ef]">
+                                        {atual.recursos.primeiraInstancia ?? atual.recursos.interpostos}
+                                    </span>
+                                    <span className="text-[11px] font-bold text-[#01b0ef] uppercase">1ª Instância</span>
+                                </div>
+                                <div className="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 text-center">
+                                    <span className="block text-2xl font-black text-indigo-700">
+                                        {atual.recursos.segundaInstancia ?? 0}
+                                    </span>
+                                    <span className="text-[11px] font-bold text-indigo-700 uppercase">2ª Instância</span>
+                                </div>
+                                <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 text-center">
+                                    <span className="block text-2xl font-black text-emerald-700">
+                                        {atual.recursos.respondidos ?? atual.recursos.deferidos ?? 0}
+                                    </span>
+                                    <span className="text-[11px] font-bold text-emerald-700 uppercase">Julgados</span>
+                                </div>
                             </div>
                         </div>
 

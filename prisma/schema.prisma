@@ -64,6 +64,8 @@ model Noticia {
   secretariaId   String?
   tags           String      @default("[]")
   secretaria     Secretaria? @relation(fields: [secretariaId], references: [id])
+
+  @@index([publicada, publicadoEm])
 }
 
 model Licitacao {
@@ -121,6 +123,9 @@ model Licitacao {
   resultados             PncpContratacaoResultado[]
   atas                   PncpAtaRegistroPreco[]
   pncpDocumentos         PncpDocumento[]
+
+  @@index([ano, status])
+  @@index([situacaoPublicacao, dataPublicacao])
 }
 
 model Contrato {
@@ -169,6 +174,9 @@ model Contrato {
   licitacao                     Licitacao? @relation(fields: [licitacaoId], references: [id])
   termos                        PncpContratoTermo[]
   pncpDocumentos                PncpDocumento[]
+
+  @@index([ano, status])
+  @@index([situacaoPublicacao])
 }
 
 model Convenio {
@@ -230,6 +238,8 @@ model Diaria {
   criterioPntp           String?   @default("7.1")
   criadoEm               DateTime  @default(now())
   femurn                 DiariaFemurn?
+
+  @@index([ano, mes])
 }
 
 model Servidor {
@@ -257,6 +267,8 @@ model Servidor {
   dataUltimaConferencia  DateTime?
   situacaoPublicacao     String    @default("publicado")
   criadoEm               DateTime  @default(now())
+
+  @@index([ativo, secretaria])
 }
 
 model Receita {
@@ -283,6 +295,8 @@ model Receita {
   situacaoPublicacao     String    @default("publicado")
   criterioPntp           String?   @default("3.1")
   criadoEm               DateTime  @default(now())
+
+  @@index([ano, mes])
 }
 
 model Despesa {
@@ -321,6 +335,8 @@ model Despesa {
   situacaoPublicacao         String    @default("publicado")
   criterioPntp               String?   @default("4.1")
   criadoEm                   DateTime  @default(now())
+
+  @@index([ano, mes])
 }
 
 model Documento {
@@ -350,6 +366,9 @@ model Documento {
   ativo                  Boolean   @default(true)
   criadoEm               DateTime  @default(now())
   atualizadoEm           DateTime  @default(now()) @updatedAt
+
+  @@index([tipo, ano])
+  @@index([ativo, criadoEm])
 }
 
 model Evento {
@@ -433,6 +452,9 @@ model Esic {
   criadoEm                  DateTime     @default(now())
   cidadaoId                 String?
   cidadao                   CidadaoEsic? @relation(fields: [cidadaoId], references: [id])
+
+  @@index([status, criadoEm])
+  @@index([grauSigilo])
 }
 
 model CidadaoEsic {
@@ -507,6 +529,8 @@ model Obra {
   situacaoPublicacao       String    @default("publicado")
   criterioPntp             String?   @default("10.1")
   criadoEm                 DateTime  @default(now())
+
+  @@index([status, situacaoPublicacao])
 }
 
 model FAQ {
@@ -682,6 +706,8 @@ model Medicamento {
   ativo                 Boolean   @default(true)
   criadoEm              DateTime  @default(now())
   atualizadoEm          DateTime  @default(now()) @updatedAt
+
+  @@index([ativo, status])
 }
 
 model Veiculo {
@@ -733,6 +759,8 @@ model EmendaParlamentar {
   obraVinculada         String?
   dataUltimaConferencia DateTime?
   situacaoPublicacao    String    @default("publicado")
+
+  @@index([anoEmenda, esfera])
 }
 
 model Concurso {
@@ -800,6 +828,8 @@ model RelatorioFiscal {
   dataPublicacao        DateTime  @default(now())
   criadoEm              DateTime  @default(now())
   atualizadoEm          DateTime  @updatedAt
+
+  @@index([tipo, ano])
 }
 
 model Pagamento {
@@ -819,6 +849,8 @@ model Pagamento {
   status                 String    @default("pendente")
   criadoEm               DateTime  @default(now())
   atualizadoEm           DateTime  @updatedAt
+
+  @@index([status, dataEmpenho])
 }
 
 model RenunciaFiscal {
@@ -839,6 +871,8 @@ model RenunciaFiscal {
   ativo                 Boolean   @default(true)
   criadoEm              DateTime  @default(now())
   atualizadoEm          DateTime  @updatedAt
+
+  @@index([ano, ativo])
 }
 
 model QuadroServidor {
@@ -1280,6 +1314,51 @@ model PncpSyncExecucao {
   erros             Int       @default(0)
   detalhesErrosJson String    @default("[]") @db.Text
   resumoJson        String    @default("{}") @db.Text
+}
+
+model SancaoAdministrativa {
+  id                     String    @id @default(cuid())
+  razaoSocial            String
+  cpfCnpj                String?
+  tipoSancao             String
+  numeroProcesso         String?
+  numeroContrato         String?
+  fundamentoLegal        String?
+  orgaoSancionador       String    @default("Prefeitura Municipal de São Tomé")
+  dataInicio             DateTime
+  dataFim                DateTime?
+  ano                    Int
+  status                 String    @default("vigente") // vigente, encerrada
+  documentoUrl           String?
+  observacoes            String?
+  situacaoPublicacao     String    @default("publicado")
+  dataAtualizacaoEfetiva DateTime  @default(now())
+  criadoEm               DateTime  @default(now())
+  atualizadoEm           DateTime  @updatedAt
+
+  @@index([ano, status])
+}
+
+model DividaAtiva {
+  id                    String    @id @default(cuid())
+  nomeInscrito          String
+  cpfCnpj               String?
+  tipoPessoa            String    @default("PF") // PF ou PJ
+  tributo               String
+  exercicio             Int
+  numeroInscricao       String?
+  valorOriginal         Float     @default(0)
+  valorTotal            Float
+  situacao              String    @default("Ativa") // Ativa, Parcelada, Protestada, Ajuizada, Quitada
+  dataInscricao         DateTime?
+  dataUltimaConferencia DateTime?
+  situacaoPublicacao    String    @default("publicado")
+  ativo                 Boolean   @default(true)
+  criadoEm              DateTime  @default(now())
+  atualizadoEm          DateTime  @updatedAt
+
+  @@index([exercicio, situacao])
+  @@index([ativo, situacaoPublicacao])
 }
 
 

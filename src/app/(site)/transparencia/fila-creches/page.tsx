@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
+import ExportButtons from "@/components/transparencia/ExportButtons";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import {
@@ -77,20 +79,38 @@ export default function FilaCrechesPage() {
     const [criterios, setCriterios] = useState<CriterioPrioridade[]>([]);
     const [unidades, setUnidades] = useState<Unidade[]>([]);
     const [fila, setFila] = useState<FilaItem[]>([]);
-    const [ano, setAno] = useState("2026");
+    const [anosDisponiveis, setAnosDisponiveis] = useState<string[]>(["2026", "2025", "2024", "2023", "2022", "2021"]);
+    const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string | null>(null);
+    const [ano, setAno] = useState("TODOS");
     const [busca, setBusca] = useState("");
+    const [unidadeFiltro, setUnidadeFiltro] = useState("TODAS");
+    const [etapaFiltro, setEtapaFiltro] = useState("TODAS");
+    const [statusFiltro, setStatusFiltro] = useState("TODOS");
     const [abaAtiva, setAbaAtiva] = useState<"declaracao" | "criterios" | "fila" | "unidades">("declaracao");
+    const [abaInicialDefinida, setAbaInicialDefinida] = useState(false);
 
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`/api/transparencia/fila-creches?ano=${ano}`);
+            const anoQuery = ano === "TODOS" ? "todos" : ano;
+            const res = await fetch(`/api/transparencia/fila-creches?ano=${anoQuery}`, { cache: "no-store" });
             const data = await res.json();
             if (data.sucesso) {
+                const filaList: FilaItem[] = data.fila || [];
                 setDeclaracao(data.declaracao);
                 setCriterios(data.criteriosPrioridade || []);
                 setUnidades(data.unidades || []);
-                setFila(data.fila || []);
+                setFila(filaList);
+                if (Array.isArray(data.anosDisponiveis) && data.anosDisponiveis.length > 0) {
+                    setAnosDisponiveis(data.anosDisponiveis.map(String));
+                }
+                if (data.ultimaAtualizacao) {
+                    setUltimaAtualizacao(data.ultimaAtualizacao);
+                }
+                if (!abaInicialDefinida) {
+                    setAbaAtiva(filaList.length > 0 ? "fila" : "declaracao");
+                    setAbaInicialDefinida(true);
+                }
             }
         } catch (error) {
             console.error("Erro ao carregar fila de creches:", error);
@@ -103,16 +123,45 @@ export default function FilaCrechesPage() {
         fetchData();
     }, [ano]);
 
+    const unidadesFilaOpcoes = Array.from(
+        new Set(fila.map((f) => f.unidadeEscolar).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const etapasFilaOpcoes = Array.from(
+        new Set(fila.map((f) => f.turmaEtapa).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
     const itensFiltrados = fila.filter((item) => {
+        if (unidadeFiltro !== "TODAS" && item.unidadeEscolar !== unidadeFiltro) return false;
+        if (etapaFiltro !== "TODAS" && item.turmaEtapa !== etapaFiltro) return false;
+        if (statusFiltro !== "TODOS" && item.status.toLowerCase() !== statusFiltro.toLowerCase()) return false;
         const termo = busca.toLowerCase();
         return (
             !busca ||
             item.protocoloAnonimizado.toLowerCase().includes(termo) ||
             item.iniciaisCrianca.toLowerCase().includes(termo) ||
             item.unidadeEscolar.toLowerCase().includes(termo) ||
-            item.turmaEtapa.toLowerCase().includes(termo)
+            item.turmaEtapa.toLowerCase().includes(termo) ||
+            item.criterioPrioridade.toLowerCase().includes(termo)
         );
     });
+
+    const declaracaoExportRows = [
+        {
+            "Documento": "Declaração Oficial de Fila de Creches",
+            "Órgão Responsável":
+                declaracao?.orgaoResponsavel || "Secretaria Municipal de Educação, Cultura e Desportos de São Tomé/RN",
+            "Exercício": declaracao?.exercicio || (ano === "TODOS" ? "2021–2026" : ano),
+            "Situação": fila.length > 0 ? `${fila.length} solicitação(ões) registrada(s)` : "Demanda 100% Atendida - Sem Fila de Espera",
+            "Declaração":
+                declaracao?.textoDeclaracao ||
+                "A Prefeitura Municipal de São Tomé/RN declara que não dispôs de fila de espera para matrícula em creches públicas no período consultado.",
+            "Fundamento Legal":
+                declaracao?.fundamentoLegal || "Lei nº 9.394/96 (LDB), Lei nº 14.685/2023 e Lei nº 12.527/2011 (LAI)",
+            "Data Conferência": (declaracao?.dataConferencia || declaracao?.dataEmissao)
+                ? new Date(declaracao.dataConferencia || declaracao.dataEmissao).toLocaleDateString("pt-BR")
+                : new Date().toLocaleDateString("pt-BR"),
+        },
+    ];
 
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
         const payload = itensFiltrados.length > 0
@@ -160,7 +209,17 @@ export default function FilaCrechesPage() {
                 <BannerPNTP
                     criterio="19.2"
                     requisito="Divulga a lista de espera para vagas nas creches públicas, contendo a data da solicitação, critérios de priorização de acesso e data da última atualização?"
-                    status="Atende com Declaração Oficial de Inexistência"
+                    status={
+                        fila.length > 0
+                            ? `Atende — ${fila.length} registro(s) na lista pública anonimizada e critérios publicados`
+                            : "Atende com Declaração Oficial de Inexistência de Fila Reprimida"
+                    }
+                />
+
+                <DataAtualizacao
+                    dataAtualizacao={ultimaAtualizacao}
+                    fonte="Secretaria Municipal de Educação, Cultura e Desportos"
+                    variant="inline"
                 />
 
                 {/* Abas de Navegação */}
@@ -235,7 +294,16 @@ export default function FilaCrechesPage() {
 
                                     <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 text-xs font-semibold text-white">
                                         <FaCalendarAlt className="text-amber-300" />
-                                        <span>Atualização Oficial: <strong>{declaracao?.dataConferencia ? new Date(declaracao.dataConferencia).toLocaleDateString("pt-BR") : "01/06/2026"}</strong></span>
+                                        <span>
+                                            Atualização Oficial:{" "}
+                                            <strong>
+                                                {declaracao?.dataConferencia || declaracao?.dataEmissao
+                                                    ? new Date(declaracao.dataConferencia || declaracao.dataEmissao).toLocaleDateString("pt-BR")
+                                                    : ultimaAtualizacao
+                                                      ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
+                                                      : "Não informada"}
+                                            </strong>
+                                        </span>
                                     </div>
                                 </div>
 
@@ -262,24 +330,12 @@ export default function FilaCrechesPage() {
                                     </div>
                                 </div>
 
-                                <div className="pt-4 flex flex-wrap gap-4">
-                                    <button
-                                        onClick={() => {
-                                            const payload = [{
-                                                "Documento": "Declaração Oficial de Inexistência de Fila em Creches",
-                                                "Órgão": declaracao?.orgaoResponsavel,
-                                                "Exercícios": "2023, 2024, 2025 e 2026",
-                                                "Situação": "Demanda 100% Atendida - Sem Fila de Espera",
-                                                "Fundamento": declaracao?.fundamentoLegal,
-                                                "Data": new Date().toLocaleDateString("pt-BR")
-                                            }];
-                                            exportToPDF(payload, "declaracao_oficial_fila_creches_saotome", "Declaração Oficial de Inexistência de Fila de Espera em Creches - São Tomé/RN");
-                                        }}
-                                        className="inline-flex items-center gap-2 bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl hover:bg-amber-300 transition-colors shadow-lg shadow-amber-400/20 text-sm cursor-pointer"
-                                    >
-                                        <FaFilePdf className="w-4 h-4 text-slate-950" />
-                                        Baixar Declaração Oficial em PDF
-                                    </button>
+                                <div className="pt-4 flex flex-wrap items-center justify-between gap-4">
+                                    <ExportButtons
+                                        data={declaracaoExportRows}
+                                        filename="declaracao_oficial_fila_creches_saotome"
+                                        title="Declaração Oficial de Fila de Espera em Creches - São Tomé/RN (PNTP 19.2)"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -365,11 +421,54 @@ export default function FilaCrechesPage() {
                             <TransparencyFilters
                                 searchValue={busca}
                                 onSearch={setBusca}
+                                availableYears={anosDisponiveis}
+                                allowAllYears={true}
                                 currentYear={ano}
                                 onYearChange={setAno}
-                                onClear={() => { setBusca(""); setAno("2026"); }}
+                                hideMonthFilter={true}
+                                onClear={() => {
+                                    setBusca("");
+                                    setAno("TODOS");
+                                    setUnidadeFiltro("TODAS");
+                                    setEtapaFiltro("TODAS");
+                                    setStatusFiltro("TODOS");
+                                }}
                                 onExport={handleExport}
-                            />
+                            >
+                                <select
+                                    value={unidadeFiltro}
+                                    onChange={(e) => setUnidadeFiltro(e.target.value)}
+                                    aria-label="Filtrar por unidade escolar"
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="TODAS">Todas as Unidades Escolares</option>
+                                    {unidadesFilaOpcoes.map((u) => (
+                                        <option key={u} value={u}>{u}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={etapaFiltro}
+                                    onChange={(e) => setEtapaFiltro(e.target.value)}
+                                    aria-label="Filtrar por etapa ou turma"
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="TODAS">Todas as Etapas / Turmas</option>
+                                    {etapasFilaOpcoes.map((et) => (
+                                        <option key={et} value={et}>{et}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={statusFiltro}
+                                    onChange={(e) => setStatusFiltro(e.target.value)}
+                                    aria-label="Filtrar por status na fila"
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="TODOS">Todos os Status</option>
+                                    <option value="aguardando">Aguardando</option>
+                                    <option value="convocado">Convocado</option>
+                                    <option value="matriculado">Matriculado</option>
+                                </select>
+                            </TransparencyFilters>
 
                             {loading ? (
                                 <div className="py-16 text-center text-gray-500 flex flex-col items-center justify-center gap-3">

@@ -351,79 +351,103 @@ export default function PNCPDocumentosModal({
                                             <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
                                                 {arquivos.length} documento{arquivos.length !== 1 ? "s" : ""} disponíve{arquivos.length !== 1 ? "is" : "l"}
                                             </p>
-                                            {arquivos.map((arquivo, idx) => {
-                                                const cfg = getTipoConfig(arquivo.tipoDocumentoNome);
-                                                const chave = arquivo.id || `${arquivo.sequencialDocumento}-${idx}`;
-                                                const ativo =
-                                                    pdfAberto?.sequencialDocumento === arquivo.sequencialDocumento &&
-                                                    getUrlArquivo(pdfAberto) === getUrlArquivo(arquivo);
-                                                const fileUrl = getUrlArquivo(arquivo);
-                                                return (
-                                                    <motion.div
-                                                        key={chave}
-                                                        layout
-                                                        className={`group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-2xl border transition-all cursor-pointer ${
-                                                            ativo
-                                                                ? "border-blue-300 bg-blue-50/70 shadow-md shadow-blue-100"
-                                                                : "border-slate-200 bg-white hover:border-[#01b0ef]/50 hover:shadow-sm"
-                                                        }`}
-                                                        onClick={() => {
-                                                            setPdfAberto(ativo ? null : arquivo);
-                                                            setPdfCarregando(true);
-                                                        }}
-                                                    >
-                                                        <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${cfg.cor}`}>
-                                                                <FileText size={16} />
-                                                            </div>
-                                                            <div className="flex-1 min-w-0">
-                                                                <p className="text-sm font-bold text-slate-800 break-words group-hover:text-blue-700 transition-colors">
-                                                                    {arquivo.titulo}
-                                                                </p>
-                                                                <div className="flex flex-wrap items-center gap-2 mt-1">
-                                                                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${cfg.cor}`}>
-                                                                        {cfg.label}
-                                                                    </span>
-                                                                    {arquivo.origem && (
-                                                                        <span className="text-[10px] font-bold text-slate-500">
-                                                                            {arquivo.origem}
-                                                                        </span>
-                                                                    )}
-                                                                    {arquivo.dataPublicacaoPncp && (
-                                                                        <span className="text-[10px] text-slate-400">
-                                                                            {new Date(arquivo.dataPublicacaoPncp).toLocaleDateString("pt-BR")}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                            {[
+                                                {
+                                                    titulo: "Fase Interna / Preparatória",
+                                                    lista: arquivos.filter((a) => a.faseClassificada === "interna"),
+                                                },
+                                                {
+                                                    titulo: "Fase Externa / Sessão e Homologação",
+                                                    lista: arquivos.filter((a) => a.faseClassificada === "externa"),
+                                                },
+                                                {
+                                                    titulo: "Documentos Gerais / Complementares",
+                                                    lista: arquivos.filter(
+                                                        (a) => a.faseClassificada !== "interna" && a.faseClassificada !== "externa"
+                                                    ),
+                                                },
+                                            ].map((grupo) =>
+                                                grupo.lista.length > 0 ? (
+                                                    <div key={grupo.titulo} className="space-y-2.5 mb-5">
+                                                        <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-100 pb-1">
+                                                            {grupo.titulo} ({grupo.lista.length})
+                                                        </h4>
+                                                        {grupo.lista.map((arquivo, idx) => {
+                                                            const cfg = getTipoConfig(arquivo.tipoDocumentoNome);
+                                                            const chave = arquivo.id || `${arquivo.sequencialDocumento}-${idx}`;
+                                                            const ativo =
+                                                                pdfAberto?.sequencialDocumento === arquivo.sequencialDocumento &&
+                                                                getUrlArquivo(pdfAberto) === getUrlArquivo(arquivo);
+                                                            const fileUrl = getUrlArquivo(arquivo);
+                                                            return (
+                                                                <motion.div
+                                                                    key={chave}
+                                                                    layout
+                                                                    className={`group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-2xl border transition-all cursor-pointer ${
+                                                                        ativo
+                                                                            ? "border-blue-300 bg-blue-50/70 shadow-md shadow-blue-100"
+                                                                            : "border-slate-200 bg-white hover:border-[#01b0ef]/50 hover:shadow-sm"
+                                                                    }`}
+                                                                    onClick={() => {
+                                                                        setPdfAberto(ativo ? null : arquivo);
+                                                                        setPdfCarregando(true);
+                                                                    }}
+                                                                >
+                                                                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${cfg.cor}`}>
+                                                                            <FileText size={16} />
+                                                                        </div>
+                                                                        <div className="flex-1 min-w-0">
+                                                                            <p className="text-sm font-bold text-slate-800 break-words group-hover:text-blue-700 transition-colors">
+                                                                                {arquivo.titulo}
+                                                                            </p>
+                                                                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                                                                                <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${cfg.cor}`}>
+                                                                                    {cfg.label}
+                                                                                </span>
+                                                                                {arquivo.origem && (
+                                                                                    <span className="text-[10px] font-bold text-slate-500">
+                                                                                        {arquivo.origem}
+                                                                                    </span>
+                                                                                )}
+                                                                                {arquivo.dataPublicacaoPncp && (
+                                                                                    <span className="text-[10px] text-slate-400">
+                                                                                        {new Date(arquivo.dataPublicacaoPncp).toLocaleDateString("pt-BR")}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
 
-                                                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                                                            <a
-                                                                href={fileUrl}
-                                                                download={arquivo.titulo}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                title="Baixar arquivo"
-                                                                className="inline-flex items-center gap-1.5 px-3 py-2 text-slate-700 bg-slate-100 hover:bg-[#01b0ef] hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors"
-                                                            >
-                                                                <Download size={12} /> Baixar
-                                                            </a>
-                                                            <a
-                                                                href={fileUrl}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                title="Abrir em nova aba"
-                                                                className="inline-flex items-center gap-1.5 px-3 py-2 text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors"
-                                                            >
-                                                                <ExternalLink size={12} /> Abrir
-                                                            </a>
-                                                        </div>
-                                                    </motion.div>
-                                                );
-                                            })}
+                                                                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                                                        <a
+                                                                            href={fileUrl}
+                                                                            download={arquivo.titulo}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            onClick={(e) => e.stopPropagation()}
+                                                                            title="Baixar arquivo"
+                                                                            className="inline-flex items-center gap-1.5 px-3 py-2 text-slate-700 bg-slate-100 hover:bg-[#01b0ef] hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors"
+                                                                        >
+                                                                            <Download size={12} /> Baixar
+                                                                        </a>
+                                                                        <a
+                                                                            href={fileUrl}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            onClick={(e) => e.stopPropagation()}
+                                                                            title="Abrir em nova aba"
+                                                                            className="inline-flex items-center gap-1.5 px-3 py-2 text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors"
+                                                                        >
+                                                                            <ExternalLink size={12} /> Abrir
+                                                                        </a>
+                                                                    </div>
+                                                                </motion.div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ) : null
+                                            )}
                                         </>
                                     )}
                                 </div>

@@ -18,6 +18,7 @@ function fmt(v: number) {
 
 export default async function EmendasTransparencyPage() {
     const emendas = await prisma.emendaParlamentar.findMany({
+        where: { situacaoPublicacao: "publicado" },
         orderBy: [{ anoEmenda: "desc" }, { autorNome: "asc" }],
     });
 
@@ -70,59 +71,71 @@ export default async function EmendasTransparencyPage() {
                 </div>
 
                 {/* Grid Summary Bento Box */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6 mb-16">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-5 mb-16">
                     {/* Previsto */}
-                    <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:border-blue-200 transition-all">
-                        <div className="flex justify-between items-start mb-6">
+                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:border-blue-200 transition-all">
+                        <div className="flex justify-between items-start mb-4">
                             <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recurso Previsto</div>
                             <div className="p-2 bg-slate-50 rounded-xl text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-500 transition-colors">
-                                <FaCoins size={18} />
+                                <FaCoins size={16} />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-slate-900 tracking-tighter">{fmt(totalPrevisto)}</div>
+                        <div className="text-xl font-black text-slate-900 tracking-tighter">{fmt(totalPrevisto)}</div>
                         <div className="mt-2 h-1 w-12 bg-blue-500 rounded-full opacity-30" />
                     </div>
 
                     {/* Empenhado */}
-                    <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:border-emerald-200 transition-all">
-                        <div className="flex justify-between items-start mb-6">
+                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:border-emerald-200 transition-all">
+                        <div className="flex justify-between items-start mb-4">
                             <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Empenhado</div>
                             <div className="p-2 bg-slate-50 rounded-xl text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-500 transition-colors">
-                                <FaCoins size={18} />
+                                <FaCoins size={16} />
                             </div>
                         </div>
-                        <div className="text-2xl font-black text-emerald-600 tracking-tighter">{fmt(totalEmpenhado)}</div>
+                        <div className="text-xl font-black text-emerald-600 tracking-tighter">{fmt(totalEmpenhado)}</div>
                         <div className="mt-2 h-1 w-12 bg-emerald-500 rounded-full opacity-30" />
                     </div>
 
+                    {/* Liquidado (Critério 17.3) */}
+                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:border-indigo-200 transition-all">
+                        <div className="flex justify-between items-start mb-4">
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Liquidado</div>
+                            <div className="p-2 bg-slate-50 rounded-xl text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-500 transition-colors">
+                                <FaCoins size={16} />
+                            </div>
+                        </div>
+                        <div className="text-xl font-black text-indigo-600 tracking-tighter">{fmt(totalLiquidado)}</div>
+                        <div className="mt-2 h-1 w-12 bg-indigo-500 rounded-full opacity-30" />
+                    </div>
+
                     {/* Pago */}
-                    <div className="xl:col-span-1 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-2xl shadow-blue-500/20 relative overflow-hidden group">
+                    <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-6 text-white shadow-2xl shadow-blue-500/20 relative overflow-hidden group">
                         <div className="absolute -right-4 -bottom-4 opacity-10 rotate-12 group-hover:scale-125 transition-transform duration-700">
-                            <FaCoins size={100} />
+                            <FaCoins size={90} />
                         </div>
                         <div className="relative z-10">
-                            <div className="text-[10px] font-black text-blue-200 uppercase tracking-widest mb-6">Total Pago</div>
-                            <div className="text-2xl font-black tracking-tighter">{fmt(totalPago)}</div>
+                            <div className="text-[10px] font-black text-blue-200 uppercase tracking-widest mb-4">Total Pago</div>
+                            <div className="text-xl font-black tracking-tighter">{fmt(totalPago)}</div>
                             <div className="mt-2 h-1 w-12 bg-white rounded-full opacity-40" />
                         </div>
                     </div>
 
                     {/* Autores */}
-                    <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-xl shadow-slate-200/50 group">
-                        <div className="flex justify-between items-start mb-6">
+                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 group">
+                        <div className="flex justify-between items-start mb-4">
                             <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Autores / Fontes</div>
                             <div className="p-2 bg-slate-50 rounded-xl text-slate-400 group-hover:text-blue-600 transition-colors">
-                                <FaUserTie size={18} />
+                                <FaUserTie size={16} />
                             </div>
                         </div>
-                        <div className="text-3xl font-black text-slate-900 tracking-tighter">{autoresUnicos}</div>
-                        <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Parlamentares Distintos</div>
+                        <div className="text-2xl font-black text-slate-900 tracking-tighter">{autoresUnicos}</div>
+                        <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Parlamentares Distintos</div>
                     </div>
 
                     {/* Contagem */}
-                    <div className="bg-gradient-to-br from-[#01b0ef] to-[#0098d4] border-b-4 border-[#fdb913] rounded-3xl p-8 text-white flex flex-col justify-between shadow-lg shadow-[#01b0ef]/20">
+                    <div className="bg-gradient-to-br from-[#01b0ef] to-[#0098d4] border-b-4 border-[#fdb913] rounded-3xl p-6 text-white flex flex-col justify-between shadow-lg shadow-[#01b0ef]/20">
                         <div className="text-[10px] font-black text-slate-900 bg-[#fdb913] px-3 py-0.5 rounded-full w-fit uppercase tracking-widest">Total de Emendas</div>
-                        <div className="text-4xl font-black tracking-tighter mt-4">{emendas.length}</div>
+                        <div className="text-3xl font-black tracking-tighter mt-4">{emendas.length}</div>
                     </div>
                 </div>
 

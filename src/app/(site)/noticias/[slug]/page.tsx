@@ -4,6 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
 import { Calendar, User, ArrowLeft, Building2, AlertCircle, Clock } from "lucide-react";
 import { formatDateFortaleza, isAvisoVigente } from "@/lib/timezone";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 export const revalidate = 60;
 
@@ -140,7 +141,7 @@ async function NoticiaLoader({ slug }: { slug: string }) {
                             prose-a:text-[#00557d] hover:prose-a:underline prose-a:font-semibold
                             prose-img:rounded-2xl prose-img:shadow-civic
                             prose-p:leading-relaxed"
-                            dangerouslySetInnerHTML={{ __html: noticia.conteudo }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(noticia.conteudo) }}
                         />
                     </div>
                 </div>

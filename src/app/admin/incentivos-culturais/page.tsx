@@ -221,9 +221,9 @@ export default function AdminIncentivosCulturaisPage() {
 
             <div className="mb-8">
                 <DeclaracaoInexistenciaBanner
-                    modulo="renuncia_receita"
-                    criterioPntp="16.1"
-                    tituloModulo="Renúncias de Receita e Incentivos Fiscais/Culturais"
+                    modulo="incentivos_culturais"
+                    criterioPntp="16.4"
+                    tituloModulo="Projetos de Incentivo à Cultura e ao Esporte"
                     totalRegistrosAtuais={loading ? undefined : form.programas.length}
                 />
             </div>

@@ -102,8 +102,22 @@ export default function EditarObraPage() {
                         previsaoReinicio: data.previsaoReinicio ? data.previsaoReinicio.split("T")[0] : "",
                     });
 
-                    if (Array.isArray(data.quantitativosContratados)) {
-                        setItensPlanilha(data.quantitativosContratados.map((it: any) => ({
+                    const parseArrayField = (val: unknown): any[] => {
+                        if (Array.isArray(val)) return val;
+                        if (typeof val === "string" && val.trim()) {
+                            try {
+                                const parsed = JSON.parse(val);
+                                return Array.isArray(parsed) ? parsed : [];
+                            } catch {
+                                return [];
+                            }
+                        }
+                        return [];
+                    };
+
+                    const quantList = parseArrayField(data.quantitativosContratados);
+                    if (quantList.length > 0) {
+                        setItensPlanilha(quantList.map((it: any) => ({
                             item: it.item || "",
                             unidade: it.unidade || "un",
                             quantidade: String(it.quantidade || ""),
@@ -112,8 +126,9 @@ export default function EditarObraPage() {
                         })));
                     }
 
-                    if (Array.isArray(data.medicoes)) {
-                        setMedicoes(data.medicoes.map((m: any) => ({
+                    const medList = parseArrayField(data.medicoes);
+                    if (medList.length > 0) {
+                        setMedicoes(medList.map((m: any) => ({
                             numero: m.numero || "",
                             data: m.data ? m.data.split("T")[0] : "",
                             percentual: String(m.percentual || ""),

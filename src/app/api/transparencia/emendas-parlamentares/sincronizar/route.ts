@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireServerAuth } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,9 @@ const PARLAMENTARES_RN = [
 ];
 
 export async function POST() {
+    const auth = await requireServerAuth(["admin", "controladoria", "financas", "lrf_contas", "integracao"]);
+    if (!auth.authorized) return auth.response;
+
     try {
         console.log("=== INICIANDO SERVIÇO DE CONSULTA AUTOMÁTICA DE EMENDAS DO RN ===");
 

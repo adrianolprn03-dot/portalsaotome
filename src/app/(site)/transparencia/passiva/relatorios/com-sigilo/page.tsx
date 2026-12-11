@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import {
@@ -47,6 +48,7 @@ type DeclaracaoInfo = {
     fundamentoLegal: string;
     responsavel: string;
     dataEmissao: string;
+    arquivoAssinadoUrl?: string | null;
 };
 
 export default function SICRelatoriosClassificadosPage() {
@@ -64,6 +66,7 @@ export default function SICRelatoriosClassificadosPage() {
     const [stats, setStats] = useState({ reservado: 0, secreto: 0, ultrassecreto: 0, total: 0 });
     const [statsGlobais, setStatsGlobais] = useState({ reservado: 0, secreto: 0, ultrassecreto: 0, total: 0 });
     const [declaracao, setDeclaracao] = useState<DeclaracaoInfo | null>(null);
+    const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string | null>(null);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -84,6 +87,9 @@ export default function SICRelatoriosClassificadosPage() {
                 data.statsGlobalPorGrau || data.statsPorGrau || { reservado: 0, secreto: 0, ultrassecreto: 0, total: 0 }
             );
             setDeclaracao(data.declaracaoInexistencia || null);
+            setUltimaAtualizacao(
+                data.ultimaAtualizacao || data.declaracaoInexistencia?.dataEmissao || null
+            );
         } catch (err) {
             console.error(err);
         } finally {
@@ -177,6 +183,12 @@ export default function SICRelatoriosClassificadosPage() {
                     criterio="Art. 30, Inciso II e Art. 24 da LAI"
                     requisito="Rol das informações classificadas em cada grau de sigilo com assunto, categoria, dispositivo legal e respectivo prazo de restrição"
                     status="REGULAR"
+                />
+
+                <DataAtualizacao
+                    dataAtualizacao={ultimaAtualizacao}
+                    fonte="e-SIC / Controladoria Geral (LAI Art. 30, II)"
+                    variant="inline"
                 />
 
                 {/* Resumo por Grau de Sigilo (clicável para filtrar cada grau) */}
@@ -346,16 +358,33 @@ export default function SICRelatoriosClassificadosPage() {
                                     {new Date(declaracao.dataEmissao).toLocaleDateString("pt-BR")}
                                 </p>
                             </div>
-                            <button
-                                onClick={() => handleExport("pdf")}
-                                className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-                                    statsGlobais.total === 0
-                                        ? "bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-lg"
-                                        : "bg-[#01b0ef] hover:bg-[#0098d4] text-white"
-                                }`}
-                            >
-                                <FaFilePdf /> Baixar Relatório Oficial (PDF)
-                            </button>
+                            <div className="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0">
+                                {declaracao.arquivoAssinadoUrl && (
+                                    <a
+                                        href={declaracao.arquivoAssinadoUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
+                                            statsGlobais.total === 0
+                                                ? "bg-white text-slate-900 hover:bg-blue-50 shadow-lg"
+                                                : "bg-slate-900 hover:bg-slate-800 text-white"
+                                        }`}
+                                    >
+                                        <FaExternalLinkAlt /> Documento Oficial Assinado
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => handleExport("pdf")}
+                                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
+                                        statsGlobais.total === 0
+                                            ? "bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-lg"
+                                            : "bg-[#01b0ef] hover:bg-[#0098d4] text-white"
+                                    }`}
+                                >
+                                    <FaFilePdf /> Baixar Relatório Oficial (PDF)
+                                </button>
+                            </div>
                         </div>
                     </div>
                 )}

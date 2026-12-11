@@ -9,8 +9,9 @@ import {
     FaClipboardCheck,
     FaChartLine,
 } from "react-icons/fa6";
-import { exportToCSV, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
+import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { isValidPublicUrl } from "@/lib/portal-links";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import LRFDocumentCatalog, {
     type ActiveFilterBadge,
     type CatalogCategoryMeta,
@@ -221,6 +222,31 @@ export default function PlanoSaudeClientPage({
         else exportToPDF(payload, filename, exportTitle);
     };
 
+    const handleExportJson = () => {
+        const payload = documentosFiltrados.map((d) => ({
+            instrumento: (d.categoria || "").toUpperCase(),
+            titulo: d.titulo,
+            exercicio: d.anoExercicio,
+            vigencia: d.periodoVigencia || null,
+            resolucaoCMS: d.numeroResolucao || null,
+            statusCMS: d.statusConselho || null,
+            link: normalizeDocumentUrl(d.linkDocumento) || null,
+        }));
+        exportToJSON(payload, `gestao_saude_${categoriaFiltro}_${anoFiltro || "geral"}`, {
+            titulo: `${pageTitle} – São Tomé/RN`,
+            fonte: "Secretaria Municipal de Saúde",
+        });
+    };
+
+    const ultimaAtualizacao = useMemo(() => {
+        if (documentos.length === 0) return null;
+        const maxMs = documentos.reduce((max, d) => {
+            const ms = d.criadoEm ? new Date(d.criadoEm).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    }, [documentos]);
+
     const currentYear = new Date().getFullYear();
 
     const stats: CatalogStatCard[] = [
@@ -343,6 +369,22 @@ export default function PlanoSaudeClientPage({
             sortOrder={ordem}
             onToggleSortOrder={() => setOrdem((prev) => (prev === "desc" ? "asc" : "desc"))}
             onExport={handleExport}
+            onExportJson={handleExportJson}
+            topBanner={
+                <div className="mb-6">
+                    <DataAtualizacao
+                        dataAtualizacao={ultimaAtualizacao}
+                        fonte="Secretaria Municipal de Saúde / Conselho Municipal de Saúde"
+                        variant="inline"
+                    />
+                </div>
+            }
+            bannerProps={{
+                criterio: "18.1",
+                requisito:
+                    "Divulga o Plano Municipal de Saúde (PMS), a Programação Anual de Saúde (PAS), o Relatório Anual de Gestão (RAG) e o RDQA com periodicidade e série histórica?",
+                status: "REGULAR",
+            }}
             activeFilterBadges={activeFilterBadges}
             hasActiveFilters={Boolean(
                 busca || anoFiltro || categoriaFiltro !== "todos"

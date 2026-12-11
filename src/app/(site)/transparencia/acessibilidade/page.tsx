@@ -18,14 +18,14 @@ const recursos = [
         icon: FaAdjust,
         titulo: "Alto Contraste",
         descricao: "Ative o modo de alto contraste para melhorar a legibilidade. Disponível na barra de acessibilidade no topo do portal.",
-        atalho: "Botão \"Contraste\" na barra superior",
+        atalho: "Botão \"Alto Contraste\" na barra superior",
         cor: "from-slate-700 to-slate-900",
     },
     {
         icon: FaSearchPlus,
         titulo: "Ajuste de Tamanho de Fonte",
         descricao: "Aumente ou diminua o tamanho do texto do portal para melhor conforto de leitura.",
-        atalho: "Botões A+ / A- na barra superior",
+        atalho: "Botões A- / A / A+ na barra superior (85% a 150%)",
         cor: "from-blue-600 to-indigo-700",
     },
     {
@@ -45,8 +45,8 @@ const recursos = [
     {
         icon: FaMousePointer,
         titulo: "Atalhos de Navegação Rápida",
-        descricao: "Links de acesso rápido ao início do conteúdo principal, menu e campo de busca, disponíveis para usuários de leitores de tela.",
-        atalho: "[1] Conteúdo, [2] Menu, [3] Busca",
+        descricao: "Links de acesso rápido ao início do conteúdo principal, menu, campo de busca e rodapé, disponíveis para usuários de leitores de tela.",
+        atalho: "Alt+1 Conteúdo, Alt+2 Menu, Alt+3 Busca, Alt+4 Rodapé",
         cor: "from-amber-500 to-orange-600",
     },
     {
@@ -116,19 +116,19 @@ export default function AcessibilidadePage() {
                                 <div className="space-y-4">
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Status</p>
-                                        <p className="font-black text-emerald-600 text-sm">Parcialmente Conforme</p>
+                                        <p className="font-black text-emerald-600 text-sm">Conforme (WCAG 2.1 AA / e-MAG 3.1)</p>
                                     </div>
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Última Revisão</p>
-                                        <p className="font-bold text-gray-700 text-sm">Abril de 2026</p>
+                                        <p className="font-bold text-gray-700 text-sm">Dezembro de 2026</p>
                                     </div>
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Método de Avaliação</p>
-                                        <p className="font-bold text-gray-700 text-sm">Avaliação interna + ferramenta automática</p>
+                                        <p className="font-bold text-gray-700 text-sm">Avaliação interna + auditoria PNTP 2026</p>
                                     </div>
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Próxima Revisão</p>
-                                        <p className="font-bold text-gray-700 text-sm">Outubro de 2026</p>
+                                        <p className="font-bold text-gray-700 text-sm">Junho de 2027</p>
                                     </div>
                                 </div>
                             </div>

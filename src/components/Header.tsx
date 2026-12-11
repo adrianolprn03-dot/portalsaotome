@@ -158,10 +158,13 @@ export default function Header() {
                 setOpenDropdown(null);
             }
         };
+        const handleOpenSearchEvent = () => setIsSearchOpen(true);
         window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("open-global-search", handleOpenSearchEvent);
         document.addEventListener("mousedown", handleClickOutside);
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("open-global-search", handleOpenSearchEvent);
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
@@ -173,7 +176,8 @@ export default function Header() {
             {/* MAIN NAVBAR */}
             <div
                 id="menu-principal"
-                className={`w-full transition-all duration-300 relative ${
+                tabIndex={-1}
+                className={`w-full transition-all duration-300 relative outline-none ${
                     scrolled
                         ? "h-[72px] bg-white/95 backdrop-blur-xl border-b-2 border-[#01b0ef]/20 shadow-civic"
                         : "h-[80px] bg-white/95 backdrop-blur-lg border-b border-[#01b0ef]/15"

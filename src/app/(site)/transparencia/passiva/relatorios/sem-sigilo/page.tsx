@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import {
@@ -54,6 +55,7 @@ export default function SICRelatoriosDesclassificadosPage() {
     const [periodoInicio, setPeriodoInicio] = useState<string | null>(null);
     const [periodoFim, setPeriodoFim] = useState<string | null>(null);
     const [declaracao, setDeclaracao] = useState<DeclaracaoOficial | null>(null);
+    const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string | null>(null);
     const [search, setSearch] = useState("");
     const [ano, setAno] = useState("TODOS");
     const [anosDisponiveis, setAnosDisponiveis] = useState<string[]>(["2026", "2025"]);
@@ -73,6 +75,9 @@ export default function SICRelatoriosDesclassificadosPage() {
                 setAnosDisponiveis(data.anosDisponiveis.map((y: number) => String(y)));
             }
             setDeclaracao(data.declaracaoOficial || null);
+            setUltimaAtualizacao(
+                data.ultimaAtualizacao || data.declaracaoOficial?.dataEmissao || null
+            );
         } catch (err) {
             console.error(err);
         } finally {
@@ -198,6 +203,12 @@ export default function SICRelatoriosDesclassificadosPage() {
                     status="REGULAR"
                 />
 
+                <DataAtualizacao
+                    dataAtualizacao={ultimaAtualizacao}
+                    fonte="e-SIC / Controladoria Geral (LAI Art. 30, I)"
+                    variant="inline"
+                />
+
                 {/* Faixa de Período dos Últimos 12 Meses */}
                 {periodoInicio && periodoFim && (
                     <div className="bg-white rounded-2xl border border-gray-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -261,7 +272,18 @@ export default function SICRelatoriosDesclassificadosPage() {
                         </div>
 
                         <div className="flex flex-col gap-3 shrink-0">
+                            {declaracao?.arquivoAssinadoUrl && (
+                                <a
+                                    href={declaracao.arquivoAssinadoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-2 bg-white hover:bg-blue-50 text-slate-900 px-5 py-3 rounded-2xl font-black text-xs shadow-lg transition-all"
+                                >
+                                    <FaExternalLinkAlt className="text-sm" /> Documento Oficial Assinado
+                                </a>
+                            )}
                             <button
+                                type="button"
                                 onClick={baixarDeclaracaoPdf}
                                 className="flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-900 px-5 py-3.5 rounded-2xl font-black text-xs shadow-lg transition-all"
                             >

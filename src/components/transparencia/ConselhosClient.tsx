@@ -13,6 +13,8 @@ import {
     FaUsers,
 } from "react-icons/fa";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
+import ComposicaoConselhoView from "@/components/transparencia/ComposicaoConselhoView";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { normalizeText } from "@/lib/unidades";
 
@@ -55,8 +57,22 @@ function isRealUrl(val: string | null | undefined): boolean {
     return t.startsWith("http://") || t.startsWith("https://") || t.startsWith("/");
 }
 
+function matchTipoConselho(conselhoTipo: string, conselhoNome: string, filtro: string): boolean {
+    if (filtro === "todos") return true;
+    const f = normalizeText(filtro);
+    const t = normalizeText(conselhoTipo);
+    const n = normalizeText(conselhoNome);
+    if (t === f) return true;
+    if (f === "saude") return t.includes("saude") || n.includes("saude") || n.includes("cms");
+    if (f === "fundeb") return t.includes("fundeb") || n.includes("fundeb") || n.includes("cacs");
+    if (f === "social") return t.includes("social") || t.includes("assist") || n.includes("assist") || n.includes("cmas");
+    if (f === "educacao") return (t.includes("educa") || n.includes("educa")) && !t.includes("fundeb");
+    return t.includes(f) || n.includes(f);
+}
+
 export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPublico[] }) {
     const [tipoFiltro, setTipoFiltro] = useState("todos");
+    const [anoAtasFiltro, setAnoAtasFiltro] = useState("TODOS");
     const [busca, setBusca] = useState("");
     const [expandedAtas, setExpandedAtas] = useState<Record<string, boolean>>({});
 
@@ -66,10 +82,35 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
         if (t) setTipoFiltro(t.toLowerCase());
     }, []);
 
+    const anosAtasDisponiveis = useMemo(() => {
+        const set = new Set<string>();
+        conselhos.forEach((c) =>
+            c.atas.forEach((a) => {
+                if (a.dataReuniao) set.add(String(new Date(a.dataReuniao).getUTCFullYear()));
+            })
+        );
+        return Array.from(set).sort((a, b) => Number(b) - Number(a));
+    }, [conselhos]);
+
+    const ultimaAtualizacao = useMemo(() => {
+        if (conselhos.length === 0) return null;
+        const maxMs = conselhos.reduce((max, c) => {
+            const ms = c.atualizadoEm ? new Date(c.atualizadoEm).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    }, [conselhos]);
+
     const filtrados = useMemo(() => {
         return conselhos.filter((c) => {
-            if (tipoFiltro !== "todos" && normalizeText(c.tipo) !== normalizeText(tipoFiltro)) {
+            if (!matchTipoConselho(c.tipo, c.nome, tipoFiltro)) {
                 return false;
+            }
+            if (anoAtasFiltro !== "TODOS") {
+                const temAtaNoAno = c.atas.some(
+                    (a) => a.dataReuniao && String(new Date(a.dataReuniao).getUTCFullYear()) === anoAtasFiltro
+                );
+                if (!temAtaNoAno) return false;
             }
             if (!busca.trim()) return true;
             const q = normalizeText(busca);
@@ -82,28 +123,47 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                 c.atas.some((a) => normalizeText(a.titulo).includes(q))
             );
         });
-    }, [conselhos, tipoFiltro, busca]);
+    }, [conselhos, tipoFiltro, anoAtasFiltro, busca]);
 
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
-        const rows = filtrados.map((c) => ({
-            Conselho: c.nome,
-            Sigla: c.sigla || "-",
-            Area_PNTP: `${getBadgePNTP(c.tipo).label} (${getBadgePNTP(c.tipo).code})`,
-            Presidente: c.presidente || "-",
-            Contato_Email: c.email || "-",
-            Mandato_Vigencia: c.mandatoVigencia || "-",
-            Ato_Nomeacao: c.atoNomeacao || "-",
-            Calendario_Reunioes: c.calendarioReunioes || "-",
-            Composicao_Membros: c.composicao,
-            Total_Atas_Publicadas: c.atas.length,
-            Atualizado_Em: new Date(c.atualizadoEm).toLocaleDateString("pt-BR"),
-        }));
+        const rows = filtrados.map((c) => {
+            const atasFiltradasAno =
+                anoAtasFiltro === "TODOS"
+                    ? c.atas
+                    : c.atas.filter(
+                          (a) => a.dataReuniao && String(new Date(a.dataReuniao).getUTCFullYear()) === anoAtasFiltro
+                      );
+            const resumoAtas = atasFiltradasAno
+                .slice(0, 10)
+                .map(
+                    (a) =>
+                        `${new Date(a.dataReuniao).toLocaleDateString("pt-BR", { timeZone: "UTC" })}: ${a.titulo}${
+                            isRealUrl(a.arquivo) ? ` (${a.arquivo})` : ""
+                        }`
+                )
+                .join(" | ");
 
-        const filename = "conselhos_municipais_composicao_atas_pntp";
+            return {
+                Conselho: c.nome,
+                Sigla: c.sigla || "-",
+                Area_PNTP: `${getBadgePNTP(c.tipo).label} (${getBadgePNTP(c.tipo).code})`,
+                Presidente: c.presidente || "-",
+                Contato_Email: c.email || "-",
+                Mandato_Vigencia: c.mandatoVigencia || "-",
+                Ato_Nomeacao: c.atoNomeacao || "-",
+                Calendario_Reunioes: c.calendarioReunioes || "-",
+                Composicao_Membros: c.composicao,
+                Total_Atas_Publicadas: atasFiltradasAno.length,
+                Atas_e_Deliberacoes: resumoAtas || "Sem atas publicadas",
+                Atualizado_Em: new Date(c.atualizadoEm).toLocaleDateString("pt-BR"),
+            };
+        });
+
+        const filename = `conselhos_municipais_composicao_atas_pntp_${anoAtasFiltro.toLowerCase()}`;
         const meta = {
             titulo: "Conselhos Municipais - Composição e Funcionamento (PNTP 18.6, 19.3 e 19.4)",
             fonte: "Controle Social Municipal",
-            filtros: `Tipo=${tipoFiltro}${busca ? `, Busca=${busca}` : ""}`,
+            filtros: `Tipo=${tipoFiltro} | AnoAtas=${anoAtasFiltro}${busca ? ` | Busca=${busca}` : ""}`,
         };
 
         if (format === "csv") exportToCSV(rows, filename, meta);
@@ -118,14 +178,24 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
 
     return (
         <div className="space-y-8">
+            <DataAtualizacao
+                dataAtualizacao={ultimaAtualizacao}
+                fonte="Secretarias Municipais / Conselhos de Controle Social"
+                variant="inline"
+            />
+
             <TransparencyFilters
-                hideYearFilter
+                availableYears={anosAtasDisponiveis}
+                allowAllYears={true}
+                currentYear={anoAtasFiltro}
+                onYearChange={setAnoAtasFiltro}
                 hideMonthFilter
                 searchValue={busca}
                 onSearch={setBusca}
                 onClear={() => {
                     setBusca("");
                     setTipoFiltro("todos");
+                    setAnoAtasFiltro("TODOS");
                 }}
                 onExport={handleExport}
                 placeholder="Pesquisar por conselho, membro, segmento ou ata..."
@@ -169,8 +239,16 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                 <div className="space-y-8">
                     {filtrados.map((c) => {
                         const badge = getBadgePNTP(c.tipo);
+                        const atasDoConselho =
+                            anoAtasFiltro === "TODOS"
+                                ? c.atas
+                                : c.atas.filter(
+                                      (a) =>
+                                          a.dataReuniao &&
+                                          String(new Date(a.dataReuniao).getUTCFullYear()) === anoAtasFiltro
+                                  );
                         const mostrarTodas = Boolean(expandedAtas[c.id]);
-                        const atasVisiveis = mostrarTodas ? c.atas : c.atas.slice(0, 3);
+                        const atasVisiveis = mostrarTodas ? atasDoConselho : atasDoConselho.slice(0, 3);
 
                         return (
                             <article
@@ -264,8 +342,8 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                                             <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
                                                 <FaUsers className="text-[#01b0ef]" /> Composição Atualizada dos Membros (Titulares e Suplentes)
                                             </h3>
-                                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs md:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
-                                                {c.composicao}
+                                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                                                <ComposicaoConselhoView composicao={c.composicao} />
                                             </div>
                                         </div>
                                     </div>
@@ -274,11 +352,11 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                                     <div className="lg:col-span-5 space-y-4">
                                         <div className="flex items-center justify-between">
                                             <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                                                <FaCalendarAlt className="text-emerald-600" /> Atas de Reunião ({c.atas.length})
+                                                <FaCalendarAlt className="text-emerald-600" /> Atas de Reunião ({atasDoConselho.length})
                                             </h3>
                                         </div>
 
-                                        {c.atas.length === 0 ? (
+                                        {atasDoConselho.length === 0 ? (
                                             <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500 text-center">
                                                 Nenhuma ata digitalizada vinculada ainda a este conselho.
                                             </div>
@@ -333,7 +411,7 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                                                     );
                                                 })}
 
-                                                {c.atas.length > 3 && (
+                                                {atasDoConselho.length > 3 && (
                                                     <button
                                                         type="button"
                                                         onClick={() => toggleAtas(c.id)}
@@ -345,7 +423,7 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                                                             </>
                                                         ) : (
                                                             <>
-                                                                Visualizar histórico completo de atas ({c.atas.length}){" "}
+                                                                Visualizar histórico completo de atas ({atasDoConselho.length}){" "}
                                                                 <FaChevronDown size={11} />
                                                             </>
                                                         )}

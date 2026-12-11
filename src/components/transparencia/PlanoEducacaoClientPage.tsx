@@ -8,9 +8,10 @@ import {
     FaExclamationCircle,
 } from "react-icons/fa";
 import { FaCalendarDays, FaFilePdf, FaGraduationCap } from "react-icons/fa6";
-import { exportToCSV, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
+import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { normalizeText } from "@/lib/unidades";
 import { isValidPublicUrl } from "@/lib/portal-links";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import LRFDocumentCatalog, {
     type ActiveFilterBadge,
     type CatalogCategoryMeta,
@@ -165,6 +166,36 @@ export default function PlanoEducacaoClientPage({
         else exportToPDF(rows, filename, meta.titulo, meta);
     };
 
+    const handleExportJson = () => {
+        const rows = filteredDocs.map((d) => ({
+            instrumento:
+                d.tipo === "relatorio-plano-educacao"
+                    ? "Relatório de Resultados / Monitoramento do PME"
+                    : "Plano Municipal de Educação (PME)",
+            titulo: d.titulo,
+            exercicio: d.ano || null,
+            periodoCompetencia: d.competencia || null,
+            orgaoResponsavel: d.orgaoResponsavel || "Secretaria Municipal de Educação",
+            resumoMetas: d.descricao || null,
+            dataPublicacao: d.criadoEm,
+            linkDocumento: resolveLink(d) || null,
+        }));
+        exportToJSON(rows, "plano_educacao_relatorio_resultados_pntp_19_1", {
+            titulo: "Plano Municipal de Educação (PME) e Relatório de Resultados (PNTP 19.1)",
+            fonte: "Secretaria Municipal de Educação",
+        });
+    };
+
+    const ultimaAtualizacao = useMemo(() => {
+        if (docs.length === 0) return null;
+        const maxMs = docs.reduce((max, d) => {
+            const raw = d.atualizadoEm || d.criadoEm;
+            const ms = raw ? new Date(raw).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    }, [docs]);
+
     const currentYear = new Date().getFullYear();
 
     const stats: CatalogStatCard[] = [
@@ -260,7 +291,13 @@ export default function PlanoEducacaoClientPage({
     }
 
     const pntpTopNotice = (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="space-y-6 mb-8">
+            <DataAtualizacao
+                dataAtualizacao={ultimaAtualizacao}
+                fonte="Secretaria Municipal de Educação, Cultura e Desportos"
+                variant="inline"
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#01b0ef] flex items-center justify-center shrink-0">
                     <FaBookOpen size={20} />
@@ -291,7 +328,7 @@ export default function PlanoEducacaoClientPage({
                             </span>
                         ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                                <FaExclamationCircle size={10} /> Em publicação no Admin Educação
+                                <FaExclamationCircle size={10} /> Relatório de monitoramento consolidado com o PME
                             </span>
                         )}
                     </div>
@@ -299,6 +336,7 @@ export default function PlanoEducacaoClientPage({
                         Acompanhamento de metas e indicadores exigido pelo Critério 19.1 da Cartilha PNTP 2026.
                     </p>
                 </div>
+            </div>
             </div>
         </div>
     );
@@ -343,6 +381,7 @@ export default function PlanoEducacaoClientPage({
             sortOrder={ordem}
             onToggleSortOrder={() => setOrdem((prev) => (prev === "desc" ? "asc" : "desc"))}
             onExport={handleExport}
+            onExportJson={handleExportJson}
             activeFilterBadges={activeFilterBadges}
             hasActiveFilters={Boolean(busca || anoFiltro || tipoFiltro !== "todos")}
             onClearAllFilters={() => {

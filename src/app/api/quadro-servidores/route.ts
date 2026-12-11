@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireServerAuth } from "@/lib/rbac";
 
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
@@ -31,6 +32,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+    const auth = await requireServerAuth(["admin", "controladoria", "rh", "editor"]);
+    if (!auth.authorized) return auth.response;
+
     try {
         const body = await req.json();
         

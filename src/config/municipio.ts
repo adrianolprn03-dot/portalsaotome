@@ -4,7 +4,7 @@ export const MUNICIPIO = {
     uf: "RN",
     estado: "Rio Grande do Norte",
     cnpj: "08.080.210/0001-49",
-    ibge: "2412005",
+    ibge: "2412906",
     endereco: "Praça Antônio Assunção, s/n, Centro",
     cep: "59.400-000",
     telefone: "(84) 99211-5922",

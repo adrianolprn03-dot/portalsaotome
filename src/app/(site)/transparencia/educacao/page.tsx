@@ -143,7 +143,7 @@ export default async function TransparenciaEducacaoHubPage() {
 
                     {/* 19.3 */}
                     <Link
-                        href="/transparencia/conselhos"
+                        href="/transparencia/conselhos?tipo=fundeb"
                         className="bg-white rounded-3xl border border-slate-200 p-7 shadow-sm hover:shadow-md hover:border-indigo-400 transition flex flex-col justify-between gap-5 group"
                     >
                         <div className="space-y-3">

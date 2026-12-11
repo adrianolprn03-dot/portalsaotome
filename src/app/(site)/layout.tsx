@@ -10,7 +10,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Header />
             <main
                 id="conteudo-principal"
-                className="min-h-screen relative z-0 pt-[108px] md:pt-[116px]"
+                tabIndex={-1}
+                className="min-h-screen relative z-0 pt-[116px] md:pt-[120px] outline-none"
             >
                 {children}
             </main>

@@ -12,10 +12,12 @@ export default async function RenunciasFiscaisPage() {
   const renuncias = await prisma.renunciaFiscal.findMany({
     where: {
       ativo: true,
+      situacaoPublicacao: "publicado",
     },
     orderBy: [
+      { ano: "desc" },
       { categoria: "asc" },
-      { valorEstimado: "desc" }
+      { valorEstimado: "desc" },
     ],
   });
 
@@ -23,11 +25,17 @@ export default async function RenunciasFiscaisPage() {
     id: r.id,
     descricao: r.descricao,
     categoria: r.categoria,
+    modalidadeIncentivo: r.modalidadeIncentivo || "Tributário",
     baseLegal: r.baseLegal,
-    valorEstimado: Number(r.valorEstimado),
+    valorEstimado: Number(r.valorEstimado || 0),
+    valorRealizado: Number(r.valorRealizado || 0),
     beneficiarios: r.beneficiarios,
+    cnpjBeneficiario: r.cnpjBeneficiario,
+    projetoIncentivado: r.projetoIncentivado,
     vigencia: r.vigencia,
     ano: r.ano,
+    dataUltimaConferencia: r.dataUltimaConferencia ? r.dataUltimaConferencia.toISOString() : null,
+    atualizadoEm: r.atualizadoEm.toISOString(),
   }));
 
   return <RenunciasClientPage initialData={initialData} />;

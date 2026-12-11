@@ -8,6 +8,10 @@ import {
 } from "react-icons/fa";
 import { FaBuildingColumns } from "react-icons/fa6";
 import { motion, AnimatePresence } from "framer-motion";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
+import DeclaracaoInexistenciaCard from "@/components/transparencia/DeclaracaoInexistenciaCard";
+import ExportButtons from "@/components/transparencia/ExportButtons";
+import { MUNICIPIO } from "@/config/municipio";
 import {
     ResponsiveContainer,
     BarChart,
@@ -45,6 +49,11 @@ type Emenda = {
     urlFonteOficial: string | null;
     favorecidoNome: string | null;
     orgaoConcedente: string | null;
+    despesaVinculada?: string | null;
+    contratoVinculado?: string | null;
+    obraVinculada?: string | null;
+    dataUltimaConferencia?: string | null;
+    dataImportacao?: string | null;
 };
 
 const fmt = (v: number | null) =>
@@ -59,6 +68,7 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
     const [filtroTipo, setFiltroTipo] = useState("");
     const [filtroFuncao, setFiltroFuncao] = useState("");
     const [filtroSituacao, setFiltroSituacao] = useState("");
+    const [tabOrigem, setTabOrigem] = useState<"todas" | "recebidas" | "proprias">("todas");
     const [showFilters, setShowFilters] = useState(false);
     const [detalheId, setDetalheId] = useState<string | null>(null);
     const [isSyncing, setIsSyncing] = useState(false);
@@ -95,6 +105,9 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
 
     const filtered = useMemo(() => {
         return initialData.filter(i => {
+            const esferaNorm = (i.esfera || "Federal").toLowerCase();
+            if (tabOrigem === "recebidas" && esferaNorm.includes("municipal")) return false;
+            if (tabOrigem === "proprias" && !esferaNorm.includes("municipal")) return false;
             if (filtroAno && i.anoEmenda !== parseInt(filtroAno)) return false;
             if (filtroEsfera && (i.esfera || "Federal") !== filtroEsfera) return false;
             if (filtroFormaRepasse && i.formaRepasse !== filtroFormaRepasse) return false;
@@ -108,17 +121,52 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                     i.autorNome.toLowerCase().includes(term) ||
                     (i.objeto || "").toLowerCase().includes(term) ||
                     i.codigoEmenda.toLowerCase().includes(term) ||
-                    (i.numeroEmenda || "").toLowerCase().includes(term)
+                    (i.numeroEmenda || "").toLowerCase().includes(term) ||
+                    (i.despesaVinculada || "").toLowerCase().includes(term) ||
+                    (i.contratoVinculado || "").toLowerCase().includes(term) ||
+                    (i.obraVinculada || "").toLowerCase().includes(term)
                 );
             }
             return true;
         });
-    }, [initialData, filtroAno, filtroEsfera, filtroFormaRepasse, filtroAutor, filtroTipo, filtroFuncao, filtroSituacao, busca]);
+    }, [initialData, tabOrigem, filtroAno, filtroEsfera, filtroFormaRepasse, filtroAutor, filtroTipo, filtroFuncao, filtroSituacao, busca]);
 
     const [visualizacao, setVisualizacao] = useState<"tabela" | "grafico">("tabela");
 
+    const ultimaAtualizacao = useMemo(() => {
+        if (initialData.length === 0) return null;
+        const maxMs = initialData.reduce((max, item) => {
+            const raw = item.dataUltimaConferencia || item.dataImportacao;
+            const ms = raw ? new Date(raw).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    }, [initialData]);
+
+    const exportPayload = useMemo(() => {
+        return filtered.map((e) => ({
+            "Código": e.codigoEmenda,
+            "Nº Emenda": e.numeroEmenda || "-",
+            "Ano": e.anoEmenda,
+            "Esfera": e.esfera || "Federal",
+            "Autor": e.autorNome,
+            "Modalidade / Repasse": e.formaRepasse || e.tipoEmenda || "-",
+            "Função de Governo": e.funcaoGoverno || "-",
+            "Objeto": e.objeto || "-",
+            "Previsto (R$)": e.valorPrevisto || 0,
+            "Recebido (R$)": e.valorRecebido || 0,
+            "Empenhado (R$)": e.valorEmpenhado || 0,
+            "Liquidado (R$)": e.valorLiquidado || 0,
+            "Pago (R$)": e.valorPago || 0,
+            "Despesa Vinculada": e.despesaVinculada || "-",
+            "Contrato Vinculado": e.contratoVinculado || "-",
+            "Obra Vinculada": e.obraVinculada || "-",
+            "Situação": e.situacaoExecucao || "-",
+        }));
+    }, [filtered]);
+
     const totalPrevistoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorPrevisto || 0), 0), [filtered]);
-    const totalRecebidoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorRecebido || e.valorPrevisto || 0), 0), [filtered]);
+    const totalRecebidoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorRecebido || 0), 0), [filtered]);
     const totalEmpenhadoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorEmpenhado || 0), 0), [filtered]);
     const totalLiquidadoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorLiquidado || 0), 0), [filtered]);
     const totalPagoFiltrado = useMemo(() => filtered.reduce((s, e) => s + (e.valorPago || 0), 0), [filtered]);
@@ -161,9 +209,9 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
             .slice(0, 6);
     }, [filtered]);
 
-    const hasFilters = filtroAno || filtroEsfera || filtroFormaRepasse || filtroAutor || filtroTipo || filtroFuncao || filtroSituacao || busca;
+    const hasFilters = tabOrigem !== "todas" || filtroAno || filtroEsfera || filtroFormaRepasse || filtroAutor || filtroTipo || filtroFuncao || filtroSituacao || busca;
     const clearFilters = () => {
-        setFiltroAno(""); setFiltroEsfera(""); setFiltroFormaRepasse(""); setFiltroAutor(""); setFiltroTipo(""); setFiltroFuncao(""); setFiltroSituacao(""); setBusca("");
+        setTabOrigem("todas"); setFiltroAno(""); setFiltroEsfera(""); setFiltroFormaRepasse(""); setFiltroAutor(""); setFiltroTipo(""); setFiltroFuncao(""); setFiltroSituacao(""); setBusca("");
     };
 
     const detalhe = detalheId ? initialData.find(e => e.id === detalheId) : null;
@@ -266,11 +314,11 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                         </div>
                                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                                             <span className="block text-[9px] font-bold text-slate-500 uppercase mb-1">Empenhado</span>
-                                            <span className="block text-sm font-black text-blue-700">{fmt(detalhe.valorEmpenhado || detalhe.valorPago)}</span>
+                                            <span className="block text-sm font-black text-blue-700">{fmt(detalhe.valorEmpenhado || 0)}</span>
                                         </div>
                                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                                             <span className="block text-[9px] font-bold text-slate-500 uppercase mb-1">Liquidado</span>
-                                            <span className="block text-sm font-black text-indigo-700">{fmt(detalhe.valorLiquidado || detalhe.valorPago)}</span>
+                                            <span className="block text-sm font-black text-indigo-700">{fmt(detalhe.valorLiquidado || 0)}</span>
                                         </div>
                                         <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
                                             <span className="block text-[9px] font-bold text-emerald-800 uppercase mb-1">Pago / Concluído</span>
@@ -291,9 +339,26 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                     </div>
                                     <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                                         <span className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Situação Oficial</span>
-                                        <span className="font-bold text-emerald-700">{detalhe.situacaoExecucao || "Pago"}</span>
+                                        <span className="font-bold text-emerald-700">{detalhe.situacaoExecucao || "Não informado"}</span>
                                     </div>
                                 </div>
+
+                                {(detalhe.despesaVinculada || detalhe.contratoVinculado || detalhe.obraVinculada) && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                            <span className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Despesa Vinculada</span>
+                                            <span className="font-bold text-slate-800">{detalhe.despesaVinculada || "—"}</span>
+                                        </div>
+                                        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                            <span className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Contrato Vinculado</span>
+                                            <span className="font-bold text-slate-800">{detalhe.contratoVinculado || "—"}</span>
+                                        </div>
+                                        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                            <span className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Obra Vinculada</span>
+                                            <span className="font-bold text-slate-800">{detalhe.obraVinculada || "—"}</span>
+                                        </div>
+                                    </div>
+                                )}
 
                                 <div className="pt-4 flex flex-col sm:flex-row gap-3">
                                     {detalhe.urlFonteOficial && (
@@ -398,21 +463,62 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                 {isSyncing ? "Consultando..." : "Sincronizar"}
                             </button>
 
-                            <a
-                                href={`/api/transparencia/emendas-parlamentares/export-csv?${new URLSearchParams({
-                                    ...(filtroAno && { ano: filtroAno }),
-                                    ...(filtroEsfera && { esfera: filtroEsfera }),
-                                    ...(filtroAutor && { autor: filtroAutor }),
-                                    ...(filtroTipo && { tipo: filtroTipo }),
-                                    ...(filtroFuncao && { funcao: filtroFuncao }),
-                                    ...(filtroSituacao && { situacao: filtroSituacao }),
-                                    ...(busca && { busca: busca })
-                                }).toString()}`}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-all"
-                            >
-                                <FaDownload size={10} /> Exportar CSV
-                            </a>
+                            <ExportButtons
+                                data={exportPayload}
+                                filename={`emendas_parlamentares_saotome_${filtroAno || "todos"}`}
+                                title={`Execução Orçamentária e Financeira de Emendas Parlamentares – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 17.3)`}
+                                meta={{
+                                    fonte: "Portal da Transparência / Transferegov",
+                                    periodo: filtroAno ? `Exercício ${filtroAno}` : "Série Histórica",
+                                    filtros: `Origem: ${tabOrigem} | Esfera: ${filtroEsfera || "Todas"} | Autor: ${filtroAutor || "Todos"}`,
+                                }}
+                            />
                         </div>
+                    </div>
+
+                    {/* Abas PNTP 17.3 (Recebidas vs Próprias) e Atualidade */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setTabOrigem("todas")}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                                    tabOrigem === "todas"
+                                        ? "bg-[#01b0ef] text-white shadow-sm"
+                                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                }`}
+                            >
+                                Todas as Emendas
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTabOrigem("recebidas")}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                                    tabOrigem === "recebidas"
+                                        ? "bg-[#01b0ef] text-white shadow-sm"
+                                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                }`}
+                            >
+                                Recebidas (Federais / Estaduais)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTabOrigem("proprias")}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                                    tabOrigem === "proprias"
+                                        ? "bg-[#fdb913] text-slate-900 shadow-sm"
+                                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                }`}
+                            >
+                                Próprias / Impositivas Municipais (17.3)
+                            </button>
+                        </div>
+
+                        <DataAtualizacao
+                            dataAtualizacao={ultimaAtualizacao}
+                            fonte="Transferegov / Secretaria Municipal de Finanças"
+                            variant="compact"
+                        />
                     </div>
 
                     {/* Feedback da Consulta Automática */}
@@ -432,7 +538,19 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                 exit={{ height: 0, opacity: 0 }}
                                 className="overflow-hidden pt-4 border-t border-slate-100"
                             >
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+                                    <div>
+                                        <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Autor</label>
+                                        <select
+                                            value={filtroAutor}
+                                            onChange={e => setFiltroAutor(e.target.value)}
+                                            aria-label="Filtrar por parlamentar autor"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none"
+                                        >
+                                            <option value="">Todos os Autores</option>
+                                            {autores.map(au => <option key={au} value={au}>{au}</option>)}
+                                        </select>
+                                    </div>
                                     <div>
                                         <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Ano</label>
                                         <select 
@@ -673,7 +791,8 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                     <th className="px-4 py-4 text-center">Esfera & Ano</th>
                                     <th className="px-6 py-4">Objeto & Finalidade</th>
                                     <th className="px-6 py-4">Previsto / Repasse</th>
-                                    <th className="px-6 py-4">Execução Paga</th>
+                                    <th className="px-6 py-4">Empenhado / Liquidado</th>
+                                    <th className="px-6 py-4">Pago & Vínculos</th>
                                     <th className="px-4 py-4 text-center">Situação</th>
                                     <th className="px-6 py-4 text-right">Ação</th>
                                 </tr>
@@ -686,8 +805,20 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                             >
                                 {filtered.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
-                                            Nenhuma emenda parlamentar encontrada para os filtros selecionados.
+                                        <td colSpan={8} className="px-6 py-10">
+                                            {tabOrigem === "proprias" ? (
+                                                <DeclaracaoInexistenciaCard
+                                                    modulo="emendas_parlamentares"
+                                                    criterioPntp="17.3"
+                                                    exercicio={filtroAno ? Number(filtroAno) : undefined}
+                                                    tituloFallback="Inexistência de Emendas Impositivas Municipais (Próprias)"
+                                                    textoFallback="A Prefeitura Municipal de São Tomé/RN declara que não houve execução orçamentária de emendas parlamentares próprias (impositivas municipais) para os critérios e exercício selecionados até a presente data."
+                                                />
+                                            ) : (
+                                                <div className="py-8 text-center text-slate-400">
+                                                    Nenhuma emenda parlamentar encontrada para os filtros selecionados.
+                                                </div>
+                                            )}
                                         </td>
                                     </tr>
                                 ) : (
@@ -726,13 +857,21 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                                     {e.funcaoGoverno || "Saúde / Geral"}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-6 py-4 whitespace-nowrap">
                                                 <span className="font-bold text-slate-900 block">{fmt(e.valorPrevisto)}</span>
-                                                <span className="text-[10px] text-slate-400">Rec.: {fmt(e.valorRecebido || e.valorPrevisto)}</span>
+                                                <span className="text-[10px] text-slate-500">Rec.: {fmt(e.valorRecebido || 0)}</span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className="font-bold text-blue-700 block">Emp.: {fmt(e.valorEmpenhado || 0)}</span>
+                                                <span className="text-[10px] font-bold text-indigo-700 block">Liq.: {fmt(e.valorLiquidado || 0)}</span>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <span className="font-bold text-emerald-700 block">{fmt(e.valorPago)}</span>
-                                                <span className="text-[10px] text-blue-600">Emp.: {fmt(e.valorEmpenhado || e.valorPago)}</span>
+                                                <span className="font-bold text-emerald-700 block whitespace-nowrap">{fmt(e.valorPago || 0)}</span>
+                                                {(e.despesaVinculada || e.contratoVinculado || e.obraVinculada) && (
+                                                    <span className="text-[10px] text-slate-500 block truncate max-w-[160px]">
+                                                        {[e.despesaVinculada, e.contratoVinculado, e.obraVinculada].filter(Boolean).join(" · ")}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-4 text-center">
                                                 <span className="inline-block text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">

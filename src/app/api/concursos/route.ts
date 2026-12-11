@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const q = searchParams.get("q") || "";
     const year = searchParams.get("year");
     const month = searchParams.get("month");
-    const type = searchParams.get("type"); // pss, concurso, estagio
+    const type = searchParams.get("type");
     const status = searchParams.get("status");
 
     try {
@@ -23,25 +23,33 @@ export async function GET(request: Request) {
             ];
         }
 
+        const monthNum = month && month !== "" ? parseInt(month, 10) : null;
+
         if (year && year !== "TODOS") {
-            let startOfPeriod, endOfPeriod;
-            if (month && month !== "") {
-                const monthIndex = parseInt(month) - 1; // 0-based
-                startOfPeriod = new Date(parseInt(year), monthIndex, 1);
-                endOfPeriod = new Date(parseInt(year), monthIndex + 1, 0, 23, 59, 59, 999);
-            } else {
-                startOfPeriod = new Date(`${year}-01-01T00:00:00.000Z`);
-                endOfPeriod = new Date(`${year}-12-31T23:59:59.999Z`);
+            const yearNum = parseInt(year, 10);
+            if (!Number.isNaN(yearNum)) {
+                let startOfPeriod: Date;
+                let endOfPeriod: Date;
+                if (monthNum && monthNum >= 1 && monthNum <= 12) {
+                    const monthIndex = monthNum - 1;
+                    startOfPeriod = new Date(yearNum, monthIndex, 1);
+                    endOfPeriod = new Date(yearNum, monthIndex + 1, 0, 23, 59, 59, 999);
+                } else {
+                    startOfPeriod = new Date(`${yearNum}-01-01T00:00:00.000Z`);
+                    endOfPeriod = new Date(`${yearNum}-12-31T23:59:59.999Z`);
+                }
+                where.dataPublicacao = {
+                    gte: startOfPeriod,
+                    lte: endOfPeriod,
+                };
             }
-            where.dataPublicacao = {
-                gte: startOfPeriod,
-                lte: endOfPeriod,
-            };
         }
 
         if (type && type !== "TODOS") {
-            if (type === "pss") {
-                where.tipo = { in: ["pss", "processo-seletivo", "Processo Seletivo", "Processo Seletivo Simplificado (PSS)"] };
+            if (type === "pss" || type === "processo-seletivo") {
+                where.tipo = {
+                    in: ["pss", "processo-seletivo", "Processo Seletivo", "Processo Seletivo Simplificado (PSS)"],
+                };
             } else if (type === "concurso") {
                 where.tipo = { in: ["concurso", "Concurso Público"] };
             } else {
@@ -53,10 +61,15 @@ export async function GET(request: Request) {
             where.status = status;
         }
 
-        const items = await prisma.concurso.findMany({
+        let items = await prisma.concurso.findMany({
             where,
             orderBy: { dataPublicacao: "desc" },
         });
+
+        // Quando year === "TODOS" e mês selecionado, aplica filtro por mês em todos os anos
+        if ((!year || year === "TODOS") && monthNum && monthNum >= 1 && monthNum <= 12) {
+            items = items.filter((item) => new Date(item.dataPublicacao).getMonth() + 1 === monthNum);
+        }
 
         return jsonNoStore({ items });
     } catch (error) {

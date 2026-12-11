@@ -4,12 +4,17 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import BannerPNTP from "@/components/transparencia/BannerPNTP";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import { 
-    FaShieldAlt, FaStar, FaExternalLinkAlt, FaCheckCircle, FaSearch, 
-    FaFilter, FaFilePdf, FaFileExcel, FaFileCsv, FaEye, FaCalendarAlt
+    FaShieldAlt, FaExternalLinkAlt, FaCheckCircle, FaSearch, 
+    FaFilePdf, FaFileExcel, FaFileCsv, FaCode, FaTools
 } from "react-icons/fa";
-import { FaBuildingColumns, FaScaleBalanced, FaCheck, FaArrowRight } from "react-icons/fa6";
-import { CATALOGO_CRITERIOS_PNTP_2026, CriterioPNTPSeed } from "@/lib/pntp-catalog";
+import { FaArrowRight } from "react-icons/fa6";
+import {
+    CATALOGO_CRITERIOS_PNTP_2026,
+    RADAR_ATRICON_2026_RESUMO,
+    RADAR_2026_VALIDACAO_POR_CODIGO,
+} from "@/lib/pntp-catalog";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { MUNICIPIO } from "@/config/municipio";
 
@@ -19,6 +24,7 @@ export default function RadarPage() {
     const [busca, setBusca] = useState("");
     const [dimensaoFiltro, setDimensaoFiltro] = useState("TODAS");
     const [classificacaoFiltro, setClassificacaoFiltro] = useState("TODAS");
+    const [statusRadarFiltro, setStatusRadarFiltro] = useState<"TODOS" | "ATENDIDO_RADAR" | "ADEQUACAO_POS_RADAR">("TODOS");
 
     const filtrados = useMemo(() => {
         return CATALOGO_CRITERIOS_PNTP_2026.filter((c) => {
@@ -31,10 +37,15 @@ export default function RadarPage() {
 
             const matchDimensao = dimensaoFiltro === "TODAS" || c.dimensao === dimensaoFiltro;
             const matchClassificacao = classificacaoFiltro === "TODAS" || c.classificacao === classificacaoFiltro;
+            const pendenciaRadar = RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo];
+            const matchRadar =
+                statusRadarFiltro === "TODOS" ||
+                (statusRadarFiltro === "ATENDIDO_RADAR" && !pendenciaRadar) ||
+                (statusRadarFiltro === "ADEQUACAO_POS_RADAR" && Boolean(pendenciaRadar));
 
-            return matchBusca && matchDimensao && matchClassificacao;
+            return matchBusca && matchDimensao && matchClassificacao && matchRadar;
         });
-    }, [busca, dimensaoFiltro, classificacaoFiltro]);
+    }, [busca, dimensaoFiltro, classificacaoFiltro, statusRadarFiltro]);
 
     const stats = useMemo(() => {
         const total = CATALOGO_CRITERIOS_PNTP_2026.length;
@@ -44,24 +55,40 @@ export default function RadarPage() {
         return { total, essenciais, obrigatorios, recomendados };
     }, []);
 
+    const baseSiteUrl =
+        typeof window !== "undefined" && window.location.origin
+            ? window.location.origin.replace(/\/$/, "")
+            : "https://saotome.rn.gov.br";
+
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
-        const payload = filtrados.map(c => ({
-            "Código": c.codigo,
-            "Dimensão": c.dimensao,
-            "Classificação": c.classificacao,
-            "Critério / Requisito": c.textoIntegral,
-            "Secretaria Responsável": c.secretariaResponsavel,
-            "Página Pública no Portal": `https://saotomern.vercel.app${c.paginaPublica}`,
-            "Situação": "Atendido / Conforme"
-        }));
+        const payload = filtrados.map((c) => {
+            const val = RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo];
+            return {
+                "Código": c.codigo,
+                "Dimensão": c.dimensao,
+                "Classificação": c.classificacao,
+                "Critério / Requisito": c.textoIntegral,
+                "Secretaria Responsável": c.secretariaResponsavel,
+                "Página Pública no Portal": `${baseSiteUrl}${c.paginaPublica}`,
+                "Validação Radar 2026": val
+                    ? `${val.statusRadar === "NAO_ATENDE" ? "Não atende" : "Parcial"} (${val.resumoSubitens})`
+                    : "Atendido no Radar 2026",
+                "Situação Atual no Portal": val ? "Adequado pós-Radar 2026" : "Atendido",
+            };
+        });
 
         const filename = `matriz_criterios_pntp_2026_${MUNICIPIO.nome.toLowerCase()}`;
         const title = `Matriz Oficial de Critérios PNTP 2026 – Executivo Municipal – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
+        const meta = {
+            titulo: title,
+            fonte: "Radar Nacional de Transparência Pública (ATRICON / TCE-RN)",
+            filtros: `Dimensão=${dimensaoFiltro} | Classificação=${classificacaoFiltro} | StatusRadar=${statusRadarFiltro}`,
+        };
 
-        if (format === "csv") exportToCSV(payload, filename);
-        else if (format === "json") exportToJSON(payload, filename);
-        else if (format === "xlsx") exportToXLSX(payload, filename);
-        else exportToPDF(payload, filename, title);
+        if (format === "csv") exportToCSV(payload, filename, meta);
+        else if (format === "json") exportToJSON(payload, filename, meta);
+        else if (format === "xlsx") exportToXLSX(payload, filename, meta);
+        else exportToPDF(payload, filename, title, meta);
     };
 
     return (
@@ -87,12 +114,12 @@ export default function RadarPage() {
                     </div>
                     <div className="flex items-center gap-2">
                         <Link
-                            href="https://radardatransparencia.atricon.org.br"
+                            href={RADAR_ATRICON_2026_RESUMO.urlOficial}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#01b0ef] text-white hover:bg-[#0098d4] rounded-lg font-bold transition-colors"
                         >
-                            <span>Acessar Radar ATRICON</span>
+                            <span>Acessar Radar ATRICON (São Tomé/RN)</span>
                             <FaExternalLinkAlt size={10} />
                         </Link>
                     </div>
@@ -100,6 +127,63 @@ export default function RadarPage() {
             </div>
 
             <main className="site-container py-8 space-y-8">
+                {/* 0. PLACAR OFICIAL DA VALIDAÇÃO ATRICON 2026 */}
+                <section className="bg-gradient-to-br from-[#0F172A] via-[#0f2942] to-[#01557d] text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block mb-1">
+                                Resultado Oficial Validado • Painel ATRICON {RADAR_ATRICON_2026_RESUMO.ciclo}
+                            </span>
+                            <h2 className="text-xl sm:text-2xl font-black">
+                                {RADAR_ATRICON_2026_RESUMO.entidade} — Plano de Adequação PNTP 2026
+                            </h2>
+                        </div>
+                        <span className="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wider">
+                            Selo {RADAR_ATRICON_2026_RESUMO.selo}
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+                            <span className="text-[10px] uppercase tracking-wider text-blue-200 font-bold block">
+                                Índice Geral (Validação)
+                            </span>
+                            <span className="text-2xl font-black text-white">
+                                {RADAR_ATRICON_2026_RESUMO.notaFinal.toFixed(2).replace(".", ",")}%
+                            </span>
+                        </div>
+                        <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+                            <span className="text-[10px] uppercase tracking-wider text-blue-200 font-bold block">
+                                Essenciais (Validação)
+                            </span>
+                            <span className="text-2xl font-black text-amber-300">
+                                {RADAR_ATRICON_2026_RESUMO.essenciaisPct.toFixed(2).replace(".", ",")}%
+                            </span>
+                        </div>
+                        <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+                            <span className="text-[10px] uppercase tracking-wider text-blue-200 font-bold block">
+                                Atendidos na Validação
+                            </span>
+                            <span className="text-2xl font-black text-emerald-300">
+                                {RADAR_ATRICON_2026_RESUMO.criteriosAtendidosRadar} critérios
+                            </span>
+                        </div>
+                        <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+                            <span className="text-[10px] uppercase tracking-wider text-blue-200 font-bold block">
+                                Adequados Pós-Radar 2026
+                            </span>
+                            <span className="text-2xl font-black text-sky-300">
+                                {RADAR_ATRICON_2026_RESUMO.criteriosPendenciaRadar} critérios
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <DataAtualizacao
+                    dataAtualizacao={RADAR_ATRICON_2026_RESUMO.dataReferencia}
+                    fonte="Matriz PNTP 2026 / Painel ATRICON — Entidade nº 4911"
+                    variant="inline"
+                />
                 
                 {/* 1. CARDS DE RESUMO DA MATRIZ */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -195,6 +279,20 @@ export default function RadarPage() {
                             </select>
                         </div>
 
+                        {/* Filtro de Status Radar 2026 */}
+                        <div className="w-full lg:w-56">
+                            <select
+                                value={statusRadarFiltro}
+                                onChange={(e) => setStatusRadarFiltro(e.target.value as any)}
+                                aria-label="Filtrar por situação no Radar 2026"
+                                className="w-full bg-[#f4fbff] border border-[#e2e8f0] rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none cursor-pointer focus:border-[#01b0ef]"
+                            >
+                                <option value="TODOS">Todos os Status Radar</option>
+                                <option value="ATENDIDO_RADAR">Atendido no Radar 2026 ({RADAR_ATRICON_2026_RESUMO.criteriosAtendidosRadar})</option>
+                                <option value="ADEQUACAO_POS_RADAR">Adequado pós-Radar 2026 ({RADAR_ATRICON_2026_RESUMO.criteriosPendenciaRadar})</option>
+                            </select>
+                        </div>
+
                         {/* Botões de Exportação */}
                         <div className="flex items-center gap-1.5 shrink-0">
                             <button
@@ -221,6 +319,14 @@ export default function RadarPage() {
                                 <FaFileCsv size={13} />
                                 <span className="hidden sm:inline">CSV</span>
                             </button>
+                            <button
+                                onClick={() => handleExport("json")}
+                                className="p-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-[#e2e8f0] rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
+                                title="Exportar JSON"
+                            >
+                                <FaCode size={13} />
+                                <span className="hidden sm:inline">JSON</span>
+                            </button>
                         </div>
                     </div>
 
@@ -229,12 +335,13 @@ export default function RadarPage() {
                         <div>
                             Exibindo <strong>{filtrados.length}</strong> de <strong>{CATALOGO_CRITERIOS_PNTP_2026.length}</strong> critérios
                         </div>
-                        {(busca || dimensaoFiltro !== "TODAS" || classificacaoFiltro !== "TODAS") && (
+                        {(busca || dimensaoFiltro !== "TODAS" || classificacaoFiltro !== "TODAS" || statusRadarFiltro !== "TODOS") && (
                             <button
                                 onClick={() => {
                                     setBusca("");
                                     setDimensaoFiltro("TODAS");
                                     setClassificacaoFiltro("TODAS");
+                                    setStatusRadarFiltro("TODOS");
                                 }}
                                 className="text-[#01b0ef] font-bold hover:underline cursor-pointer"
                             >
@@ -301,19 +408,33 @@ export default function RadarPage() {
                                 </div>
 
                                 {/* Rodapé do Card com Link Direto para a Página */}
-                                <div className="pt-3 border-t border-[#e2e8f0] flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700">
-                                        <FaCheckCircle size={11} className="text-emerald-500" />
-                                        <span>Conforme</span>
-                                    </div>
+                                <div className="pt-3 border-t border-[#e2e8f0] space-y-2">
+                                    {RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo] && (
+                                        <div className="text-[10px] font-mono text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+                                            Radar 2026: {RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo].resumoSubitens}
+                                        </div>
+                                    )}
+                                    <div className="flex items-center justify-between">
+                                        {RADAR_2026_VALIDACAO_POR_CODIGO[c.codigo] ? (
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#01557d]">
+                                                <FaTools size={11} className="text-[#01b0ef]" />
+                                                <span>Adequado pós-Radar 2026</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700">
+                                                <FaCheckCircle size={11} className="text-emerald-500" />
+                                                <span>Atendido no Radar 2026</span>
+                                            </div>
+                                        )}
 
-                                    <Link
-                                        href={c.paginaPublica}
-                                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#01b0ef] hover:text-[#01b0ef] transition-colors"
-                                    >
-                                        <span>Acessar no Portal</span>
-                                        <FaArrowRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </Link>
+                                        <Link
+                                            href={c.paginaPublica}
+                                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#01b0ef] hover:text-[#01b0ef] transition-colors"
+                                        >
+                                            <span>Acessar no Portal</span>
+                                            <FaArrowRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
                         );

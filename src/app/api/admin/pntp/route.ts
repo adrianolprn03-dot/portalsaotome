@@ -6,6 +6,9 @@ import { requireServerAuth } from "@/lib/rbac";
 import { registrarHistoricoAlteracao } from "@/lib/audit";
 
 export async function GET(req: NextRequest) {
+    const auth = await requireServerAuth(["admin", "controladoria"]);
+    if (!auth.authorized) return auth.response;
+
     try {
         const { searchParams } = new URL(req.url);
         const dimensao = searchParams.get("dimensao");

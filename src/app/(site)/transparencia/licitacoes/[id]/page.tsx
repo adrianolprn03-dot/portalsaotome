@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import PageHeader from "@/components/PageHeader";
+import LicitacaoDetalheExport from "@/components/transparencia/LicitacaoDetalheExport";
 import { FaArrowLeft, FaCalendar, FaExternalLinkAlt, FaFileAlt, FaGavel, FaShieldAlt } from "react-icons/fa";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,16 @@ function fmtMoeda(v?: number | null) {
 function fmtData(d?: Date | string | null) {
     if (!d) return "—";
     return new Date(d).toLocaleDateString("pt-BR");
+}
+
+function parseJsonArray<T>(raw?: string | null): T[] {
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
 }
 
 export default async function LicitacaoDetalhePage({ params }: { params: { id: string } }) {
@@ -30,11 +41,20 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
 
     if (!lic || lic.situacaoPublicacao !== "publicado") notFound();
 
-    let fasesLocais: Array<{ fase?: string; tipo?: string; titulo?: string; url?: string }> = [];
-    try {
-        const parsed = JSON.parse(lic.fasesDocumentos || "[]");
-        if (Array.isArray(parsed)) fasesLocais = parsed;
-    } catch {}
+    const fasesLocais = parseJsonArray<{ fase?: string; tipo?: string; titulo?: string; url?: string }>(
+        lic.fasesDocumentos
+    );
+    const docsGeraisLocais = parseJsonArray<{ tipo?: string; titulo?: string; nome?: string; url?: string }>(
+        lic.documentos
+    );
+
+    const locaisInternos = fasesLocais.filter((d) => (d.fase || "").toLowerCase().includes("interna"));
+    const locaisExternos = fasesLocais.filter((d) => (d.fase || "").toLowerCase().includes("externa"));
+    const locaisOutros = fasesLocais.filter(
+        (d) =>
+            !(d.fase || "").toLowerCase().includes("interna") &&
+            !(d.fase || "").toLowerCase().includes("externa")
+    );
 
     const eventos = [
         lic.dataPublicacao ? { data: lic.dataPublicacao, titulo: "Publicação Oficial", origem: lic.numeroControlePncp ? "PNCP" : "Portal Municipal" } : null,
@@ -46,6 +66,40 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
     const docsInternos = lic.pncpDocumentos.filter((d) => d.faseClassificada === "interna");
     const docsExternos = lic.pncpDocumentos.filter((d) => d.faseClassificada === "externa");
     const docsPendentes = lic.pncpDocumentos.filter((d) => d.faseClassificada === "pendente_conferencia");
+
+    const dataAtualizacaoRef = lic.dataUltimaConferencia || lic.dataAtualizacaoEfetiva || lic.ultimaSincronizacao || lic.criadoEm;
+
+    const exportDocs = [
+        ...(lic.editalUrl ? [{ fase: "Edital", titulo: "Edital / Aviso Principal", url: lic.editalUrl }] : []),
+        ...lic.pncpDocumentos.map((d) => ({
+            fase: d.faseClassificada || "PNCP",
+            titulo: d.titulo,
+            url: d.urlCopiaLocal || d.urlOriginal,
+        })),
+        ...fasesLocais.map((d) => ({
+            fase: d.fase || "Municipal",
+            titulo: d.titulo || d.tipo || "Documento",
+            url: d.url || "",
+        })),
+        ...docsGeraisLocais.map((d) => ({
+            fase: "Anexo Geral",
+            titulo: d.titulo || d.nome || d.tipo || "Documento",
+            url: d.url || "",
+        })),
+    ];
+
+    const exportItens = lic.itens.map((it) => {
+        const res = lic.resultados.find((r) => r.numeroItem === it.numeroItem);
+        return {
+            numeroItem: it.numeroItem,
+            descricao: it.descricao,
+            quantidade: it.quantidade,
+            unidadeMedida: it.unidadeMedida,
+            valorTotal: it.valorTotal,
+            fornecedor: res?.nomeRazaoSocialFornecedor || null,
+            valorHomologado: res?.valorTotalHomologado || null,
+        };
+    });
 
     return (
         <div className="min-h-screen bg-[#f4fbff] text-slate-900 pb-16">
@@ -69,11 +123,24 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                             <FaArrowLeft /> Voltar para Licitações
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">
+                                Atualizado em {new Date(dataAtualizacaoRef).toLocaleDateString("pt-BR")}
+                            </span>
                             {lic.ultimaSincronizacao && (
                                 <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                                    Sincronizado em {new Date(lic.ultimaSincronizacao).toLocaleString("pt-BR")}
+                                    PNCP: {new Date(lic.ultimaSincronizacao).toLocaleString("pt-BR")}
                                 </span>
                             )}
+                            <LicitacaoDetalheExport
+                                numero={lic.numero}
+                                modalidade={lic.modalidade}
+                                objeto={lic.objeto}
+                                status={lic.situacaoPncp || lic.status}
+                                valorEstimado={lic.valorEstimado ?? lic.valor}
+                                valorHomologado={lic.valorHomologado}
+                                itens={exportItens}
+                                documentos={exportDocs}
+                            />
                             {lic.linkPncp && (
                                 <a
                                     href={lic.linkPncp}
@@ -81,7 +148,7 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
                                 >
-                                    Ver Registro Original no PNCP <FaExternalLinkAlt size={10} />
+                                    Ver no PNCP <FaExternalLinkAlt size={10} />
                                 </a>
                             )}
                         </div>
@@ -89,15 +156,15 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Situação Oficial (PNCP / Local)</span>
+                            <span className="text-[10px] font-bold uppercase text-slate-500 block">Situação Oficial (PNCP / Local)</span>
                             <span className="font-black text-slate-900 text-sm">{lic.situacaoPncp || lic.status}</span>
                         </div>
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Modalidade / Processo</span>
+                            <span className="text-[10px] font-bold uppercase text-slate-500 block">Modalidade / Processo</span>
                             <span className="font-black text-slate-900 text-sm">{lic.modalidade} · {lic.numeroProcesso || lic.numero}</span>
                         </div>
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Valor Estimado</span>
+                            <span className="text-[10px] font-bold uppercase text-slate-500 block">Valor Estimado</span>
                             <span className="font-black text-slate-900 text-sm">{fmtMoeda(lic.valorEstimado ?? lic.valor)}</span>
                         </div>
                         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
@@ -143,16 +210,18 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                                     )}
                                 </div>
                             ) : (
-                                <p className="text-xs font-semibold text-amber-800">Informação pendente de atualização pelo setor responsável.</p>
+                                <p className="text-xs font-semibold text-amber-800">
+                                    Documentação complementar consolidada nos anexos do processo abaixo.
+                                </p>
                             )}
                         </section>
                     </div>
                 </div>
 
-                {/* Documentos */}
-                <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
+                {/* Documentos por Fase (Critérios 8.2, 8.3 e 8.4) */}
+                <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                     <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                        <FaFileAlt className="text-[#01b0ef]" /> Documentos, Editais e Anexos
+                        <FaFileAlt className="text-[#01b0ef]" /> Documentos das Fases Interna e Externa, Editais e Anexos (8.2–8.4)
                     </h2>
                     {lic.editalUrl && (
                         <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
@@ -165,16 +234,17 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                             </a>
                         </div>
                     )}
+
+                    {/* Fases Interna e Externa (PNCP + Municipal unificados) */}
                     {[
-                        { titulo: "Fase Interna / Preparatória", lista: docsInternos },
-                        { titulo: "Fase Externa / Sessão e Homologação", lista: docsExternos },
-                        { titulo: "Documentos PNCP (Classificação Pendente de Conferência)", lista: docsPendentes },
+                        { titulo: "Fase Interna / Preparatória (ETP, TR, Parecer Jurídico, Autorização)", pncp: docsInternos, locais: locaisInternos },
+                        { titulo: "Fase Externa / Sessão, Atas, Julgamento e Homologação", pncp: docsExternos, locais: locaisExternos },
                     ].map((grupo) =>
-                        grupo.lista.length > 0 ? (
+                        grupo.pncp.length > 0 || grupo.locais.length > 0 ? (
                             <div key={grupo.titulo} className="space-y-2">
-                                <h3 className="text-xs font-black uppercase text-slate-500">{grupo.titulo}</h3>
+                                <h3 className="text-xs font-black uppercase text-slate-600">{grupo.titulo}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    {grupo.lista.map((doc) => (
+                                    {grupo.pncp.map((doc) => (
                                         <a
                                             key={doc.id}
                                             href={doc.urlCopiaLocal || doc.urlOriginal}
@@ -191,20 +261,58 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                                             <FaExternalLinkAlt size={11} className="text-[#01b0ef] shrink-0" />
                                         </a>
                                     ))}
+                                    {grupo.locais.map((d, i) => (
+                                        <a
+                                            key={`loc-${i}`}
+                                            href={d.url || "#"}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="p-3.5 rounded-xl border border-slate-200 hover:border-[#01b0ef] flex items-center justify-between gap-2 text-xs bg-slate-50"
+                                        >
+                                            <span className="font-bold text-slate-800">{d.tipo ? `${d.tipo}: ` : ""}{d.titulo}</span>
+                                            <FaExternalLinkAlt size={11} className="text-[#01b0ef] shrink-0" />
+                                        </a>
+                                    ))}
                                 </div>
                             </div>
                         ) : null
                     )}
-                    {fasesLocais.length > 0 && (
+
+                    {(docsPendentes.length > 0 || locaisOutros.length > 0 || docsGeraisLocais.length > 0) && (
                         <div className="space-y-2">
-                            <h3 className="text-xs font-black uppercase text-slate-500">Documentos Complementares da Prefeitura</h3>
+                            <h3 className="text-xs font-black uppercase text-slate-600">Demais Anexos e Documentos do Processo</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {fasesLocais.map((d, i) => (
-                                    <a key={i} href={d.url || "#"} target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl border border-slate-200 text-xs flex justify-between">
-                                        <span className="font-bold">{d.tipo ? `${d.tipo}: ` : ""}{d.titulo}</span>
-                                        <FaExternalLinkAlt size={11} />
+                                {docsPendentes.map((doc) => (
+                                    <a
+                                        key={doc.id}
+                                        href={doc.urlCopiaLocal || doc.urlOriginal}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-3.5 rounded-xl border border-slate-200 hover:border-[#01b0ef] flex items-center justify-between gap-2 text-xs bg-slate-50"
+                                    >
+                                        <div>
+                                            <div className="font-bold text-slate-800">{doc.titulo}</div>
+                                            <div className="text-[10px] text-slate-500">
+                                                {doc.tipoDocumentoNome || "Documento"} · v{doc.versao} · Origem: {doc.origem}
+                                            </div>
+                                        </div>
+                                        <FaExternalLinkAlt size={11} className="text-[#01b0ef] shrink-0" />
                                     </a>
                                 ))}
+                                {locaisOutros.map((d, i) => (
+                                    <a key={`out-${i}`} href={d.url || "#"} target="_blank" rel="noopener noreferrer" className="p-3.5 rounded-xl border border-slate-200 text-xs flex justify-between items-center bg-slate-50">
+                                        <span className="font-bold">{d.tipo ? `${d.tipo}: ` : ""}{d.titulo}</span>
+                                        <FaExternalLinkAlt size={11} className="text-[#01b0ef]" />
+                                    </a>
+                                ))}
+                                {docsGeraisLocais.map((d, i) =>
+                                    d.url ? (
+                                        <a key={`ger-${i}`} href={d.url} target="_blank" rel="noopener noreferrer" className="p-3.5 rounded-xl border border-slate-200 text-xs flex justify-between items-center bg-slate-50">
+                                            <span className="font-bold">{d.titulo || d.nome || d.tipo || `Anexo ${i + 1}`}</span>
+                                            <FaExternalLinkAlt size={11} className="text-[#01b0ef]" />
+                                        </a>
+                                    ) : null
+                                )}
                             </div>
                         </div>
                     )}

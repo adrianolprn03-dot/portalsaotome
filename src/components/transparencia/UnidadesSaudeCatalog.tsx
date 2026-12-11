@@ -17,6 +17,7 @@ import {
     FaUsers,
 } from "react-icons/fa";
 import TransparencyFilters from "@/components/transparencia/TransparencyFilters";
+import DataAtualizacao from "@/components/transparencia/DataAtualizacao";
 import { exportToCSV, exportToJSON, exportToPDF, exportToXLSX } from "@/lib/exportUtils";
 import { normalizeText, UnidadeComDetalhes } from "@/lib/unidades";
 
@@ -33,6 +34,8 @@ export default function UnidadesSaudeCatalog({
     const [loading, setLoading] = useState(!initialUnidades);
     const [busca, setBusca] = useState("");
     const [categoriaFiltro, setCategoriaFiltro] = useState<"todas" | "ubs" | "urgencia">("todas");
+    const [especialidadeFiltro, setEspecialidadeFiltro] = useState("todas");
+    const [unidadeFiltro, setUnidadeFiltro] = useState("todas");
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -67,6 +70,26 @@ export default function UnidadesSaudeCatalog({
         load();
     }, [initialUnidades]);
 
+    const especialidadesDisponiveis = useMemo(() => {
+        const set = new Set<string>();
+        unidades.forEach((u) => {
+            u.especialidades.forEach((e) => set.add(e));
+            u.equipe.forEach((p) => {
+                if (p.especialidade) set.add(p.especialidade);
+            });
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }, [unidades]);
+
+    const ultimaAtualizacao = useMemo(() => {
+        if (unidades.length === 0) return null;
+        const maxMs = unidades.reduce((max, u) => {
+            const ms = u.atualizadoEm ? new Date(u.atualizadoEm).getTime() : 0;
+            return ms > max ? ms : max;
+        }, 0);
+        return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+    }, [unidades]);
+
     const unidadesFiltradas = useMemo(() => {
         return unidades.filter((u) => {
             const subNorm = normalizeText(u.subtipo || u.descricao || u.nome);
@@ -81,6 +104,16 @@ export default function UnidadesSaudeCatalog({
                 !subNorm.includes("ums")
             ) {
                 return false;
+            }
+            if (unidadeFiltro !== "todas" && u.id !== unidadeFiltro) {
+                return false;
+            }
+            if (especialidadeFiltro !== "todas") {
+                const espNorm = normalizeText(especialidadeFiltro);
+                const temEsp =
+                    u.especialidades.some((e) => normalizeText(e) === espNorm) ||
+                    u.equipe.some((p) => normalizeText(p.especialidade) === espNorm);
+                if (!temEsp) return false;
             }
 
             if (!busca.trim()) return true;
@@ -103,7 +136,7 @@ export default function UnidadesSaudeCatalog({
                 )
             );
         });
-    }, [unidades, busca, categoriaFiltro]);
+    }, [unidades, busca, categoriaFiltro, unidadeFiltro, especialidadeFiltro]);
 
     const totalProfissionais = useMemo(
         () => unidades.reduce((acc, u) => acc + u.equipe.length, 0),
@@ -172,6 +205,12 @@ export default function UnidadesSaudeCatalog({
 
     return (
         <div className="space-y-8">
+            <DataAtualizacao
+                dataAtualizacao={ultimaAtualizacao}
+                fonte="Secretaria Municipal de Saúde / Cadastro CNES Municipal"
+                variant="inline"
+            />
+
             {/* Indicadores Rápidos */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
@@ -221,10 +260,34 @@ export default function UnidadesSaudeCatalog({
                     onClear={() => {
                         setBusca("");
                         setCategoriaFiltro("todas");
+                        setUnidadeFiltro("todas");
+                        setEspecialidadeFiltro("todas");
                     }}
                     onExport={handleExport}
                     placeholder="Pesquisar por unidade, médico, enfermeiro, dentista, CRM/COREN, especialidade ou bairro..."
                 >
+                    <select
+                        value={unidadeFiltro}
+                        onChange={(e) => setUnidadeFiltro(e.target.value)}
+                        aria-label="Filtrar por unidade de saúde"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="todas">Todas as Unidades ({unidades.length})</option>
+                        {unidades.map((u) => (
+                            <option key={u.id} value={u.id}>{u.nome}</option>
+                        ))}
+                    </select>
+                    <select
+                        value={especialidadeFiltro}
+                        onChange={(e) => setEspecialidadeFiltro(e.target.value)}
+                        aria-label="Filtrar por especialidade médica"
+                        className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="todas">Todas as Especialidades</option>
+                        {especialidadesDisponiveis.map((esp) => (
+                            <option key={esp} value={esp}>{esp}</option>
+                        ))}
+                    </select>
                     <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 w-full">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                             Tipo de Unidade:

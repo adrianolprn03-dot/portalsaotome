@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { MUNICIPIO } from "@/config/municipio";
+import { resolverFiltroModuloDeclaracao } from "@/lib/declaracoes-catalogo";
 
 const MESES_PT = [
     "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
@@ -403,7 +404,9 @@ export async function GET(req: NextRequest) {
                 orderBy: [{ dataClassificacao: "desc" }, { criadoEm: "desc" }],
             });
 
-            const anosSet = new Set<number>([new Date().getFullYear()]);
+            const anoAtual = Math.max(2026, new Date().getFullYear());
+            const anosSet = new Set<number>();
+            for (let y = 2021; y <= anoAtual; y++) anosSet.add(y);
             for (const p of todosClassificados) {
                 anosSet.add(new Date(p.dataClassificacao || p.criadoEm).getFullYear());
             }
@@ -465,20 +468,32 @@ export async function GET(req: NextRequest) {
                 total: lista.length,
             });
 
+            const filtroDeclClassificadas = resolverFiltroModuloDeclaracao("esic_classificadas", "12.8");
             const declaracaoAtiva = await prisma.declaracaoTransparencia.findFirst({
                 where: {
-                    modulo: { in: ["esic_classificadas", "classificadas"] },
                     ativa: true,
+                    OR: [
+                        { modulo: { in: filtroDeclClassificadas.aliases } },
+                        ...(filtroDeclClassificadas.criterioEfetivo
+                            ? [{ criterioPntp: filtroDeclClassificadas.criterioEfetivo }]
+                            : []),
+                    ],
                 },
                 orderBy: { dataEmissao: "desc" },
             });
 
             const statsPorGrau = contarPorGrau(filtrados);
             const statsGlobalPorGrau = contarPorGrau(todosClassificados);
+            const ultimaAtualizacaoClassificadas =
+                todosClassificados[0]?.dataClassificacao?.toISOString() ||
+                todosClassificados[0]?.criadoEm?.toISOString() ||
+                declaracaoAtiva?.dataEmissao?.toISOString() ||
+                new Date().toISOString();
 
             return NextResponse.json({
                 total: mapeados.length,
                 totalGeral: todosClassificados.length,
+                ultimaAtualizacao: ultimaAtualizacaoClassificadas,
                 itens: mapeados,
                 anosDisponiveis: Array.from(anosSet).sort((a, b) => b - a),
                 statsPorGrau,
@@ -490,6 +505,7 @@ export async function GET(req: NextRequest) {
                           fundamentoLegal: declaracaoAtiva.fundamentoLegal,
                           responsavel: `${declaracaoAtiva.responsavelNome} (${declaracaoAtiva.responsavelCargo})`,
                           dataEmissao: declaracaoAtiva.dataEmissao.toISOString(),
+                          arquivoAssinadoUrl: declaracaoAtiva.arquivoAssinadoUrl || null,
                       }
                     : {
                           situacao: "sem_registro",
@@ -502,6 +518,7 @@ export async function GET(req: NextRequest) {
                               "Art. 30, inciso II, e Art. 24 da Lei Federal nº 12.527/2011 (LAI)",
                           responsavel: `Controladoria Geral / Autoridade de Monitoramento da LAI — ${MUNICIPIO.nome}/${MUNICIPIO.uf}`,
                           dataEmissao: new Date().toISOString(),
+                          arquivoAssinadoUrl: null,
                       },
             });
         }
@@ -511,17 +528,23 @@ export async function GET(req: NextRequest) {
             const inicioPeriodo = new Date(fimPeriodo);
             inicioPeriodo.setMonth(inicioPeriodo.getMonth() - 12);
 
-            const desclassificados12Meses = await prisma.esic.findMany({
+            const todosDesclassificados = await prisma.esic.findMany({
                 where: {
                     dataDesclassificacao: {
-                        gte: inicioPeriodo,
+                        not: null,
                     },
                 },
                 orderBy: { dataDesclassificacao: "desc" },
             });
 
-            const anosSet = new Set<number>([new Date().getFullYear()]);
-            for (const p of desclassificados12Meses) {
+            const desclassificados12Meses = todosDesclassificados.filter(
+                (p) => p.dataDesclassificacao && new Date(p.dataDesclassificacao) >= inicioPeriodo
+            );
+
+            const anoAtual = Math.max(2026, new Date().getFullYear());
+            const anosSet = new Set<number>();
+            for (let y = 2021; y <= anoAtual; y++) anosSet.add(y);
+            for (const p of todosDesclassificados) {
                 if (p.dataDesclassificacao) {
                     anosSet.add(new Date(p.dataDesclassificacao).getFullYear());
                 }
@@ -531,7 +554,7 @@ export async function GET(req: NextRequest) {
             if (anoParam && anoParam !== "TODOS") {
                 const anoNum = Number(anoParam);
                 if (!Number.isNaN(anoNum)) {
-                    filtrados = filtrados.filter(
+                    filtrados = todosDesclassificados.filter(
                         (p) =>
                             p.dataDesclassificacao &&
                             new Date(p.dataDesclassificacao).getFullYear() === anoNum
@@ -571,17 +594,29 @@ export async function GET(req: NextRequest) {
                 };
             });
 
+            const filtroDeclDesclassificadas = resolverFiltroModuloDeclaracao("esic_desclassificadas", "12.9");
             const declaracaoAtiva = await prisma.declaracaoTransparencia.findFirst({
                 where: {
-                    modulo: { in: ["esic_desclassificadas", "desclassificadas"] },
                     ativa: true,
+                    OR: [
+                        { modulo: { in: filtroDeclDesclassificadas.aliases } },
+                        ...(filtroDeclDesclassificadas.criterioEfetivo
+                            ? [{ criterioPntp: filtroDeclDesclassificadas.criterioEfetivo }]
+                            : []),
+                    ],
                 },
                 orderBy: { dataEmissao: "desc" },
             });
 
+            const ultimaAtualizacaoDesclassificadas =
+                todosDesclassificados[0]?.dataDesclassificacao?.toISOString() ||
+                declaracaoAtiva?.dataEmissao?.toISOString() ||
+                new Date().toISOString();
+
             return NextResponse.json({
                 total: mapeados.length,
                 totalUltimos12Meses: desclassificados12Meses.length,
+                ultimaAtualizacao: ultimaAtualizacaoDesclassificadas,
                 itens: mapeados,
                 periodoInicio: inicioPeriodo.toISOString(),
                 periodoFim: fimPeriodo.toISOString(),
