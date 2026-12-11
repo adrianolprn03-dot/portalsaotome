@@ -52,12 +52,17 @@ export async function GET(req: NextRequest) {
         if (exercicioParam && exercicioParam !== "todos") {
             const anoNum = parseInt(exercicioParam, 10);
             if (!Number.isNaN(anoNum)) {
-                whereAnd.push({ exercicio: anoNum });
+                whereAnd.push({
+                    OR: [
+                        { exercicio: anoNum },
+                        { competencia: { contains: String(anoNum) } },
+                    ],
+                });
             }
         }
 
         if (apenasAtivas) {
-            whereAnd.push({ ativa: true });
+            whereAnd.push({ ativa: true, situacaoPublicacao: "publicado" });
         }
 
         if (tipoSituacao && tipoSituacao !== "todos") {
@@ -69,16 +74,27 @@ export async function GET(req: NextRequest) {
             orderBy: [{ ativa: "desc" }, { exercicio: "desc" }, { dataEmissao: "desc" }],
         });
 
-        const filtered = busca
-            ? items.filter(
-                  (d) =>
-                      d.modulo.toLowerCase().includes(busca) ||
-                      (d.criterioPntp || "").toLowerCase().includes(busca) ||
-                      d.orgaoResponsavel.toLowerCase().includes(busca) ||
-                      d.textoDeclaracao.toLowerCase().includes(busca) ||
-                      d.responsavelNome.toLowerCase().includes(busca)
-              )
-            : items;
+        const exercicioFilterNum =
+            exercicioParam && exercicioParam !== "todos" ? parseInt(exercicioParam, 10) : NaN;
+        const yearRegex = !Number.isNaN(exercicioFilterNum)
+            ? new RegExp(`\\b${exercicioFilterNum}\\b`)
+            : null;
+
+        const filtered = items.filter((d) => {
+            if (yearRegex) {
+                const matchesExercicio =
+                    d.exercicio === exercicioFilterNum || yearRegex.test(d.competencia || "");
+                if (!matchesExercicio) return false;
+            }
+            if (!busca) return true;
+            return (
+                d.modulo.toLowerCase().includes(busca) ||
+                (d.criterioPntp || "").toLowerCase().includes(busca) ||
+                d.orgaoResponsavel.toLowerCase().includes(busca) ||
+                d.textoDeclaracao.toLowerCase().includes(busca) ||
+                d.responsavelNome.toLowerCase().includes(busca)
+            );
+        });
 
         return jsonNoStore({
             items: filtered,
@@ -120,20 +136,39 @@ export async function POST(req: NextRequest) {
         const tipoSituacao =
             body.tipoSituacao === "nao_aplicavel" ? "nao_aplicavel" : "nao_ocorrencia_declarada";
 
+        const situacaoPublicacao = ["publicado", "rascunho", "arquivado", "vencida"].includes(
+            String(body.situacaoPublicacao || "publicado")
+        )
+            ? String(body.situacaoPublicacao || "publicado")
+            : "publicado";
+        const ativa = body.ativa !== false && situacaoPublicacao === "publicado";
+
         const competencia = body.competencia ? String(body.competencia).trim() : "Exercício Anual";
-        const orgaoResponsavel =
-            String(body.orgaoResponsavel || "").trim() || modelo.orgaoResponsavelPadrao;
-        const fundamentoLegal =
-            String(body.fundamentoLegal || "").trim() || modelo.fundamentoLegalPadrao;
-        const responsavelNome =
-            String(body.responsavelNome || "").trim() || auth.user.nome;
-        const responsavelCargo =
-            String(body.responsavelCargo || "").trim() || modelo.responsavelCargoPadrao;
+        const orgaoRaw = String(body.orgaoResponsavel || "").trim();
+        const fundamentoRaw = String(body.fundamentoLegal || "").trim();
+        const responsavelRaw = String(body.responsavelNome || "").trim();
+        const responsavelCargo = String(body.responsavelCargo || "").trim() || null;
         const arquivoAssinadoUrl = body.arquivoAssinadoUrl
             ? String(body.arquivoAssinadoUrl).trim()
             : null;
-        const ativa = body.ativa !== false;
+        const dataEmissao = body.dataEmissao ? new Date(body.dataEmissao) : new Date();
         const substituirAnteriores = body.substituirAnteriores !== false;
+
+        if (
+            situacaoPublicacao === "publicado" &&
+            (!criterioPntp || !orgaoRaw || !responsavelRaw || !fundamentoRaw || Number.isNaN(dataEmissao.getTime()))
+        ) {
+            return NextResponse.json(
+                {
+                    error: "Para publicar uma declaração oficial, informe critério PNTP, órgão responsável, responsável pela emissão, fundamentação legal e data de emissão.",
+                },
+                { status: 400 }
+            );
+        }
+
+        const orgaoResponsavel = orgaoRaw || modelo.orgaoResponsavelPadrao;
+        const fundamentoLegal = fundamentoRaw || modelo.fundamentoLegalPadrao;
+        const responsavelNome = responsavelRaw || auth.user.nome;
 
         // Se for publicar ativa, opcionalmente arquiva declarações anteriores do mesmo módulo e exercício/competência
         if (ativa && substituirAnteriores) {
@@ -165,9 +200,9 @@ export async function POST(req: NextRequest) {
                 responsavelNome,
                 responsavelCargo,
                 arquivoAssinadoUrl,
-                dataEmissao: new Date(),
+                dataEmissao,
                 dataConferencia: new Date(),
-                situacaoPublicacao: "publicado",
+                situacaoPublicacao,
                 ativa,
             },
         });

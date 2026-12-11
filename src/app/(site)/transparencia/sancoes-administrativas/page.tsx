@@ -48,21 +48,35 @@ export default function SancoesAdministrativasPage() {
     const [items, setItems] = useState<SancaoItem[]>([]);
     const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [erroConsulta, setErroConsulta] = useState(false);
+    const [declaracaoAtiva, setDeclaracaoAtiva] = useState<any | null>(null);
+    const [retryTick, setRetryTick] = useState(0);
 
     useEffect(() => {
         let ativo = true;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+
         async function loadSancoes() {
             setLoading(true);
+            setErroConsulta(false);
             try {
                 const qs = new URLSearchParams();
                 if (ano && ano !== "TODOS") qs.set("ano", ano);
                 if (busca.trim()) qs.set("q", busca.trim());
                 if (statusFiltro && statusFiltro !== "TODOS") qs.set("status", statusFiltro);
 
-                const res = await fetch(`/api/transparencia/sancoes?${qs.toString()}`, { cache: "no-store" });
-                const data = res.ok ? await res.json() : { items: [] };
+                const res = await fetch(`/api/transparencia/sancoes?${qs.toString()}`, {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                const data = await res.json();
                 if (ativo) {
                     setItems(Array.isArray(data.items) ? data.items : []);
+                    setDeclaracaoAtiva(Array.isArray(data.declaracoes) ? data.declaracoes[0] || null : null);
                     setUltimaAtualizacao(
                         data.ultimaAtualizacao
                             ? new Date(data.ultimaAtualizacao).toLocaleDateString("pt-BR")
@@ -70,8 +84,13 @@ export default function SancoesAdministrativasPage() {
                     );
                 }
             } catch {
-                if (ativo) setItems([]);
+                if (ativo) {
+                    setItems([]);
+                    setDeclaracaoAtiva(null);
+                    setErroConsulta(true);
+                }
             } finally {
+                clearTimeout(timeoutId);
                 if (ativo) setLoading(false);
             }
         }
@@ -79,10 +98,13 @@ export default function SancoesAdministrativasPage() {
         return () => {
             ativo = false;
             clearTimeout(timer);
+            clearTimeout(timeoutId);
+            controller.abort();
         };
-    }, [ano, busca, statusFiltro]);
+    }, [ano, busca, statusFiltro, retryTick]);
 
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
+        if (erroConsulta) return;
         const payload =
             items.length > 0
                 ? items.map((it) => ({
@@ -97,15 +119,27 @@ export default function SancoesAdministrativasPage() {
                       Termino: it.dataFim ? new Date(it.dataFim).toLocaleDateString("pt-BR") : "Indeterminado",
                       Situacao: it.status.toUpperCase(),
                   }))
+                : declaracaoAtiva
+                ? [
+                      {
+                          Exercicio: declaracaoAtiva.exercicio,
+                          Municipio: MUNICIPIO.nomeCompleto,
+                          CNPJ: MUNICIPIO.cnpj,
+                          Situacao: "INEXISTÊNCIA FORMALMENTE DECLARADA",
+                          Orgao_Responsavel: declaracaoAtiva.orgaoResponsavel,
+                          Responsavel: declaracaoAtiva.responsavelNome,
+                          Declaracao: declaracaoAtiva.textoDeclaracao,
+                          Data_Emissao: new Date(declaracaoAtiva.dataEmissao).toLocaleDateString("pt-BR"),
+                      },
+                  ]
                 : [
                       {
                           Exercicio: ano === "TODOS" ? `2021–${currentYear}` : ano,
                           Municipio: MUNICIPIO.nomeCompleto,
                           CNPJ: MUNICIPIO.cnpj,
-                          Situacao: "SEM SANÇÕES APLICADAS VIGENTES",
-                          Declaracao:
-                              "Declaração de Inexistência de Sanções Administrativas Aplicadas a Fornecedores (Art. 156 Lei 14.133/21 e PNTP 8.7)",
-                          Ultima_Conferencia: ultimaAtualizacao || new Date().toLocaleDateString("pt-BR"),
+                          Situacao: "INFORMAÇÃO PENDENTE DE PUBLICAÇÃO",
+                          Observacao:
+                              "Não existem sanções publicadas nem declaração oficial de inexistência cadastrada para o período.",
                       },
                   ];
 
@@ -286,9 +320,11 @@ export default function SancoesAdministrativasPage() {
                     <DeclaracaoInexistenciaCard
                         modulo="sancoes_administrativas"
                         criterioPntp="8.7"
-                        exercicio={ano === "TODOS" ? String(currentYear) : ano}
-                        tituloFallback="Inexistência de Sanções Administrativas Aplicadas a Fornecedores"
-                        textoFallback={`A ${MUNICIPIO.nomeCompleto} (${MUNICIPIO.uf}), CNPJ ${MUNICIPIO.cnpj}, declara para os devidos fins de direito e cumprimento do art. 156 da Lei Federal nº 14.133/2021 e do Critério 8.7 do PNTP 2026 que${busca ? ` para os termos pesquisados ("${busca}")` : ` no período consultado (${ano === "TODOS" ? `2021–${currentYear}` : ano})`} não constam sanções administrativas aplicadas pela Administração Direta a fornecedores, pessoas físicas ou jurídicas licitantes.`}
+                        exercicio={ano === "TODOS" ? undefined : ano}
+                        declaracaoInicial={declaracaoAtiva}
+                        erroConsulta={erroConsulta}
+                        onRetry={() => setRetryTick((t) => t + 1)}
+                        tituloFallback="Sanções Administrativas Aplicadas a Fornecedores"
                     />
                 )}
 

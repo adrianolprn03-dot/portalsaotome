@@ -47,9 +47,13 @@ export default function DividaAtivaClient({
         declaracaoInicial?.dataConferencia || declaracaoInicial?.dataEmissao || null
     );
     const [valorTotalGeral, setValorTotalGeral] = useState(0);
+    const [erroConsulta, setErroConsulta] = useState(false);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
+        setErroConsulta(false);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
         try {
             const qs = new URLSearchParams();
             if (busca.trim()) qs.set("q", busca.trim());
@@ -59,8 +63,9 @@ export default function DividaAtivaClient({
 
             const res = await fetch(`/api/transparencia/divida-ativa?${qs.toString()}`, {
                 cache: "no-store",
+                signal: controller.signal,
             });
-            if (!res.ok) throw new Error("Erro ao carregar");
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
 
             setItens(Array.isArray(data.itens) ? data.itens : []);
@@ -76,7 +81,9 @@ export default function DividaAtivaClient({
             }
         } catch {
             setItens([]);
+            setErroConsulta(true);
         } finally {
+            clearTimeout(timeoutId);
             setLoading(false);
         }
     }, [busca, ano, tributo, situacao]);
@@ -90,6 +97,7 @@ export default function DividaAtivaClient({
         new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 
     const handleExport = (format: "pdf" | "csv" | "json" | "xlsx") => {
+        if (erroConsulta) return;
         const payload =
             itens.length > 0
                 ? itens.map((it) => ({
@@ -106,18 +114,27 @@ export default function DividaAtivaClient({
                           ? new Date(it.dataInscricao).toLocaleDateString("pt-BR")
                           : "-",
                   }))
+                : declaracaoInicial
+                ? [
+                      {
+                          "Entidade": MUNICIPIO.nomeCompleto,
+                          "CNPJ": MUNICIPIO.cnpj,
+                          "Critério PNTP": "3.3 — Lista de Inscritos em Dívida Ativa",
+                          "Situação": "INEXISTÊNCIA FORMALMENTE DECLARADA",
+                          "Órgão Responsável": declaracaoInicial.orgaoResponsavel,
+                          "Responsável": declaracaoInicial.responsavelNome,
+                          "Declaração": declaracaoInicial.textoDeclaracao,
+                          "Data de Emissão": new Date(declaracaoInicial.dataEmissao).toLocaleDateString("pt-BR"),
+                      },
+                  ]
                 : [
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
                           "Critério PNTP": "3.3 — Lista de Inscritos em Dívida Ativa",
-                          "Situação": "Sem inscrições publicadas no filtro selecionado",
-                          "Declaração":
-                              declaracaoInicial?.textoDeclaracao ||
-                              "Não foram identificadas pessoas físicas ou jurídicas com débitos inscritos em dívida ativa municipal no período.",
-                          "Última Conferência": ultimaAtualizacao
-                              ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
-                              : new Date().toLocaleDateString("pt-BR"),
+                          "Situação": "INFORMAÇÃO PENDENTE DE PUBLICAÇÃO",
+                          "Observação":
+                              "Não existem registros publicados nem declaração oficial de inexistência cadastrada para o período selecionado.",
                       },
                   ];
 
@@ -234,8 +251,9 @@ export default function DividaAtivaClient({
                     criterioPntp="3.3"
                     exercicio={parsedExercicioDeclaracao}
                     declaracaoInicial={declaracaoInicial}
-                    tituloFallback="Inexistência de Inscritos em Dívida Ativa Municipal"
-                    textoFallback="O Município de São Tomé/RN informa que, após consulta aos registros tributários, contábeis e administrativos, não foram identificadas pessoas físicas ou jurídicas com débitos inscritos em dívida ativa municipal para os filtros e exercícios consultados até a presente data."
+                    erroConsulta={erroConsulta}
+                    onRetry={fetchData}
+                    tituloFallback="Inscritos em Dívida Ativa Municipal"
                 />
             ) : (
                 <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">

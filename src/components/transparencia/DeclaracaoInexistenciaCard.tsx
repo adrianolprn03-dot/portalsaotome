@@ -1,7 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShieldCheck, FileDown, Calendar, Building2, UserCheck, Scale, ExternalLink } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    ShieldCheck,
+    FileDown,
+    Calendar,
+    Building2,
+    UserCheck,
+    Scale,
+    ExternalLink,
+    AlertTriangle,
+    Clock,
+    RefreshCw,
+} from "lucide-react";
 import { obterModeloDeclaracao } from "@/lib/declaracoes-catalogo";
 import { exportToPDF } from "@/lib/exportUtils";
 import { MUNICIPIO } from "@/config/municipio";
@@ -21,6 +32,7 @@ export interface DeclaracaoPublica {
     arquivoAssinadoUrl: string | null;
     dataEmissao: string;
     dataConferencia: string;
+    situacaoPublicacao?: string;
     ativa: boolean;
 }
 
@@ -29,10 +41,40 @@ interface DeclaracaoInexistenciaCardProps {
     criterioPntp?: string;
     exercicio?: number | string;
     declaracaoInicial?: DeclaracaoPublica | null;
+    /** Mantido apenas para compatibilidade de assinatura; nunca é usado como declaração oficial. */
     tituloFallback?: string;
+    /** Mantido apenas para compatibilidade de assinatura; nunca gera declaração oficial automática. */
     textoFallback?: string;
     ocultarSeVazio?: boolean;
     compacto?: boolean;
+    erroConsulta?: boolean;
+    mensagemErro?: string;
+    onRetry?: () => void;
+    exibirPendenteSeSemDeclaracao?: boolean;
+}
+
+function declaracaoCompativelComPeriodo(
+    dec: DeclaracaoPublica | null | undefined,
+    exercicio?: number | string
+): dec is DeclaracaoPublica {
+    if (!dec) return false;
+    if (!dec.ativa) return false;
+    if (dec.situacaoPublicacao && dec.situacaoPublicacao !== "publicado") return false;
+    if (!dec.textoDeclaracao?.trim() || !dec.orgaoResponsavel?.trim() || !dec.responsavelNome?.trim()) {
+        return false;
+    }
+
+    const exStr = exercicio !== undefined && exercicio !== null ? String(exercicio).trim() : "";
+    if (exStr && exStr.toUpperCase() !== "TODOS") {
+        const anoNum = parseInt(exStr, 10);
+        if (!Number.isNaN(anoNum)) {
+            const matchAno = dec.exercicio === anoNum;
+            const matchComp = new RegExp(`\\b${anoNum}\\b`).test(dec.competencia || "");
+            if (!matchAno && !matchComp) return false;
+        }
+    }
+
+    return true;
 }
 
 export default function DeclaracaoInexistenciaCard({
@@ -41,96 +83,199 @@ export default function DeclaracaoInexistenciaCard({
     exercicio,
     declaracaoInicial = null,
     tituloFallback,
-    textoFallback,
     ocultarSeVazio = false,
     compacto = false,
+    erroConsulta = false,
+    mensagemErro,
+    onRetry,
+    exibirPendenteSeSemDeclaracao = true,
 }: DeclaracaoInexistenciaCardProps) {
     const modelo = obterModeloDeclaracao(modulo || criterioPntp);
-    const [declaracao, setDeclaracao] = useState<DeclaracaoPublica | null>(declaracaoInicial);
+    const [declaracao, setDeclaracao] = useState<DeclaracaoPublica | null>(
+        declaracaoCompativelComPeriodo(declaracaoInicial, exercicio) ? declaracaoInicial : null
+    );
     const [carregado, setCarregado] = useState<boolean>(Boolean(declaracaoInicial));
+    const [erroFetch, setErroFetch] = useState<boolean>(false);
+    const [retryTick, setRetryTick] = useState<number>(0);
 
-    useEffect(() => {
-        if (declaracaoInicial) {
-            setDeclaracao(declaracaoInicial);
+    const fetchDeclaracao = useCallback(async () => {
+        if (erroConsulta) {
             setCarregado(true);
             return;
         }
 
-        let active = true;
-        const fetchDeclaracao = async () => {
-            try {
-                const params = new URLSearchParams();
-                params.set("modulo", modulo);
-                params.set("apenasAtivas", "true");
-                if (criterioPntp) params.set("criterioPntp", criterioPntp);
-                if (exercicio && String(exercicio).trim() !== "") {
-                    params.set("exercicio", String(exercicio));
-                }
+        if (declaracaoInicial) {
+            setDeclaracao(
+                declaracaoCompativelComPeriodo(declaracaoInicial, exercicio) ? declaracaoInicial : null
+            );
+            setErroFetch(false);
+            setCarregado(true);
+            return;
+        }
 
-                let res = await fetch(`/api/declaracoes?${params.toString()}`, {
-                    cache: "no-store",
-                });
-                let data = res.ok ? await res.json() : { items: [] };
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
 
-                // Se filtrou por exercício específico e não encontrou, tenta buscar qualquer declaração ativa do módulo
-                if ((!data.items || data.items.length === 0) && exercicio) {
-                    const fallbackParams = new URLSearchParams();
-                    fallbackParams.set("modulo", modulo);
-                    fallbackParams.set("apenasAtivas", "true");
-                    if (criterioPntp) fallbackParams.set("criterioPntp", criterioPntp);
-                    res = await fetch(`/api/declaracoes?${fallbackParams.toString()}`, {
-                        cache: "no-store",
-                    });
-                    if (res.ok) {
-                        data = await res.json();
-                    }
-                }
+        setCarregado(false);
+        setErroFetch(false);
 
-                if (active) {
-                    setDeclaracao(data.items?.[0] || null);
-                }
-            } catch {
-                if (active) setDeclaracao(null);
-            } finally {
-                if (active) setCarregado(true);
+        try {
+            const params = new URLSearchParams();
+            params.set("modulo", modulo);
+            params.set("apenasAtivas", "true");
+            if (criterioPntp) params.set("criterioPntp", criterioPntp);
+            const exStr = exercicio !== undefined && exercicio !== null ? String(exercicio).trim() : "";
+            if (exStr && exStr.toUpperCase() !== "TODOS") {
+                params.set("exercicio", exStr);
             }
-        };
 
+            const res = await fetch(`/api/declaracoes?${params.toString()}`, {
+                cache: "no-store",
+                signal: controller.signal,
+            });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            const items: DeclaracaoPublica[] = Array.isArray(data.items) ? data.items : [];
+            const valida = items.find((item) => declaracaoCompativelComPeriodo(item, exercicio)) || null;
+            setDeclaracao(valida);
+        } catch {
+            setDeclaracao(null);
+            setErroFetch(true);
+        } finally {
+            clearTimeout(timeoutId);
+            setCarregado(true);
+        }
+    }, [modulo, criterioPntp, exercicio, declaracaoInicial, erroConsulta]);
+
+    useEffect(() => {
         fetchDeclaracao();
-        return () => {
-            active = false;
-        };
-    }, [modulo, criterioPntp, exercicio, declaracaoInicial]);
+    }, [fetchDeclaracao, retryTick]);
 
-    if (!carregado && ocultarSeVazio) {
-        return null;
+    const declaracaoValida = useMemo(
+        () => (declaracaoCompativelComPeriodo(declaracao, exercicio) ? declaracao : null),
+        [declaracao, exercicio]
+    );
+
+    const handleRetry = () => {
+        if (onRetry) {
+            onRetry();
+        }
+        setRetryTick((prev) => prev + 1);
+    };
+
+    // ESTADO 4 — ERRO DE CONSULTA
+    if (erroConsulta || erroFetch) {
+        return (
+            <section
+                aria-label="Indisponibilidade temporária na consulta"
+                className="bg-amber-50/80 rounded-3xl border border-amber-200 shadow-sm p-6 sm:p-8"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+                            <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-black uppercase tracking-wider">
+                                Indisponibilidade Temporária
+                            </span>
+                            <h3 className="text-base sm:text-lg font-black text-slate-900">
+                                Não foi possível concluir a consulta no momento
+                            </h3>
+                            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                {mensagemErro ||
+                                    "Ocorreu uma falha de comunicação ou indisponibilidade temporária ao consultar os registros oficiais. Esta condição não representa inexistência de dados."}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={handleRetry}
+                        className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer shrink-0"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Tentar novamente
+                    </button>
+                </div>
+            </section>
+        );
     }
 
-    if (carregado && !declaracao && ocultarSeVazio) {
-        return null;
+    if (!carregado) {
+        return (
+            <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm">
+                <p className="text-xs font-bold text-slate-500">
+                    Verificando registros e declarações oficiais publicadas...
+                </p>
+            </div>
+        );
     }
 
-    if (!declaracao && !textoFallback) {
-        return null;
+    // ESTADO 3 — INFORMAÇÃO PENDENTE DE PUBLICAÇÃO (sem registros e sem declaração aprovada)
+    if (!declaracaoValida) {
+        if (ocultarSeVazio || !exibirPendenteSeSemDeclaracao) {
+            return null;
+        }
+
+        const periodoLabel =
+            exercicio && String(exercicio).toUpperCase() !== "TODOS"
+                ? `para o exercício ${exercicio}`
+                : "para os filtros selecionados";
+
+        return (
+            <section
+                aria-label="Informação pendente de publicação"
+                className="bg-slate-50/80 rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8"
+            >
+                <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-200/70 text-slate-600 border border-slate-300/70 flex items-center justify-center shrink-0">
+                        <Clock className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-black uppercase tracking-wider">
+                                Pendente de Publicação
+                            </span>
+                            {(criterioPntp || modelo.criterioPntp) && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[10px] font-bold uppercase">
+                                    Critério {criterioPntp || modelo.criterioPntp}
+                                </span>
+                            )}
+                        </div>
+                        <h3 className="text-base sm:text-lg font-black text-slate-900">
+                            {tituloFallback || modelo.titulo} — Informação pendente de publicação
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Não existem registros publicados nem declaração formal de inexistência cadastrada e aprovada pela Administração Municipal {periodoLabel}. Caso deseje solicitar esclarecimentos formais, utilize o canal e-SIC ou a Ouvidoria Municipal.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        );
     }
 
-    const anoRef = declaracao?.exercicio || Number(exercicio) || new Date().getFullYear();
-    const competenciaRef = declaracao?.competencia || "Exercício Anual";
-    const criterioEfetivo = declaracao?.criterioPntp || criterioPntp || modelo.criterioPntp;
-    const orgaoRef = declaracao?.orgaoResponsavel || modelo.orgaoResponsavelPadrao;
-    const responsavelRef = declaracao?.responsavelNome || modelo.responsavelNomePadrao;
-    const cargoRef = declaracao?.responsavelCargo || modelo.responsavelCargoPadrao;
-    const fundamentoRef = declaracao?.fundamentoLegal || modelo.fundamentoLegalPadrao;
-    const textoOficial = declaracao?.textoDeclaracao || textoFallback || "";
+    // ESTADO 2 — INEXISTÊNCIA FORMALMENTE DECLARADA (somente registro aprovado no banco)
+    const anoRef = declaracaoValida.exercicio;
+    const competenciaRef = declaracaoValida.competencia || "Exercício Anual";
+    const criterioEfetivo = declaracaoValida.criterioPntp || criterioPntp || modelo.criterioPntp;
+    const orgaoRef = declaracaoValida.orgaoResponsavel;
+    const responsavelRef = declaracaoValida.responsavelNome;
+    const cargoRef = declaracaoValida.responsavelCargo;
+    const fundamentoRef = declaracaoValida.fundamentoLegal || modelo.fundamentoLegalPadrao;
+    const textoOficial = declaracaoValida.textoDeclaracao;
     const tipoLabel =
-        declaracao?.tipoSituacao === "nao_aplicavel"
+        declaracaoValida.tipoSituacao === "nao_aplicavel"
             ? "Declaração de Não Aplicabilidade Legal"
             : "Declaração Oficial de Inexistência / Não Ocorrência";
 
-    const dataRef = declaracao?.dataConferencia || declaracao?.dataEmissao;
-    const dataFormatada = dataRef
-        ? new Date(dataRef).toLocaleDateString("pt-BR")
-        : new Date().toLocaleDateString("pt-BR");
+    const dataEmissaoFormatada = new Date(declaracaoValida.dataEmissao).toLocaleDateString("pt-BR");
+    const dataConferenciaFormatada = new Date(
+        declaracaoValida.dataConferencia || declaracaoValida.dataEmissao
+    ).toLocaleDateString("pt-BR");
 
     const handleDownloadPDF = () => {
         const rows = [
@@ -143,23 +288,27 @@ export default function DeclaracaoInexistenciaCard({
                 "Informação Oficial": tipoLabel,
             },
             {
-                "Referência": "Assunto / Transparência",
-                "Informação Oficial": tituloFallback || modelo.titulo,
+                "Referência": "Módulo / Assunto",
+                "Informação Oficial": `${declaracaoValida.modulo} — ${tituloFallback || modelo.titulo}`,
             },
             {
                 "Referência": "Critério PNTP 2026",
                 "Informação Oficial": criterioEfetivo ? `Critério ${criterioEfetivo}` : "PNTP 2026",
             },
             {
-                "Referência": "Exercício / Competência",
+                "Referência": "Exercício / Período de Abrangência",
                 "Informação Oficial": `${anoRef}${competenciaRef ? ` • ${competenciaRef}` : ""}`,
             },
             {
-                "Referência": "Texto Oficial da Declaração",
+                "Referência": "Situação de Publicação",
+                "Informação Oficial": (declaracaoValida.situacaoPublicacao || "publicado").toUpperCase(),
+            },
+            {
+                "Referência": "Texto Oficial Aprovado",
                 "Informação Oficial": textoOficial,
             },
             {
-                "Referência": "Fundamento Legal",
+                "Referência": "Fundamentação Legal",
                 "Informação Oficial": fundamentoRef,
             },
             {
@@ -171,19 +320,23 @@ export default function DeclaracaoInexistenciaCard({
                 "Informação Oficial": `${responsavelRef}${cargoRef ? ` — ${cargoRef}` : ""}`,
             },
             {
-                "Referência": "Data de Emissão / Conferência",
-                "Informação Oficial": dataFormatada,
+                "Referência": "Data de Emissão",
+                "Informação Oficial": dataEmissaoFormatada,
+            },
+            {
+                "Referência": "Data de Conferência",
+                "Informação Oficial": dataConferenciaFormatada,
             },
         ];
 
         exportToPDF(
             rows,
-            `declaracao_inexistencia_${modulo}_${anoRef}_sao_tome`,
+            `declaracao_oficial_${modulo}_${anoRef}_sao_tome`,
             `${tipoLabel} — ${tituloFallback || modelo.titulo}`,
             {
                 orgao: orgaoRef,
                 periodo: `${anoRef} (${competenciaRef})`,
-                fonte: "Portal da Transparência — Certidão de Inexistência PNTP 2026",
+                fonte: "Portal da Transparência — Declaração Oficial Cadastrada",
             }
         );
     };
@@ -196,7 +349,6 @@ export default function DeclaracaoInexistenciaCard({
             <div className="h-1.5 w-full bg-gradient-to-r from-[#01b0ef] via-[#38bdf8] to-[#fdb913]" />
 
             <div className={compacto ? "p-5 sm:p-6 space-y-4" : "p-6 sm:p-8 space-y-6"}>
-                {/* Cabeçalho Institucional */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
                     <div className="flex items-start gap-4">
                         <div className="w-12 h-12 rounded-2xl bg-[#eefaff] text-[#01b0ef] border border-[#bae6fd] flex items-center justify-center shrink-0">
@@ -230,9 +382,9 @@ export default function DeclaracaoInexistenciaCard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {declaracao?.arquivoAssinadoUrl && (
+                        {declaracaoValida.arquivoAssinadoUrl && (
                             <a
-                                href={declaracao.arquivoAssinadoUrl}
+                                href={declaracaoValida.arquivoAssinadoUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="px-4 py-2.5 rounded-xl bg-[#fdb913] hover:bg-[#e5a60d] text-slate-900 text-xs font-black flex items-center gap-2 shadow-sm transition cursor-pointer"
@@ -252,14 +404,12 @@ export default function DeclaracaoInexistenciaCard({
                     </div>
                 </div>
 
-                {/* Corpo da Declaração Oficial */}
                 <div className="bg-[#f4fbff] rounded-2xl p-5 sm:p-6 border border-[#d8eef9]">
                     <p className="text-sm sm:text-base text-slate-800 font-medium leading-relaxed">
                         {textoOficial}
                     </p>
                 </div>
 
-                {/* Metadados Auditáveis */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                     <div className="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200/80 flex items-start gap-2.5">
                         <Building2 className="w-4 h-4 text-[#01b0ef] shrink-0 mt-0.5" />
@@ -277,9 +427,12 @@ export default function DeclaracaoInexistenciaCard({
                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
                                 Emissão e Conferência
                             </span>
-                            <span className="font-bold text-slate-800 block">{responsavelRef}</span>
+                            <span className="font-bold text-slate-800 block">
+                                {responsavelRef}
+                                {cargoRef ? ` (${cargoRef})` : ""}
+                            </span>
                             <span className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                                <Calendar className="w-3 h-3" /> Atualizado em {dataFormatada}
+                                <Calendar className="w-3 h-3" /> Emitida em {dataEmissaoFormatada}
                             </span>
                         </div>
                     </div>
@@ -288,7 +441,7 @@ export default function DeclaracaoInexistenciaCard({
                         <Scale className="w-4 h-4 text-[#01b0ef] shrink-0 mt-0.5" />
                         <div>
                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
-                                Fundamento Legal
+                                Fundamentação Legal
                             </span>
                             <span className="font-semibold text-slate-700 leading-snug block">
                                 {fundamentoRef}

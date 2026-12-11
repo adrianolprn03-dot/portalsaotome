@@ -55,8 +55,15 @@ export async function PUT(
             body.competencia !== undefined
                 ? String(body.competencia || "").trim() || null
                 : existing.competencia;
+        const nextSituacaoPublicacao =
+            body.situacaoPublicacao !== undefined &&
+            ["publicado", "rascunho", "arquivado", "vencida"].includes(String(body.situacaoPublicacao))
+                ? String(body.situacaoPublicacao)
+                : existing.situacaoPublicacao;
         const nextAtiva =
-            body.ativa !== undefined ? Boolean(body.ativa) : existing.ativa;
+            body.ativa !== undefined
+                ? Boolean(body.ativa) && nextSituacaoPublicacao === "publicado"
+                : existing.ativa && nextSituacaoPublicacao === "publicado";
         const nextTipoSituacao =
             body.tipoSituacao !== undefined
                 ? body.tipoSituacao === "nao_aplicavel"
@@ -109,6 +116,7 @@ export async function PUT(
                     body.arquivoAssinadoUrl !== undefined
                         ? String(body.arquivoAssinadoUrl || "").trim() || null
                         : existing.arquivoAssinadoUrl,
+                situacaoPublicacao: nextSituacaoPublicacao,
                 ativa: nextAtiva,
                 dataConferencia: new Date(),
             },

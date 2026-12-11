@@ -156,6 +156,8 @@ function ObrasPublicasContent() {
     const [ano, setAno] = useState("");
     const [selectedObra, setSelectedObra] = useState<Obra | null>(null);
     const [abaVisual, setAbaVisual] = useState<"lista" | "graficos">("lista");
+    const [erroConsulta, setErroConsulta] = useState(false);
+    const [retryTick, setRetryTick] = useState(0);
 
     useEffect(() => {
         if (searchParams.get("status")?.toLowerCase() === "paralisada") {
@@ -164,26 +166,45 @@ function ObrasPublicasContent() {
     }, [searchParams]);
 
     useEffect(() => {
+        let ativo = true;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+
         const fetchObras = async () => {
             setLoading(true);
+            setErroConsulta(false);
             try {
                 const query = new URLSearchParams();
                 if (busca) query.set("query", busca);
                 if (status) query.set("status", status);
                 if (ano) query.set("ano", ano);
 
-                const res = await fetch(`/api/obras?${query.toString()}`);
+                const res = await fetch(`/api/obras?${query.toString()}`, {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                setObras(data.items || []);
+                if (ativo) setObras(Array.isArray(data.items) ? data.items : []);
             } catch (error) {
                 console.error("Erro ao buscar obras:", error);
+                if (ativo) {
+                    setObras([]);
+                    setErroConsulta(true);
+                }
             } finally {
-                setLoading(false);
+                clearTimeout(timeoutId);
+                if (ativo) setLoading(false);
             }
         };
         const t = setTimeout(fetchObras, 200);
-        return () => clearTimeout(t);
-    }, [busca, status, ano]);
+        return () => {
+            ativo = false;
+            clearTimeout(t);
+            clearTimeout(timeoutId);
+            controller.abort();
+        };
+    }, [busca, status, ano, retryTick]);
 
     const handleClearFilters = () => {
         setBusca("");
@@ -619,13 +640,14 @@ function ObrasPublicasContent() {
                                         Carregando obras públicas...
                                     </p>
                                 </motion.div>
-                            ) : obras.length === 0 && status === "paralisada" ? (
+                            ) : obras.length === 0 && (erroConsulta || status === "paralisada") ? (
                                 <DeclaracaoInexistenciaCard
                                     modulo="obras_paralisadas"
                                     criterioPntp="10.4"
-                                    exercicio={ano || String(new Date().getFullYear())}
-                                    tituloFallback="Inexistência de Obras Públicas Paralisadas"
-                                    textoFallback={`A ${MUNICIPIO.nomeCompleto} (${MUNICIPIO.uf}), CNPJ nº ${MUNICIPIO.cnpj}, declara formalmente que não possui obras públicas paralisadas no período consultado, mantendo a execução regular dos contratos de engenharia vigentes.`}
+                                    exercicio={ano || undefined}
+                                    erroConsulta={erroConsulta}
+                                    onRetry={() => setRetryTick((t) => t + 1)}
+                                    tituloFallback="Obras Públicas Paralisadas"
                                 />
                             ) : obras.length === 0 ? (
                                 <motion.div

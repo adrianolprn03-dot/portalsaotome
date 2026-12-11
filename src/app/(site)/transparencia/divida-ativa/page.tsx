@@ -44,6 +44,7 @@ export default async function DividaAtivaPage() {
                 .findFirst({
                     where: {
                         ativa: true,
+                        situacaoPublicacao: "publicado",
                         OR: [
                             { modulo: { in: aliases } },
                             ...(criterioEfetivo ? [{ criterioPntp: criterioEfetivo }] : []),

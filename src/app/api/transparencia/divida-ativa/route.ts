@@ -37,59 +37,48 @@ export async function GET(req: NextRequest) {
         const anosPadrao: number[] = [];
         for (let y = anoAtual; y >= 2021; y--) anosPadrao.push(y);
 
-        let rawItems: any[] = [];
-        let todosTributos: string[] = [];
-        let anosBanco: number[] = [];
-        let pendenteMigration = false;
-
-        try {
-            const where: Record<string, any> = {
-                ativo: true,
-                situacaoPublicacao: "publicado",
-            };
-            if (anoNum && !Number.isNaN(anoNum)) {
-                where.exercicio = anoNum;
-            }
-            if (tributo && tributo !== "TODOS") {
-                where.tributo = { equals: tributo, mode: "insensitive" };
-            }
-            if (situacao && situacao !== "TODOS") {
-                where.situacao = { equals: situacao, mode: "insensitive" };
-            }
-            if (q) {
-                where.OR = [
-                    { nomeInscrito: { contains: q, mode: "insensitive" } },
-                    { cpfCnpj: { contains: q, mode: "insensitive" } },
-                    { tributo: { contains: q, mode: "insensitive" } },
-                    { numeroInscricao: { contains: q, mode: "insensitive" } },
-                    { situacao: { contains: q, mode: "insensitive" } },
-                ];
-            }
-
-            const [items, total, facets] = await Promise.all([
-                prisma.dividaAtiva.findMany({
-                    where,
-                    orderBy: [{ exercicio: "desc" }, { valorTotal: "desc" }, { nomeInscrito: "asc" }],
-                    ...(usePagination ? { skip: (pageNum - 1) * limitNum, take: limitNum } : {}),
-                }),
-                prisma.dividaAtiva.count({ where }),
-                prisma.dividaAtiva.findMany({
-                    where: { ativo: true, situacaoPublicacao: "publicado" },
-                    select: { tributo: true, exercicio: true },
-                }),
-            ]);
-
-            rawItems = items;
-            totalCount = total;
-            todosTributos = Array.from(new Set(facets.map((f) => f.tributo).filter(Boolean))).sort((a, b) =>
-                a.localeCompare(b, "pt-BR")
-            );
-            anosBanco = facets.map((f) => f.exercicio);
-        } catch (err) {
-            console.warn("[API DividaAtiva GET] Tabela DividaAtiva pendente de migration:", err);
-            pendenteMigration = true;
-            rawItems = [];
+        const where: Record<string, any> = {
+            ativo: true,
+            situacaoPublicacao: "publicado",
+        };
+        if (anoNum && !Number.isNaN(anoNum)) {
+            where.exercicio = anoNum;
         }
+        if (tributo && tributo !== "TODOS") {
+            where.tributo = { equals: tributo, mode: "insensitive" };
+        }
+        if (situacao && situacao !== "TODOS") {
+            where.situacao = { equals: situacao, mode: "insensitive" };
+        }
+        if (q) {
+            where.OR = [
+                { nomeInscrito: { contains: q, mode: "insensitive" } },
+                { cpfCnpj: { contains: q, mode: "insensitive" } },
+                { tributo: { contains: q, mode: "insensitive" } },
+                { numeroInscricao: { contains: q, mode: "insensitive" } },
+                { situacao: { contains: q, mode: "insensitive" } },
+            ];
+        }
+
+        const [rawItems, total, facets] = await Promise.all([
+            prisma.dividaAtiva.findMany({
+                where,
+                orderBy: [{ exercicio: "desc" }, { valorTotal: "desc" }, { nomeInscrito: "asc" }],
+                ...(usePagination ? { skip: (pageNum - 1) * limitNum, take: limitNum } : {}),
+            }),
+            prisma.dividaAtiva.count({ where }),
+            prisma.dividaAtiva.findMany({
+                where: { ativo: true, situacaoPublicacao: "publicado" },
+                select: { tributo: true, exercicio: true },
+            }),
+        ]);
+
+        totalCount = total;
+        const todosTributos = Array.from(new Set(facets.map((f) => f.tributo).filter(Boolean))).sort((a, b) =>
+            a.localeCompare(b, "pt-BR")
+        );
+        const anosBanco = facets.map((f) => f.exercicio);
+        const pendenteMigration = false;
 
         const anosDisponiveis = Array.from(new Set([...anosPadrao, ...anosBanco])).sort((a, b) => b - a);
 
@@ -142,6 +131,9 @@ export async function GET(req: NextRequest) {
         );
     } catch (error) {
         console.error("[API DividaAtiva GET]", error);
-        return NextResponse.json({ error: "Erro ao consultar Dívida Ativa" }, { status: 500 });
+        return NextResponse.json(
+            { error: "Indisponibilidade temporária ao consultar Dívida Ativa." },
+            { status: 503 }
+        );
     }
 }

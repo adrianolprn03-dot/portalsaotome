@@ -37,21 +37,12 @@ export async function GET(req: NextRequest) {
             ];
         }
 
-        const [declaracaoPorAno, declaracaoFallback, criteriosConfig, unidadesRaw, fila, todasAnosFila] = await Promise.all([
-            anoNumericoValido !== null
-                ? prisma.declaracaoTransparencia.findFirst({
-                      where: {
-                          ativa: true,
-                          exercicio: anoNumericoValido,
-                          OR: [{ modulo: "fila_creches" }, { modulo: "creches" }],
-                      },
-                      orderBy: [{ dataConferencia: "desc" }, { dataEmissao: "desc" }],
-                  })
-                : Promise.resolve(null),
-            prisma.declaracaoTransparencia.findFirst({
+        const [declaracoesAtivas, criteriosConfig, unidadesRaw, fila, todasAnosFila] = await Promise.all([
+            prisma.declaracaoTransparencia.findMany({
                 where: {
                     ativa: true,
-                    OR: [{ modulo: "fila_creches" }, { modulo: "creches" }],
+                    situacaoPublicacao: "publicado",
+                    OR: [{ modulo: "fila_creches" }, { modulo: "creches" }, { criterioPntp: "19.1" }],
                 },
                 orderBy: [{ exercicio: "desc" }, { dataConferencia: "desc" }, { dataEmissao: "desc" }],
             }),
@@ -76,7 +67,14 @@ export async function GET(req: NextRequest) {
             }),
         ]);
 
-        const declaracao = declaracaoPorAno || declaracaoFallback;
+        const declaracao =
+            anoNumericoValido !== null
+                ? declaracoesAtivas.find(
+                      (d) =>
+                          d.exercicio === anoNumericoValido ||
+                          new RegExp(`\\b${anoNumericoValido}\\b`).test(d.competencia || "")
+                  ) || null
+                : declaracoesAtivas[0] || null;
         const anoAtual = Math.max(2026, new Date().getFullYear());
         const anosSet = new Set<number>();
         for (let y = anoAtual; y >= 2021; y--) anosSet.add(y);

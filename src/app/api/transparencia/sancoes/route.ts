@@ -16,67 +16,65 @@ export async function GET(req: NextRequest) {
     try {
         const anoNum = ano && ano !== "TODOS" ? parseInt(ano, 10) : null;
 
-        let items: any[] = [];
-        let total = 0;
-        try {
-            const where: any = {
-                situacaoPublicacao: "publicado",
-            };
-            if (anoNum && !Number.isNaN(anoNum)) {
-                where.ano = anoNum;
-            }
-            if (status && status !== "TODOS") {
-                where.status = { equals: status, mode: "insensitive" };
-            }
-            if (q) {
-                where.OR = [
-                    { razaoSocial: { contains: q, mode: "insensitive" } },
-                    { cpfCnpj: { contains: q, mode: "insensitive" } },
-                    { tipoSancao: { contains: q, mode: "insensitive" } },
-                    { numeroProcesso: { contains: q, mode: "insensitive" } },
-                    { numeroContrato: { contains: q, mode: "insensitive" } },
-                    { fundamentoLegal: { contains: q, mode: "insensitive" } },
-                ];
-            }
-
-            const [rows, count] = await Promise.all([
-                prisma.sancaoAdministrativa.findMany({
-                    where,
-                    orderBy: [{ dataInicio: "desc" }, { criadoEm: "desc" }],
-                    ...(usePagination ? { skip: (pageNum - 1) * limitNum, take: limitNum } : {}),
-                }),
-                prisma.sancaoAdministrativa.count({ where }),
-            ]);
-            items = rows;
-            total = count;
-        } catch (tableErr) {
-            // Fallback seguro caso a migration ainda não tenha sido aplicada no banco remoto
-            console.warn("[API Sancoes GET] Tabela SancaoAdministrativa indisponível:", tableErr);
-            items = [];
+        const where: any = {
+            situacaoPublicacao: "publicado",
+        };
+        if (anoNum && !Number.isNaN(anoNum)) {
+            where.ano = anoNum;
+        }
+        if (status && status !== "TODOS") {
+            where.status = { equals: status, mode: "insensitive" };
+        }
+        if (q) {
+            where.OR = [
+                { razaoSocial: { contains: q, mode: "insensitive" } },
+                { cpfCnpj: { contains: q, mode: "insensitive" } },
+                { tipoSancao: { contains: q, mode: "insensitive" } },
+                { numeroProcesso: { contains: q, mode: "insensitive" } },
+                { numeroContrato: { contains: q, mode: "insensitive" } },
+                { fundamentoLegal: { contains: q, mode: "insensitive" } },
+            ];
         }
 
-        const declaracoes = await prisma.declaracaoTransparencia.findMany({
-            where: {
-                OR: [
-                    {
-                        modulo: {
-                            in: [
-                                "sancoes_administrativas",
-                                "sancoes-administrativas",
-                                "sancoes",
-                                "LICITACAO_SANCAO",
-                                "CONTRATO_PENALIDADE",
-                                "Licitações / Contratos",
-                            ],
+        const [items, total, declaracoesBrutas] = await Promise.all([
+            prisma.sancaoAdministrativa.findMany({
+                where,
+                orderBy: [{ dataInicio: "desc" }, { criadoEm: "desc" }],
+                ...(usePagination ? { skip: (pageNum - 1) * limitNum, take: limitNum } : {}),
+            }),
+            prisma.sancaoAdministrativa.count({ where }),
+            prisma.declaracaoTransparencia.findMany({
+                where: {
+                    OR: [
+                        {
+                            modulo: {
+                                in: [
+                                    "sancoes_administrativas",
+                                    "sancoes-administrativas",
+                                    "sancoes",
+                                    "LICITACAO_SANCAO",
+                                    "CONTRATO_PENALIDADE",
+                                    "Licitações / Contratos",
+                                ],
+                            },
                         },
-                    },
-                    { criterioPntp: "8.7" },
-                ],
-                ativa: true,
-                ...(anoNum && !Number.isNaN(anoNum) ? { exercicio: anoNum } : {}),
-            },
-            orderBy: [{ exercicio: "desc" }, { dataEmissao: "desc" }],
-        });
+                        { criterioPntp: "8.7" },
+                    ],
+                    ativa: true,
+                    situacaoPublicacao: "publicado",
+                },
+                orderBy: [{ exercicio: "desc" }, { dataEmissao: "desc" }],
+            }),
+        ]);
+
+        const declaracoes =
+            anoNum && !Number.isNaN(anoNum)
+                ? declaracoesBrutas.filter(
+                      (d) =>
+                          d.exercicio === anoNum ||
+                          new RegExp(`\\b${anoNum}\\b`).test(d.competencia || "")
+                  )
+                : declaracoesBrutas;
 
         const ativa = declaracoes[0] || null;
         const latestItemDate =
@@ -92,7 +90,7 @@ export async function GET(req: NextRequest) {
                 : ativa?.dataConferencia?.toISOString() || ativa?.dataEmissao?.toISOString() || null;
 
         const headers = new Headers();
-        headers.set("X-Total-Count", String(total || items.length));
+        headers.set("X-Total-Count", String(total));
         if (usePagination) {
             headers.set("X-Page", String(pageNum));
             headers.set("X-Limit", String(limitNum));
@@ -101,13 +99,11 @@ export async function GET(req: NextRequest) {
         return NextResponse.json(
             {
                 items,
-                total: total || items.length,
+                total,
                 declaracoes,
-                possuiInexistenciaOficial: (total || items.length) === 0,
+                possuiInexistenciaOficial: total === 0 && Boolean(ativa),
                 ultimaAtualizacao,
-                textoInexistencia:
-                    ativa?.textoDeclaracao ||
-                    "A Prefeitura Municipal de São Tomé/RN declara formalmente, para fins de atendimento ao Critério 8.7 do PNTP e à Lei nº 14.133/2021, que não possui sanções administrativas vigentes aplicadas a fornecedores, pessoas físicas ou pessoas jurídicas licitantes.",
+                textoInexistencia: ativa?.textoDeclaracao || null,
                 consultasOficiais: [
                     {
                         nome: "CEIS - Cadastro Nacional de Empresas Inidôneas e Suspensas",
@@ -130,6 +126,9 @@ export async function GET(req: NextRequest) {
         );
     } catch (error) {
         console.error("[API Sancoes GET]", error);
-        return NextResponse.json({ error: "Erro ao consultar sanções" }, { status: 500 });
+        return NextResponse.json(
+            { error: "Indisponibilidade temporária ao consultar sanções administrativas." },
+            { status: 503 }
+        );
     }
 }
