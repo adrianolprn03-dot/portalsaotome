@@ -783,7 +783,7 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                     </div>
                 ) : (
                     /* Tabela de Resultados */
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left text-xs">
                             <thead className="bg-[#f4fbff] text-slate-600 uppercase text-[10px] font-bold">
                                 <tr>

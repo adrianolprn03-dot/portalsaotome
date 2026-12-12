@@ -188,7 +188,7 @@ export default function TabelaDiariasPage() {
                             </Link>
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-600">

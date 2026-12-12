@@ -179,7 +179,7 @@ export default function EstagiariosPage() {
                        </div>
                     </div>
                     
-                    <div className="overflow-x-auto min-h-[300px] relative">
+                    <div className="table-scroll min-h-[300px]">
                         {loading && (
                             <div className="absolute inset-0 bg-white/70 flex flex-col items-center justify-center z-10 backdrop-blur-sm">
                                 <FaSpinner className="animate-spin text-pink-500 text-3xl mb-3" />

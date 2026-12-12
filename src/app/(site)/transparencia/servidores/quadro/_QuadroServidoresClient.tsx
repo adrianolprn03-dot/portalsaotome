@@ -144,7 +144,7 @@ export default function QuadroServidoresClient({
                 />
 
                 <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-500/5 border border-slate-100 overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50 text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">

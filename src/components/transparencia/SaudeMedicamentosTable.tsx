@@ -187,7 +187,7 @@ export default function SaudeMedicamentosTable({ medicamentos }: { medicamentos:
                 </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-gray-50 border-b border-gray-100">

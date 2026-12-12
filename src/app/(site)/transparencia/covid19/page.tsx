@@ -152,7 +152,7 @@ export default function Covid19Page() {
                     <div className="w-8 h-1 bg-orange-500 rounded-full" /> Atos Normativos Emergenciais
                 </h2>
                 <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden mb-14">
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left">
                             <thead>
                                 <tr className="bg-gray-50/50 border-b border-gray-100 text-[10px] font-black text-gray-400 uppercase tracking-widest">

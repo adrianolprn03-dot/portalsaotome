@@ -352,7 +352,7 @@ export default function PlanoContratacaoClient() {
                                         </p>
                                     </div>
                                 </div>
-                                <div className="overflow-x-auto max-h-[560px] overflow-y-auto">
+                                <div className="table-scroll max-h-[560px] overflow-y-auto">
                                     <table className="w-full text-left border-collapse">
                                         <thead className="sticky top-0 bg-slate-50 border-b border-slate-200">
                                             <tr>

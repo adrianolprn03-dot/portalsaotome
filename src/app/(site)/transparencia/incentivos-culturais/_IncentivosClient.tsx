@@ -247,7 +247,7 @@ export default function IncentivosClient({
                                 </p>
                             </div>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left text-xs">
                                 <thead className="bg-gray-50 text-[10px] font-black uppercase text-gray-500 border-b border-gray-200">
                                     <tr>

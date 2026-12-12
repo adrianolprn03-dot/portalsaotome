@@ -579,7 +579,7 @@ export default function SiconfiDashboard({ initialTipo = "rreo" }: SiconfiDashbo
                                 {filteredItems.length} registro(s)
                             </span>
                         </div>
-                        <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+                        <div className="table-scroll max-h-[520px] overflow-y-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 z-10">
                                     <tr>

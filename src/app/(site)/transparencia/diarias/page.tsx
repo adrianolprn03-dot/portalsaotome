@@ -470,7 +470,7 @@ export default function DiariasPage() {
                                 className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden"
                             >
                                 {/* Cabeçalho da Tabela */}
-                                <div className="overflow-x-auto">
+                                <div className="table-scroll">
                                     <table className="w-full text-left border-collapse">
                                         <thead>
                                             <tr className="bg-[#f4fbff] border-b border-[#e2e8f0]">

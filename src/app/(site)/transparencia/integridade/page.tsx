@@ -221,7 +221,7 @@ export default function IntegridadePage() {
                     </div>
 
                     <div className="bg-white rounded-[3rem] border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden">
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50/50 border-b border-slate-50">

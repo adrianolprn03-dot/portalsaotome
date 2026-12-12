@@ -258,7 +258,7 @@ export default function PublicEmendasPixPage() {
                                 Emendas PIX Identificadas ({filtered.length})
                             </h2>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left text-xs">
                                 <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-500 border-b border-slate-200">
                                     <tr>

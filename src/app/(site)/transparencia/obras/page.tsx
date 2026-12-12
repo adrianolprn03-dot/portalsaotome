@@ -1017,7 +1017,7 @@ function ObrasPublicasContent() {
                                     </div>
 
                                     {itensContratadosModal.length > 0 ? (
-                                        <div className="overflow-x-auto border border-[#e2e8f0] rounded-xl">
+                                        <div className="table-scroll border border-[#e2e8f0] rounded-xl">
                                             <table className="w-full text-left text-xs">
                                                 <thead className="bg-[#f4fbff] text-slate-700 font-bold uppercase text-[10px]">
                                                     <tr>
@@ -1078,7 +1078,7 @@ function ObrasPublicasContent() {
                                     </div>
 
                                     {medicoesModal.length > 0 ? (
-                                        <div className="overflow-x-auto border border-[#e2e8f0] rounded-xl">
+                                        <div className="table-scroll border border-[#e2e8f0] rounded-xl">
                                             <table className="w-full text-left text-xs">
                                                 <thead className="bg-[#f4fbff] text-slate-700 font-bold uppercase text-[10px]">
                                                     <tr>

@@ -527,7 +527,7 @@ function ContratosContent() {
                                 Nenhum fiscal encontrado para os filtros selecionados.
                             </div>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div className="table-scroll">
                                 <table className="w-full text-left border-collapse">
                                     <thead className="bg-slate-50 border-b border-slate-200">
                                         <tr>

@@ -137,7 +137,7 @@ export default async function DividaAtivaPage() {
                             </a>
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-black uppercase tracking-wider text-slate-500">

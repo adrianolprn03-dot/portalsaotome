@@ -455,7 +455,7 @@ export default function SICRelatoriosClassificadosPage() {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left border-collapse text-sm">
                                 <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-500 border-b border-gray-200">
                                     <tr>

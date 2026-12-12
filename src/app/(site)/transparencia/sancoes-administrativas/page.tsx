@@ -254,7 +254,7 @@ export default function SancoesAdministrativasPage() {
                                 Licitantes / Contratados Sancionados ({items.length})
                             </h3>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left text-xs">
                                 <thead className="bg-slate-50 border-b border-slate-200">
                                     <tr>

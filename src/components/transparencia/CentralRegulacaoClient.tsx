@@ -456,7 +456,7 @@ export default function CentralRegulacaoClient({
                         </span>
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left text-xs md:text-sm">
                             <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                                 <tr>

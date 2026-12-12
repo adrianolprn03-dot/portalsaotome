@@ -48,7 +48,7 @@ export default function CargosSalariosPage() {
                                     <FaFilePdf size={12} /> Lei Completa
                                 </button>
                             </div>
-                            <div className="overflow-x-auto">
+                            <div className="table-scroll">
                                 <table className="w-full text-left">
                                     <thead>
                                         <tr className="bg-gray-50 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">

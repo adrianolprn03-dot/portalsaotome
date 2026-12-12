@@ -334,7 +334,7 @@ export default function ReceitasPage() {
                                             </button>
                                         </div>
                                     ) : (
-                                        <div className="overflow-x-auto rounded-2xl border border-slate-100">
+                                        <div className="table-scroll rounded-2xl border border-slate-100">
                                             <table className="w-full text-left text-xs">
                                                 <thead className="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-100">
                                                     <tr>

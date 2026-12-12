@@ -499,7 +499,7 @@ export default function FilaCrechesPage() {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto">
+                                <div className="table-scroll">
                                     <table className="w-full text-left text-sm">
                                         <thead>
                                             <tr className="bg-gray-50 text-gray-500 text-xs font-bold uppercase tracking-wider border-b border-gray-200">

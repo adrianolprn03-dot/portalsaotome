@@ -157,6 +157,13 @@ export default function LicitacoesClient() {
     const [detalhePncpDocs, setDetalhePncpDocs] = useState<PncpDocResumo[]>([]);
     const [detalheRecarregarKey, setDetalheRecarregarKey] = useState(0);
 
+    // Em telas estreitas, os cartões detalhados mostram todas as informações sem rolagem lateral.
+    useEffect(() => {
+        if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+            setAbaVisual("cartoes");
+        }
+    }, []);
+
     useEffect(() => {
         if (!selectedLicitacao?.id) {
             setDetalhePncpDocs([]);
@@ -751,19 +758,19 @@ export default function LicitacoesClient() {
                                         </motion.div>
                                     ) : abaVisual === "tabela" ? (
                                         <div className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden">
-                                            <div className="overflow-x-auto">
+                                            <div className="table-scroll">
                                                 <table className="w-full text-left border-collapse text-xs">
                                                     <thead>
                                                         <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
-                                                            <th className="py-3.5 px-4">#</th>
-                                                            <th className="py-3.5 px-4">Número / Processo</th>
-                                                            <th className="py-3.5 px-4">Modalidade</th>
-                                                            <th className="py-3.5 px-4">Unidade</th>
-                                                            <th className="py-3.5 px-4 min-w-[260px]">Objeto</th>
-                                                            <th className="py-3.5 px-4">Data</th>
-                                                            <th className="py-3.5 px-4">Valores</th>
-                                                            <th className="py-3.5 px-4">Situação</th>
-                                                            <th className="py-3.5 px-4 text-right">Documentos / Ações</th>
+                                                            <th className="py-3 px-2 w-8">#</th>
+                                                            <th className="py-3 px-2.5 w-[145px]">Número / Processo</th>
+                                                            <th className="py-3 px-2.5 w-[105px]">Modalidade</th>
+                                                            <th className="py-3 px-2.5 w-[135px]">Unidade</th>
+                                                            <th className="py-3 px-2.5 min-w-[220px]">Objeto</th>
+                                                            <th className="py-3 px-2.5 w-[92px]">Data</th>
+                                                            <th className="py-3 px-2.5 w-[135px] text-right">Valores</th>
+                                                            <th className="py-3 px-2.5 w-[105px]">Situação</th>
+                                                            <th className="py-3 px-2.5 w-[135px] text-right">Ações</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody className="divide-y divide-slate-100">
@@ -775,39 +782,39 @@ export default function LicitacoesClient() {
                                                             const docsTotal = l._count?.pncpDocumentos || 0;
                                                             return (
                                                                 <tr key={l.id} className="hover:bg-[#f4fbff]/70 transition-colors align-top">
-                                                                    <td className="py-4 px-4 font-bold text-slate-500 tabular-nums">{seq}</td>
-                                                                    <td className="py-4 px-4 whitespace-nowrap">
-                                                                        <div className="font-black text-slate-900 text-sm">{l.numero}</div>
-                                                                        <div className="text-[11px] text-slate-500 font-semibold">
+                                                                    <td className="py-3.5 px-2 font-bold text-slate-500 tabular-nums">{seq}</td>
+                                                                    <td className="py-3.5 px-2.5">
+                                                                        <div className="font-black text-slate-900 text-xs sm:text-[13px] leading-snug">{l.numero}</div>
+                                                                        <div className="text-[11px] text-slate-500 font-semibold leading-snug">
                                                                             Ano {l.ano}{l.numeroProcesso && l.numeroProcesso !== l.numero ? ` · Proc. ${l.numeroProcesso}` : ""}
                                                                         </div>
                                                                         <div className="mt-1 flex flex-wrap items-center gap-1">
                                                                             {l.numeroControlePncp ? (
-                                                                                <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
+                                                                                <span className="inline-block px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
                                                                                     PNCP
                                                                                 </span>
                                                                             ) : (
-                                                                                <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
+                                                                                <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
                                                                                     Municipal
                                                                                 </span>
                                                                             )}
                                                                         </div>
                                                                         {l.numeroControlePncp && (
-                                                                            <div className="mt-1 text-[10px] font-mono text-slate-400">
+                                                                            <div className="mt-1 text-[9px] font-mono text-slate-400 break-all leading-tight">
                                                                                 {l.numeroControlePncp}
                                                                             </div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-4 px-4 font-bold text-slate-800 max-w-[160px]">
+                                                                    <td className="py-3.5 px-2.5 font-bold text-slate-800 leading-snug">
                                                                         {modalidadeLabel[l.modalidade] || l.modalidade}
                                                                     </td>
-                                                                    <td className="py-4 px-4 text-slate-700 font-medium max-w-[190px]">
+                                                                    <td className="py-3.5 px-2.5 text-slate-700 font-medium leading-snug">
                                                                         {unidadeTexto}
                                                                     </td>
-                                                                    <td className="py-4 px-4 text-slate-700 max-w-[340px]" title={l.objeto}>
-                                                                        <p className="line-clamp-3 leading-relaxed">{l.objeto}</p>
+                                                                    <td className="py-3.5 px-2.5 text-slate-700">
+                                                                        <p className="leading-relaxed whitespace-pre-line">{l.objeto}</p>
                                                                     </td>
-                                                                    <td className="py-4 px-4 whitespace-nowrap tabular-nums">
+                                                                    <td className="py-3.5 px-2.5 whitespace-nowrap tabular-nums">
                                                                         <div className="font-bold text-slate-900">
                                                                             {dataRef ? new Date(dataRef).toLocaleDateString("pt-BR") : "—"}
                                                                         </div>
@@ -815,32 +822,32 @@ export default function LicitacoesClient() {
                                                                             <div className="text-[10px] text-slate-500 uppercase font-bold">{dataLabel}</div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-4 px-4 whitespace-nowrap tabular-nums">
-                                                                        <div className="font-bold text-slate-900">
+                                                                    <td className="py-3.5 px-2.5 text-right tabular-nums">
+                                                                        <div className="font-bold text-slate-900 whitespace-nowrap">
                                                                             {formatarMoeda(l.valorEstimado ?? l.valor)}
                                                                         </div>
                                                                         {l.valorHomologado !== null && l.valorHomologado !== undefined && (
-                                                                            <div className="text-[11px] font-bold text-emerald-700 mt-0.5">
+                                                                            <div className="text-[11px] font-bold text-emerald-700 mt-0.5 whitespace-nowrap">
                                                                                 Homolog.: {formatarMoeda(l.valorHomologado)}
                                                                             </div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-4 px-4 whitespace-nowrap">
-                                                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${statusConfig[l.status]?.cor || "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                                                                    <td className="py-3.5 px-2.5">
+                                                                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black uppercase border ${statusConfig[l.status]?.cor || "bg-slate-50 text-slate-600 border-slate-200"}`}>
                                                                             {statusConfig[l.status]?.label || l.status}
                                                                         </span>
                                                                         {l.situacaoPncp && l.situacaoPncp.toLowerCase() !== (statusConfig[l.status]?.label || l.status).toLowerCase() && (
-                                                                            <div className="mt-1 text-[10px] text-slate-500 font-semibold">
+                                                                            <div className="mt-1 text-[10px] text-slate-500 font-semibold leading-snug">
                                                                                 {l.situacaoPncp}
                                                                             </div>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-4 px-4 text-right whitespace-nowrap">
+                                                                    <td className="py-3.5 px-2.5 text-right">
                                                                         <div className="flex flex-col items-end gap-1.5">
-                                                                            <div className="flex items-center gap-1.5">
+                                                                            <div className="flex flex-wrap items-center justify-end gap-1">
                                                                                 <a
                                                                                     href={`/transparencia/licitacoes/${l.id}`}
-                                                                                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-800 transition-colors"
+                                                                                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-800 transition-colors whitespace-nowrap"
                                                                                 >
                                                                                     Detalhes
                                                                                 </a>
@@ -855,7 +862,7 @@ export default function LicitacoesClient() {
                                                                                     numeroControlePncp={l.numeroControlePncp}
                                                                                     quantidadeDocumentos={docsTotal}
                                                                                     buttonLabel={docsTotal > 0 ? `Anexos (${docsTotal})` : "Anexos"}
-                                                                                    buttonClassName="px-3 py-1.5 rounded-lg bg-[#e6f8ff] text-[#01b0ef] border border-[#bae6fd] text-[10px] font-bold hover:bg-[#d1f2ff] transition-colors"
+                                                                                    buttonClassName="px-2.5 py-1.5 rounded-lg bg-[#e6f8ff] text-[#01b0ef] border border-[#bae6fd] text-[10px] font-bold hover:bg-[#d1f2ff] transition-colors whitespace-nowrap"
                                                                                 />
                                                                             </div>
                                                                             {l.linkPncp && (
@@ -863,7 +870,7 @@ export default function LicitacoesClient() {
                                                                                     href={l.linkPncp}
                                                                                     target="_blank"
                                                                                     rel="noopener noreferrer"
-                                                                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"
+                                                                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline whitespace-nowrap"
                                                                                 >
                                                                                     Ver no PNCP <FaExternalLinkAlt size={9} />
                                                                                 </a>

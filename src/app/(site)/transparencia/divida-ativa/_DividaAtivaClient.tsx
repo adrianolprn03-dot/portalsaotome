@@ -275,7 +275,7 @@ export default function DividaAtivaClient({
                             Emitir DAM / Regularizar <FaExternalLinkAlt size={10} />
                         </a>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left border-collapse text-sm">
                             <thead className="bg-slate-50 text-[11px] font-black uppercase text-slate-500 border-b border-slate-200">
                                 <tr>

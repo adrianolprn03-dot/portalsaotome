@@ -174,7 +174,7 @@ export default function TerceirizadosPage() {
                                 <p className="text-slate-500 font-medium">Dados conforme contratos de prestação de serviços vigentes.</p>
                             </div>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-slate-50 text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">

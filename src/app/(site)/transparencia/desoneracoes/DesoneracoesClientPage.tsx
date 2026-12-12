@@ -215,7 +215,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
                                 Relação de Beneficiários e Desonerações ({filteredItems.length})
                             </h2>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="bg-gray-50/70 border-b border-gray-100 text-[10px] font-black text-gray-500 uppercase tracking-widest">

@@ -470,7 +470,7 @@ export default function UnidadesSaudeCatalog({
                                             Escala detalhada em atualização junto à Secretaria Municipal de Saúde.
                                         </div>
                                     ) : (
-                                        <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                                        <div className="table-scroll rounded-2xl border border-slate-200">
                                             <table className="w-full text-left text-xs md:text-sm">
                                                 <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                                                     <tr>

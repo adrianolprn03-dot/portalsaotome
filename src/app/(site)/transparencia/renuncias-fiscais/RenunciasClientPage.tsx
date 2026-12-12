@@ -266,7 +266,7 @@ export default function RenunciasClientPage({ initialData }: { initialData: Renu
                                         </span>
                                     </div>
                                 </div>
-                                <div className="overflow-x-auto">
+                                <div className="table-scroll">
                                     <table className="w-full text-left text-xs">
                                         <thead>
                                             <tr className="border-b border-gray-100 text-[10px] font-black text-gray-500 uppercase tracking-widest bg-white">

@@ -483,7 +483,7 @@ export default function DespesasPage() {
                             </motion.div>
                         ) : (
                             /* Tabela */
-                            <div className="overflow-x-auto">
+                            <div className="table-scroll">
                                 <table className="w-full text-left text-xs">
                                     <thead className="bg-[#F8FAFC] text-slate-600 uppercase font-bold border-b border-[#e2e8f0]">
                                         <tr>

@@ -185,7 +185,7 @@ export default function EmendaPixClientPage({ initialData }: { initialData: Emen
                     </AnimatePresence>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="table-scroll">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-gray-50/50">

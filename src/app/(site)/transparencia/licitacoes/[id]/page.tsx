@@ -322,7 +322,7 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                 {lic.itens.length > 0 && (
                     <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
                         <h2 className="text-base font-black text-slate-900">Itens e Resultados Homologados ({lic.itens.length})</h2>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">

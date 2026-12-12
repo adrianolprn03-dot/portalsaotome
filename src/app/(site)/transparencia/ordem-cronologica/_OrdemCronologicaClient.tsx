@@ -174,7 +174,7 @@ export default function OrdemCronologicaClient() {
 
                 {/* Tabela */}
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className="table-scroll">
                         <table className="w-full text-left" aria-label="Ordem cronológica de pagamentos">
                             <thead>
                                 <tr className="bg-gray-50/50 border-b border-gray-100 text-[9px] font-black text-gray-400 uppercase tracking-widest">

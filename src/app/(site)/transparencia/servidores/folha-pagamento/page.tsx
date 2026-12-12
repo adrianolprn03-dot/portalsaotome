@@ -437,7 +437,7 @@ export default function FolhaPagamentoPage() {
                             </div>
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                             <AnimatePresence>
                                 {loading && (
                                     <motion.div 

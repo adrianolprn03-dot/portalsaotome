@@ -168,7 +168,7 @@ export default function AcessibilidadePage() {
                         <div className="w-10 h-1 bg-primary-600 rounded-full" />
                         <h2 className="text-2xl font-black text-primary-900 uppercase tracking-tighter">Normas e Legislação</h2>
                     </div>
-                    <div className="bg-white rounded-[3rem] border border-gray-100 shadow-xl overflow-hidden">
+                    <div className="bg-white rounded-[3rem] border border-gray-100 shadow-xl table-scroll">
                         <table className="w-full">
                             <thead>
                                 <tr className="bg-gray-50 border-b border-gray-100">
