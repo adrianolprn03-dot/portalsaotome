@@ -90,7 +90,7 @@ export default function TabelaDiariasPage() {
         <div className="min-h-screen bg-[#f4fbff] pb-20">
             <PageHeader
                 title="Tabela de Valores de Diárias"
-                subtitle="Valores oficiais de diárias dentro do Estado, fora do Estado e situação quanto a deslocamentos fora do país, com série histórica (Critério PNTP 7.2)."
+                subtitle="Valores oficiais de diárias dentro do Estado, fora do Estado e situação quanto a deslocamentos fora do país, com série histórica."
                 breadcrumbs={[
                     { label: "Transparência", href: "/transparencia" },
                     { label: "Diárias e Passagens", href: "/transparencia/diarias" },

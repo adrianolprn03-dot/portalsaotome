@@ -16,7 +16,7 @@ type Noticia = {
 const defaultNoticias: Noticia[] = [
     {
         id: "1",
-        titulo: "Prefeitura Municipal de São Tomé atualiza Portal da Transparência conforme PNTP 2026",
+        titulo: "Prefeitura Municipal de São Tomé moderniza o Portal da Transparência",
         resumo: "Nova plataforma garante transparência ativa, controle social e acesso simplificado aos atos oficiais e finanças municipais.",
         imagem: "/images/hero-bg.jpg",
         publicadoEm: new Date().toISOString(),

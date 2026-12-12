@@ -210,7 +210,7 @@ export default function PlanoContratacaoClient() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Plano de Contratações Anual (PCA / PAC)"
-                subtitle="Planejamento anual de compras e contratações públicas (Art. 12, VII da Lei nº 14.133/2021 e Critério PNTP 8.6)."
+                subtitle="Planejamento anual de compras e contratações públicas (Art. 12, VII da Lei nº 14.133/2021)."
                 variant="premium"
                 icon={<FaListUl />}
                 breadcrumbs={[

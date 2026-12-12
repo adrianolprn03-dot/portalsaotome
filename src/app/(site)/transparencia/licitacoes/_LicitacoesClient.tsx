@@ -10,7 +10,7 @@ import {
 import {
     FaMagnifyingGlass, FaRotate,
     FaCircleExclamation, FaBuildingColumns,
-    FaShieldHalved, FaArrowTrendUp, FaFileLines, FaChartLine, FaChartPie
+    FaArrowTrendUp, FaFileLines, FaChartLine, FaChartPie
 } from "react-icons/fa6";
 import {
     BarChart,
@@ -372,50 +372,47 @@ export default function LicitacoesClient() {
                 variants={containerVariants}
                 className="site-container py-12 -mt-16 relative z-30"
             >
-                {/* Atalhos Rápidos PNTP 2026 (Dimensão 8: Critérios 8.1 a 8.7) */}
+                {/* Atalhos Rápidos */}
                 <motion.div variants={itemVariants} className="bg-white/95 backdrop-blur-xl rounded-2xl border border-[#e2e8f0] p-4 mb-8 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-3 py-1 rounded-lg bg-[#01b0ef]/10 text-[#01b0ef] text-[10px] font-black uppercase tracking-wider">
-                            PNTP 2026 · Base Única
-                        </span>
                         <button
                             type="button"
                             onClick={() => setTipoContratacaoFiltro("")}
                             className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            Todos os Processos (8.1)
+                            Todos os Processos
                         </button>
                         <button
                             type="button"
                             onClick={() => setTipoContratacaoFiltro("licitacao")}
                             className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "licitacao" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            Licitações (8.1–8.3)
+                            Licitações
                         </button>
                         <button
                             type="button"
                             onClick={() => setTipoContratacaoFiltro("dispensa")}
                             className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "dispensa" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            Dispensas (8.4)
+                            Dispensas
                         </button>
                         <button
                             type="button"
                             onClick={() => setTipoContratacaoFiltro("inexigibilidade")}
                             className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition-colors ${tipoContratacaoFiltro === "inexigibilidade" ? "bg-[#01b0ef] text-white border-[#01b0ef]" : "bg-white text-slate-700 border-slate-200 hover:border-[#01b0ef] hover:text-[#01b0ef]"}`}
                         >
-                            Inexigibilidades (8.4)
+                            Inexigibilidades
                         </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <a href="/transparencia/atas-registro" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
-                            Atas / SRP (8.5)
+                            Atas de Registro de Preços
                         </a>
                         <a href="/transparencia/plano-contratacao" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
-                            PCA (8.6)
+                            Plano de Contratações
                         </a>
                         <a href="/transparencia/sancoes-administrativas" className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#01b0ef] hover:text-[#01b0ef] transition-colors">
-                            Sanções (8.7)
+                            Sanções Administrativas
                         </a>
                     </div>
                 </motion.div>
@@ -430,10 +427,7 @@ export default function LicitacoesClient() {
                                 <div className="flex flex-wrap items-center gap-3 mb-6">
                                     <span className="flex items-center gap-1.5 px-3 py-1 bg-[#e6f8ff] text-[#01b0ef] rounded-lg text-[11px] font-black uppercase tracking-wider border border-[#e2e8f0]">
                                         <div className="w-2 h-2 rounded-full bg-[#01b0ef] animate-pulse" />
-                                        Base Única Unificada
-                                    </span>
-                                    <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[11px] font-black uppercase tracking-wider border border-emerald-100">
-                                        <FaShieldHalved size={11} /> PNTP 2026 (8.1–8.7)
+                                        Acervo Unificado de Contratações
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -484,10 +478,10 @@ export default function LicitacoesClient() {
                                     <FaGavel />
                                 </div>
                                 <h4 className="text-lg font-black text-slate-900 tracking-tight mb-2">
-                                    Base Única de Contratações
+                                    Base Unificada de Contratações
                                 </h4>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Acervo consolidado sem duplicidades reunindo publicações oficiais do PNCP e o histórico municipal conciliado, em conformidade com a Lei 14.133/2021 e PNTP 2026 (8.1 a 8.7).
+                                    Acervo consolidado sem duplicidades reunindo publicações oficiais do PNCP e o histórico municipal conciliado, em conformidade com a Lei nº 14.133/2021.
                                 </p>
                             </div>
                             <div className="pt-5 border-t border-[#e2e8f0] flex items-center justify-between text-xs font-bold text-slate-600">
@@ -615,7 +609,7 @@ export default function LicitacoesClient() {
                         </TransparencyFilters>
                     </motion.div>
 
-                    {/* View Mode Switcher: Tabela PNTP 8.1 vs Cartões vs Gráficos */}
+                    {/* View Mode Switcher: Tabela vs Cartões vs Gráficos */}
                     <div className="flex flex-wrap bg-white p-1 rounded-xl border border-[#e2e8f0] w-fit mb-8 shadow-sm gap-1">
                         <button
                             type="button"
@@ -625,7 +619,7 @@ export default function LicitacoesClient() {
                                 : "text-slate-600 hover:text-[#01b0ef]"
                                 }`}
                         >
-                            <FaTable size={13} /> Tabela PNTP ({totalRegistros})
+                            <FaTable size={13} /> Tabela ({totalRegistros})
                         </button>
                         <button
                             type="button"
@@ -1087,7 +1081,7 @@ export default function LicitacoesClient() {
                     <div className="mt-20 text-center">
                         <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em] leading-[2] max-w-2xl mx-auto">
                             PORTAL DE LICITAÇÕES • PREFEITURA DE SÃO TOMÉ/RN <br />
-                            <span className="opacity-40 font-bold italic">Processamento eletrônico em conformidade com as diretrizes do PNCP e PNTP.</span>
+                            <span className="opacity-40 font-bold italic">Dados integrados ao Portal Nacional de Contratações Públicas (PNCP).</span>
                         </p>
                     </div>
                 </motion.div>
@@ -1148,7 +1142,7 @@ export default function LicitacoesClient() {
                                     </h4>
                                     {selectedLicitacao.adesaoArp ? (
                                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                                            Ata de Adesão / Carona (PNTP)
+                                            Ata de Adesão / Carona
                                         </span>
                                     ) : selectedLicitacao.ataRegistroPreco ? (
                                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
@@ -1162,7 +1156,7 @@ export default function LicitacoesClient() {
                                     <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 mb-4 flex items-center justify-between">
                                         <div>
                                             <span className="text-[10px] font-black uppercase text-blue-800 tracking-wider block">
-                                                Critério PNTP • Instrumento Convocatório
+                                                Instrumento Convocatório
                                             </span>
                                             <span className="font-bold text-slate-800 text-xs">Íntegra do Edital de Licitação / Termo Convocatório</span>
                                         </div>

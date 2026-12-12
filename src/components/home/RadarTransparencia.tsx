@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-    ExternalLink,
     CheckCircle2,
     ShieldCheck,
     BarChart3,
@@ -11,8 +10,6 @@ import {
 } from "lucide-react";
 
 export default function RadarTransparencia({ embedded = false }: { embedded?: boolean } = {}) {
-    const radarUrl = "https://radardatransparencia.atricon.org.br/index.html";
-
     const pilares = [
         { label: "Transparência Ativa", sub: "Receitas, Despesas e LRF" },
         { label: "Acesso à Informação", sub: "e-SIC e Ouvidoria Integrados" },
@@ -35,7 +32,7 @@ export default function RadarTransparencia({ embedded = false }: { embedded?: bo
                     <div className="lg:col-span-7 space-y-6">
                         <div className="section-eyebrow">
                             <ShieldCheck size={14} className="text-[#01b0ef]" />
-                            <span>PNTP 2026 • ATRICON &amp; Tribunais de Contas</span>
+                            <span>Transparência Pública • Controle Social</span>
                         </div>
 
                         <h2 className="section-title">
@@ -44,7 +41,7 @@ export default function RadarTransparencia({ embedded = false }: { embedded?: bo
                         </h2>
 
                         <p className="text-slate-600 text-base leading-relaxed max-w-2xl">
-                            O Radar da Transparência Pública avalia o cumprimento da Lei de Acesso à Informação (Lei nº 12.527/2011) e da Lei de Responsabilidade Fiscal em todos os municípios brasileiros. São Tomé mantém dados estruturados, atualizados e auditáveis.
+                            A Prefeitura Municipal de São Tomé disponibiliza informações públicas em cumprimento à Lei de Acesso à Informação (Lei nº 12.527/2011) e à Lei de Responsabilidade Fiscal, mantendo dados estruturados, atualizados e acessíveis ao cidadão.
                         </p>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
@@ -71,17 +68,15 @@ export default function RadarTransparencia({ embedded = false }: { embedded?: bo
 
                         <div className="flex flex-wrap gap-3.5 pt-3">
                             <Link
-                                href={radarUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                href="/transparencia"
                                 className="btn-primary"
                             >
-                                <span>Consultar Radar ATRICON</span>
-                                <ExternalLink size={15} />
+                                <span>Acessar Portal da Transparência</span>
+                                <ArrowRight size={15} />
                             </Link>
 
-                            <Link href="/transparencia/radar" className="btn-secondary">
-                                <span>Painel de Governança PNTP</span>
+                            <Link href="/servicos/esic" className="btn-secondary">
+                                <span>Solicitar Informação (e-SIC)</span>
                                 <ArrowRight size={15} />
                             </Link>
                         </div>
@@ -100,15 +95,15 @@ export default function RadarTransparencia({ embedded = false }: { embedded?: bo
                                         </div>
                                         <div>
                                             <div className="text-xs font-bold text-[#01b0ef] uppercase tracking-wider">
-                                                Matriz de Conformidade
+                                                Portal Oficial
                                             </div>
                                             <h3 className="font-heading text-lg font-extrabold text-slate-900">
-                                                Programa Nacional • PNTP
+                                                Acesso à Informação
                                             </h3>
                                         </div>
                                     </div>
                                     <span className="px-3 py-1 rounded-full bg-[#fdb913] text-slate-900 font-mono text-xs font-extrabold">
-                                        Ciclo 2026
+                                        Atualizado
                                     </span>
                                 </div>
 
@@ -135,9 +130,9 @@ export default function RadarTransparencia({ embedded = false }: { embedded?: bo
                                 </div>
 
                                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                                    <span>Auditado pela Controladoria Geral</span>
+                                    <span>Controladoria Geral do Município</span>
                                     <span className="font-mono font-bold text-[#01b0ef]">
-                                        TCE/RN • ATRICON
+                                        LAI · LRF
                                     </span>
                                 </div>
                             </div>

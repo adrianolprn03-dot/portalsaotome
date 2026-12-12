@@ -7,7 +7,7 @@ import PlanoEducacaoClientPage from "@/components/transparencia/PlanoEducacaoCli
 export const metadata: Metadata = {
     title: "Plano de Educação e Relatórios de Resultados | Transparência",
     description:
-        "Plano Municipal de Educação (PME) e Relatórios de Monitoramento e Resultados com série histórica e exportação (Cartilha PNTP 2026 - Item 19.1).",
+        "Plano Municipal de Educação (PME) e Relatórios de Monitoramento e Resultados com série histórica e exportação.",
 };
 
 export default async function PlanoEducacaoPage() {

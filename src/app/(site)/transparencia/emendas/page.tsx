@@ -55,8 +55,7 @@ export default async function EmendasTransparencyPage() {
                     <div className="flex-1 text-center md:text-left">
                         <h2 className="text-xl font-black text-slate-800 uppercase tracking-tighter mb-2">Monitoramento Federativo</h2>
                         <p className="text-slate-500 leading-relaxed font-medium text-sm">
-                            Em conformidade com o <span className="text-blue-600 font-bold">Programa Nacional de Transparência Pública (PNTP)</span>, 
-                            apresentamos os dados integrados do Portal da Transparência Federal e Transferegov.
+                            Em atendimento à legislação de transparência pública, apresentamos os dados integrados do Portal da Transparência Federal e Transferegov.
                         </p>
                     </div>
                     {ultimaImportacao && (

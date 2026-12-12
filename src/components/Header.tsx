@@ -49,7 +49,7 @@ const navItems: NavItem[] = [
         label: "Transparência",
         hasDropdown: true,
         children: [
-            { label: "Portal da Transparência", desc: "Central completa PNTP 2026", href: "/transparencia" },
+            { label: "Portal da Transparência", desc: "Acesso centralizado às informações públicas", href: "/transparencia" },
             { label: "Receitas e Despesas", desc: "Execução financeira em tempo real", href: "/transparencia/despesas" },
             { label: "Licitações e Editais", desc: "Certames, pregões e dispensas", href: "/transparencia/licitacoes" },
             { label: "Contratos e Atas SRP", desc: "Instrumentos celebrados e aditivos", href: "/transparencia/contratos" },
@@ -57,7 +57,6 @@ const navItems: NavItem[] = [
             { label: "Servidores e Folha", desc: "Quadro funcional e remunerações", href: "/transparencia/servidores" },
             { label: "Legislação Municipal", desc: "Leis, decretos e portarias", href: "/transparencia/legislacao" },
             { label: "Dados Abertos", desc: "Catálogo em CSV, JSON e API", href: "/transparencia/dados-abertos" },
-            { label: "Radar PNTP 2026", desc: "Índice de transparência ATRICON", href: "/transparencia/radar" },
         ],
     },
     {

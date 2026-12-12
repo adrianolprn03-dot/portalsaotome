@@ -119,7 +119,7 @@ export default function DividaAtivaClient({
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "3.3 — Lista de Inscritos em Dívida Ativa",
+                          "Assunto": "Lista de Inscritos em Dívida Ativa",
                           "Situação": "INEXISTÊNCIA FORMALMENTE DECLARADA",
                           "Órgão Responsável": declaracaoInicial.orgaoResponsavel,
                           "Responsável": declaracaoInicial.responsavelNome,
@@ -131,7 +131,7 @@ export default function DividaAtivaClient({
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "3.3 — Lista de Inscritos em Dívida Ativa",
+                          "Assunto": "Lista de Inscritos em Dívida Ativa",
                           "Situação": "INFORMAÇÃO PENDENTE DE PUBLICAÇÃO",
                           "Observação":
                               "Não existem registros publicados nem declaração oficial de inexistência cadastrada para o período selecionado.",
@@ -139,7 +139,7 @@ export default function DividaAtivaClient({
                   ];
 
         const filename = `divida_ativa_inscritos_${ano.toLowerCase()}_saotome`;
-        const title = `Lista de Inscritos em Dívida Ativa Municipal – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (Critério PNTP 3.3)`;
+        const title = `Lista de Inscritos em Dívida Ativa Municipal – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: title,
             fonte: "Secretaria Municipal de Finanças e Tributação",
@@ -263,7 +263,7 @@ export default function DividaAtivaClient({
                                 Relação Nominal de Inscritos em Dívida Ativa ({itens.length})
                             </h2>
                             <p className="text-xs text-slate-500">
-                                Em conformidade com o Critério PNTP 3.3 e proteção de dados pessoais (LGPD).
+                                Informações disponibilizadas em conformidade com a legislação vigente e proteção de dados pessoais (LGPD).
                             </p>
                         </div>
                         <a

@@ -73,14 +73,14 @@ export default async function RelatoriosPage() {
         {
             titulo: "RREO - Relatório Resumido da Execução Orçamentária",
             descricao:
-                "Demonstra o cumprimento das metas fiscais e a execução do orçamento municipal (Critério Essencial 11.6).",
+                "Demonstra o cumprimento das metas fiscais e a execução do orçamento municipal.",
             hrefVerTodos: "/transparencia/lrf?tab=RREO",
             arquivos: rreoList,
         },
         {
             titulo: "RGF - Relatório de Gestão Fiscal",
             descricao:
-                "Apresenta o equilíbrio entre as receitas, despesas com pessoal e dívida pública (Critério Essencial 11.5).",
+                "Apresenta o equilíbrio entre as receitas, despesas com pessoal e dívida pública.",
             hrefVerTodos: "/transparencia/lrf?tab=RGF",
             arquivos: rgfList,
         },

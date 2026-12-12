@@ -15,14 +15,13 @@ export default function IncentivosCulturaisExportPanel({ exercicioAno }: { exerc
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
                 <div className="space-y-3 max-w-2xl">
                     <div className="inline-flex items-center gap-2 bg-[#fdb913] text-slate-900 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm">
-                        <FaLockOpen size={10} /> Formatos Abertos e Editáveis – PNTP 2026
+                        <FaLockOpen size={10} /> Formatos Abertos e Editáveis
                     </div>
                     <h3 className="text-2xl font-black tracking-tight uppercase">
                         Gravação de Dados em Formatos Editáveis
                     </h3>
                     <p className="text-white/95 text-xs font-medium leading-relaxed">
-                        Em integral conformidade com os critérios da <strong className="text-white font-bold">Cartilha de Transparência Pública PNTP 2026</strong>, 
-                        disponibilizamos o download integral das informações de incentivos e editais culturais em arquivos de dados abertos, processáveis e editáveis por software de planilha ou análise automatizada.
+                        Disponibilizamos o download integral das informações de incentivos e editais culturais em arquivos de dados abertos, processáveis e editáveis por software de planilha ou análise automatizada.
                     </p>
                 </div>
 
@@ -70,11 +69,11 @@ export default function IncentivosCulturaisExportPanel({ exercicioAno }: { exerc
                 </div>
             </div>
 
-            {/* Rodapé Informativo PNTP */}
+            {/* Rodapé Informativo */}
             <div className="mt-6 pt-6 border-t border-purple-800/30 flex items-center justify-between text-[10px] font-bold text-purple-300/60">
                 <span className="flex items-center gap-1.5">
                     <FaCheckCircle className="text-emerald-400 text-xs" />
-                    Padrão de Dados Abertos e Gravação Editável PNTP Atendido (Exercício {exercicioAno})
+                    Dados abertos em formatos editáveis disponíveis para download (Exercício {exercicioAno})
                 </span>
                 <span className="hidden sm:inline-block">Prefeitura Municipal de São Tomé / RN</span>
             </div>

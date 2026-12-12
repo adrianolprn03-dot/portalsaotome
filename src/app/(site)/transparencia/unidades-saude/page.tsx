@@ -10,7 +10,7 @@ import { getUnidadesSaudeAtivas } from "@/lib/unidades-server";
 export const metadata: Metadata = {
     title: "Unidades de Saúde, Serviços e Profissionais | Portal da Transparência",
     description:
-        "Rede municipal de saúde (UBS e UMS): localização, horários, serviços prestados, especialidades médicas e escalas de profissionais (PNTP 2026 - Item 18.2).",
+        "Rede municipal de saúde (UBS e UMS): localização, horários, serviços prestados, especialidades médicas e escalas de profissionais.",
 };
 
 export default async function TransparenciaUnidadesSaudePage() {
@@ -20,7 +20,7 @@ export default async function TransparenciaUnidadesSaudePage() {
         <div className="bg-[#f4fbff] min-h-screen pb-16">
             <PageHeader
                 title="Unidades de Saúde, Serviços e Equipes"
-                subtitle="Transparência da Rede Municipal de Saúde (SUS): horários de atendimento, serviços ofertados, especialidades, médicos, enfermeiros, dentistas e locais (Cartilha PNTP 2026 - Item 18.2)."
+                subtitle="Transparência da Rede Municipal de Saúde (SUS): horários de atendimento, serviços ofertados, especialidades, médicos, enfermeiros, dentistas e locais."
                 icon={<FaHospitalAlt />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },

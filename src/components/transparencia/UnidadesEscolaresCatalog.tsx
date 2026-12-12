@@ -83,7 +83,7 @@ export default function UnidadesEscolaresCatalog({
 
         const filename = "unidades_escolares_e_creches_saotome";
         const meta = {
-            titulo: "Relação de Unidades Escolares, Creches, Etapas e Horários (PNTP 19.2)",
+            titulo: "Relação de Unidades Escolares, Creches, Etapas e Horários",
             fonte: "Secretaria Municipal de Educação",
             filtros: `Filtro=${tipoFiltro}${busca ? `, Busca=${busca}` : ""}`,
         };
@@ -106,7 +106,7 @@ export default function UnidadesEscolaresCatalog({
                         <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black uppercase tracking-wider">
-                                    PNTP 2026 • Critério 19.2
+                                    Educação Infantil
                                 </span>
                                 {declaracao && (
                                     <span className="text-xs font-bold text-emerald-900">
@@ -158,7 +158,7 @@ export default function UnidadesEscolaresCatalog({
                         href="/transparencia/plano-educacao"
                         className="font-bold underline hover:text-emerald-700 inline-flex items-center gap-1"
                     >
-                        <FaBookOpen size={11} /> Consultar PME e Relatório de Resultados (19.1)
+                        <FaBookOpen size={11} /> Consultar PME e Relatório de Resultados
                     </Link>
                 </div>
             </div>

@@ -247,7 +247,7 @@ export default function SiconfiDashboard({ initialTipo = "rreo" }: SiconfiDashbo
                                 </span>
                             </div>
                             <p className="text-xs text-slate-600 font-medium mt-0.5">
-                                Dados homologados do <strong>{tipo.toUpperCase()}</strong> ({tipo === "rreo" ? "Critério Essencial 11.6" : "Critério Essencial 11.5"}) consultados diretamente na base oficial da STN.
+                                Dados homologados do <strong>{tipo.toUpperCase()}</strong> consultados diretamente na base oficial da STN.
                             </p>
                         </div>
                     </div>
@@ -267,7 +267,7 @@ export default function SiconfiDashboard({ initialTipo = "rreo" }: SiconfiDashbo
                                         : "text-slate-700 hover:text-slate-900"
                                 }`}
                             >
-                                RREO (11.6)
+                                RREO
                             </button>
                             <button
                                 type="button"
@@ -282,7 +282,7 @@ export default function SiconfiDashboard({ initialTipo = "rreo" }: SiconfiDashbo
                                         : "text-slate-700 hover:text-slate-900"
                                 }`}
                             >
-                                RGF (11.5)
+                                RGF
                             </button>
                         </div>
 

@@ -19,19 +19,19 @@ export default async function ServicosEducacaoPage() {
     const atalhosEducacao = [
         {
             href: "/transparencia/plano-educacao",
-            titulo: "Plano de Educação e Relatórios (19.1)",
+            titulo: "Plano de Educação e Relatórios",
             desc: "Plano Municipal de Educação (PME) e relatórios de acompanhamento de metas.",
             icon: FaBookOpen,
         },
         {
             href: "/transparencia/fila-creches",
-            titulo: "Fila de Creches e Critérios (19.2)",
+            titulo: "Fila de Creches e Critérios",
             desc: "Consulta de protocolos, critérios legais de prioridade e declaração oficial.",
             icon: FaBabyCarriage,
         },
         {
             href: "/transparencia/conselhos?tipo=fundeb",
-            titulo: "Conselho do FUNDEB (19.3)",
+            titulo: "Conselho do FUNDEB",
             desc: "Composição atualizada, calendário e atas do CACS-FUNDEB.",
             icon: FaUsers,
         },

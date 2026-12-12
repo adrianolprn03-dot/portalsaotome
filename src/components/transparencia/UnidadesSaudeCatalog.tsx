@@ -190,9 +190,9 @@ export default function UnidadesSaudeCatalog({
             }
         });
 
-        const filename = "unidades_saude_servicos_profissionais_pntp_18_2";
+        const filename = "unidades_saude_servicos_profissionais";
         const meta = {
-            titulo: "Relação de Unidades de Saúde, Serviços, Especialidades e Profissionais (PNTP 18.2)",
+            titulo: "Relação de Unidades de Saúde, Serviços, Especialidades e Profissionais",
             fonte: "Secretaria Municipal de Saúde",
             filtros: `Categoria=${categoriaFiltro}${busca ? `, Busca=${busca}` : ""}`,
         };
@@ -460,9 +460,6 @@ export default function UnidadesSaudeCatalog({
                                         <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
                                             <FaUserMd className="text-[#01b0ef]" /> Profissionais Prestadores de Serviços, Especialidades e Escalas de Atendimento
                                         </h3>
-                                        <span className="text-[11px] font-bold text-slate-500">
-                                            Critério PNTP 2026 - Item 18.2
-                                        </span>
                                     </div>
 
                                     {u.equipe.length === 0 ? (
@@ -517,7 +514,7 @@ export default function UnidadesSaudeCatalog({
                 <div className="bg-gradient-to-r from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] border-b-4 border-[#fdb913] text-white rounded-3xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl shadow-[#01b0ef]/20">
                     <div>
                         <span className="inline-block px-3 py-0.5 rounded-full bg-[#fdb913] text-slate-900 text-[10px] font-black uppercase tracking-widest mb-2">
-                            Transparência Integral da Saúde (PNTP Dimensão 18)
+                            Transparência da Saúde Pública
                         </span>
                         <h3 className="text-lg font-bold">
                             Consulte também Medicamentos SUS, Regulação, Planos de Saúde e Conselho
@@ -528,19 +525,19 @@ export default function UnidadesSaudeCatalog({
                             href="/transparencia/medicamentos-sus"
                             className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition"
                         >
-                            <FaCapsules /> Medicamentos SUS (18.4 / 18.5)
+                            <FaCapsules /> Medicamentos SUS
                         </Link>
                         <Link
                             href="/transparencia/central-regulacao"
                             className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition"
                         >
-                            <FaHeartbeat /> Regulação (18.3)
+                            <FaHeartbeat /> Central de Regulação
                         </Link>
                         <Link
                             href="/transparencia/plano-saude"
                             className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition"
                         >
-                            <FaFileMedical /> PMS / PAS / RAG (18.1)
+                            <FaFileMedical /> Planos e Relatórios da Saúde
                         </Link>
                     </div>
                 </div>

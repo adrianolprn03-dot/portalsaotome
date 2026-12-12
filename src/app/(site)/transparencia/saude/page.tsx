@@ -42,15 +42,15 @@ export default async function SaudeTransparencyPage() {
             />
 
             <div className="site-container py-16 space-y-8">
-                {/* Hub Completo da Saúde Pública - PNTP 2026 (Itens 18.1 a 18.6) */}
+                {/* Hub Completo da Saúde Pública */}
                 <section className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                         <div>
                             <span className="text-[11px] font-black uppercase tracking-widest text-[#01b0ef] block">
-                                Cartilha PNTP 2026 • Dimensão 18 - Saúde Pública
+                                Saúde Pública Municipal
                             </span>
                             <h2 className="text-xl font-black text-slate-900">
-                                Acesso Direto a Todos os Critérios da Saúde Municipal
+                                Acesso Direto às Informações da Saúde Municipal
                             </h2>
                         </div>
                     </div>
@@ -62,9 +62,6 @@ export default async function SaudeTransparencyPage() {
                         >
                             <div className="flex items-center justify-between text-[#01b0ef]">
                                 <FaFileMedical size={18} />
-                                <span className="text-[10px] font-black bg-white px-2 py-0.5 rounded-full border border-blue-200">
-                                    18.1
-                                </span>
                             </div>
                             <h3 className="font-bold text-slate-900 text-sm">PMS, PAS e RAG</h3>
                             <p className="text-xs text-slate-500">
@@ -78,9 +75,6 @@ export default async function SaudeTransparencyPage() {
                         >
                             <div className="flex items-center justify-between text-emerald-700">
                                 <FaHospitalAlt size={18} />
-                                <span className="text-[10px] font-black bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-                                    18.2
-                                </span>
                             </div>
                             <h3 className="font-bold text-slate-900 text-sm">Unidades, Médicos e Horários</h3>
                             <p className="text-xs text-slate-600">
@@ -94,9 +88,6 @@ export default async function SaudeTransparencyPage() {
                         >
                             <div className="flex items-center justify-between text-rose-600">
                                 <FaHeartbeat size={18} />
-                                <span className="text-[10px] font-black bg-white px-2 py-0.5 rounded-full border border-rose-200">
-                                    18.3
-                                </span>
                             </div>
                             <h3 className="font-bold text-slate-900 text-sm">Central de Regulação</h3>
                             <p className="text-xs text-slate-500">
@@ -110,9 +101,6 @@ export default async function SaudeTransparencyPage() {
                         >
                             <div className="flex items-center justify-between text-cyan-700">
                                 <FaCapsules size={18} />
-                                <span className="text-[10px] font-black bg-white px-2 py-0.5 rounded-full border border-cyan-200">
-                                    18.4 / 18.5
-                                </span>
                             </div>
                             <h3 className="font-bold text-slate-900 text-sm">Medicamentos & Estoques</h3>
                             <p className="text-xs text-slate-500">
@@ -126,9 +114,6 @@ export default async function SaudeTransparencyPage() {
                         >
                             <div className="flex items-center justify-between text-indigo-700">
                                 <FaUsers size={18} />
-                                <span className="text-[10px] font-black bg-white px-2 py-0.5 rounded-full border border-indigo-200">
-                                    18.6
-                                </span>
                             </div>
                             <h3 className="font-bold text-slate-900 text-sm">Conselho de Saúde (CMS)</h3>
                             <p className="text-xs text-slate-500">

@@ -162,13 +162,13 @@ export default function PlanoEstrategicoClient() {
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "11.7 — Plano Estratégico Institucional",
+                          "Assunto": "Plano Estratégico Institucional",
                           "Situação": "Sem plano estratégico autônomo adicional para o filtro selecionado",
                       },
                   ];
 
         const filename = `plano_estrategico_institucional_${ano.toLowerCase()}_saotome`;
-        const title = `Plano Estratégico Institucional – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 11.7)`;
+        const title = `Plano Estratégico Institucional – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: title,
             fonte: "Secretaria Municipal de Planejamento e Administração",
@@ -188,7 +188,7 @@ export default function PlanoEstrategicoClient() {
         <div className="min-h-screen bg-[#F8FAFC]">
             <PageHeader
                 title="Plano Estratégico Institucional"
-                subtitle="Diretrizes, objetivos estratégicos, metas de longo prazo e acompanhamento institucional da gestão municipal (Critério PNTP 11.7)."
+                subtitle="Diretrizes, objetivos estratégicos, metas de longo prazo e acompanhamento institucional da gestão municipal."
                 icon={<FaCompass className="w-8 h-8 text-[#01b0ef]" />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },

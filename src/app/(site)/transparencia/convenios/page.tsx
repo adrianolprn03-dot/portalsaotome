@@ -134,7 +134,7 @@ export default function ConveniosPage() {
         });
 
         const filename = `convenios_transferencias_saotome`;
-        const title = `Relatório de Convênios e Transferências – Prefeitura de São Tomé/RN (Critério PNTP)`;
+        const title = `Relatório de Convênios e Transferências – Prefeitura de São Tomé/RN`;
 
         if (format === "csv") exportToCSV(payload, filename);
         else if (format === "json") exportToJSON(payload, filename);
@@ -193,7 +193,7 @@ export default function ConveniosPage() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Convênios e Transferências"
-                subtitle="Transparência sobre transferências concedidas (município para OSCs e entidades parceiras - Critério PNTP) e transferências recebidas dos governos federal e estadual."
+                subtitle="Transparência sobre transferências concedidas (município para OSCs e entidades parceiras) e transferências recebidas dos governos federal e estadual."
                 icon={<FaHandshake />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },
@@ -302,7 +302,7 @@ export default function ConveniosPage() {
                     <div className="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-sm">
                         <span className="text-xs font-bold text-pink-700 uppercase tracking-wider block mb-2">Transferências Concedidas</span>
                         <h3 className="text-2xl font-black text-pink-700 tracking-tight">{loading ? "..." : totalConcedidas}</h3>
-                        <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-[#e2e8f0]">Critério PNTP (OSCs e consórcios)</p>
+                        <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-[#e2e8f0]">Transferências a OSCs e consórcios</p>
                     </div>
 
                     <div className="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-sm">
@@ -466,7 +466,7 @@ export default function ConveniosPage() {
                                         ? "Não Houve Transferências Recebidas no Exercício Selecionado"
                                         : "Não Houve Transferências Concedidas no Exercício Selecionado"
                                 }
-                                textoFallback={`A Prefeitura Municipal de São Tomé/RN declara formalmente, para fins de transparência pública ativa e cumprimento do Critério PNTP, que não realizou transferências voluntárias ou termos de fomento para o recorte selecionado no exercício de ${ano}.`}
+                                textoFallback={`A Prefeitura Municipal de São Tomé/RN declara que não realizou transferências voluntárias ou termos de fomento para o recorte selecionado no exercício de ${ano}.`}
                             />
                             <div className="flex flex-wrap justify-center gap-3">
                                 <button

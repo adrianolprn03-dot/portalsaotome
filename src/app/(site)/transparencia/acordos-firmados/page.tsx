@@ -44,7 +44,7 @@ export default async function AcordosFirmadosPage() {
                                     Termos de Cooperação Técnica sem Repasse Financeiro
                                 </h2>
                                 <p className="text-xs md:text-sm text-slate-500 mt-1 font-medium">
-                                    Publicação integral em atendimento à Lei Federal nº 12.527/2011 (LAI) e ao Programa Nacional de Transparência Pública (PNTP).
+                                    Publicação integral em atendimento à Lei Federal nº 12.527/2011 (LAI).
                                 </p>
                             </div>
                         </div>

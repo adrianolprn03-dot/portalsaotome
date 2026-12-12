@@ -126,7 +126,7 @@ export default function IncentivosClient({
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "16.4 — Projetos de Incentivo à Cultura e ao Esporte",
+                          "Assunto": "Projetos de Incentivo à Cultura e ao Esporte",
                           "Situação": "Sem projetos incentivados cadastrados para o filtro selecionado",
                           "Última Conferência": ultimaAtualizacao
                               ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
@@ -135,7 +135,7 @@ export default function IncentivosClient({
                   ];
 
         const filename = `incentivos_culturais_esportivos_saotome_${ano.toLowerCase()}`;
-        const exportTitle = `Incentivos Culturais e Esportivos (PNTP 16.4) – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
+        const exportTitle = `Incentivos Culturais e Esportivos – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: exportTitle,
             fonte: "Secretaria Municipal de Educação, Cultura e Esportes",

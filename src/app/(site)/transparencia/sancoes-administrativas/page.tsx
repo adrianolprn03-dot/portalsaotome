@@ -160,7 +160,7 @@ export default function SancoesAdministrativasPage() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Sanções Administrativas a Fornecedores"
-                subtitle="Relação de licitantes e contratados sancionados administrativamente ou declaração oficial de regularidade (Art. 156 Lei nº 14.133/2021 e Critério PNTP 8.7)."
+                subtitle="Relação de licitantes e contratados sancionados administrativamente ou declaração oficial de regularidade (Art. 156 Lei nº 14.133/2021)."
                 icon={<FaGavel />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },
@@ -172,7 +172,7 @@ export default function SancoesAdministrativasPage() {
             <main className="site-container py-8 space-y-8">
                 <DataAtualizacao
                     dataAtualizacao={ultimaAtualizacao}
-                    fonte="Comissão de Licitação / Controladoria Geral (Critério PNTP 8.7)"
+                    fonte="Comissão de Licitação / Controladoria Geral"
                     variant="banner"
                 />
 

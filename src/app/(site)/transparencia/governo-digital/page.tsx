@@ -9,7 +9,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
     title: "Governo Digital | Portal da Transparência – São Tomé/RN",
-    description: "Plano e iniciativas de transformação digital da Prefeitura Municipal de São Tomé, em conformidade com a Lei 14.129/2021 e o PNTP 2026.",
+    description: "Plano e iniciativas de transformação digital da Prefeitura Municipal de São Tomé, em conformidade com a Lei 14.129/2021.",
 };
 
 const pilares = [
@@ -24,7 +24,7 @@ const pilares = [
     {
         icon: Globe,
         titulo: "Portal Interativo",
-        desc: "Atualização constante do Portal da Transparência com dados em tempo real e conformidade PNTP.",
+        desc: "Atualização constante do Portal da Transparência com dados claros e acessíveis ao cidadão.",
         cor: "bg-indigo-500",
         bg: "bg-indigo-50",
         borda: "border-indigo-100",
@@ -97,7 +97,7 @@ export default function GovernoDigitalPage() {
 
                 {/* Banner Legal */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {["Lei 14.129/2021 – Governo Digital", "Lei 12.527/2011 – Acesso à Informação", "PNTP 2026 – Transparência Pública"].map((item) => (
+                    {["Lei 14.129/2021 – Governo Digital", "Lei 12.527/2011 – Acesso à Informação", "Lei 13.709/2018 – Proteção de Dados"].map((item) => (
                         <div key={item} className="bg-white border border-slate-100 rounded-2xl px-6 py-4 flex items-center gap-3 shadow-sm">
                             <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
                             <span className="text-[11px] font-black text-slate-600 uppercase tracking-wider">{item}</span>
@@ -213,7 +213,7 @@ export default function GovernoDigitalPage() {
                 </section>
 
                 <p className="text-center text-[10px] font-black text-gray-300 uppercase tracking-[0.4em] pb-8">
-                    Portal da Transparência · Prefeitura de São Tomé/RN · PNTP 2026
+                    Portal da Transparência · Prefeitura de São Tomé/RN
                 </p>
             </div>
         </div>

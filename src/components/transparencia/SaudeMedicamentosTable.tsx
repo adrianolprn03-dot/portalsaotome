@@ -111,13 +111,13 @@ export default function SaudeMedicamentosTable({ medicamentos }: { medicamentos:
                     <ExportButtons
                         data={exportPayload}
                         filename="saude_medicamentos_estoques_saotome"
-                        title={`Medicamentos e Estoques Públicos (PNTP 18.4/18.5) – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`}
+                        title={`Medicamentos e Estoques Públicos – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`}
                     />
                 </div>
 
                 <DataAtualizacao
                     dataAtualizacao={ultimaAtualizacao}
-                    fonte={`CAF / Farmácia Básica · Atualização PNTP a cada ${MUNICIPIO.periodicidadesPntpDias.estoqueMedicamentos} dias`}
+                    fonte={`CAF / Farmácia Básica · Atualização prevista a cada ${MUNICIPIO.periodicidadesPntpDias.estoqueMedicamentos} dias`}
                     variant="inline"
                 />
 

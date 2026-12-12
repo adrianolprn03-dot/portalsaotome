@@ -256,7 +256,7 @@ function ObrasPublicasContent() {
         });
 
         const filename = `obras_publicas_${status || "todas"}_${ano || "serie"}`;
-        const title = `Acompanhamento de Obras Públicas – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 10.1–10.4)`;
+        const title = `Acompanhamento de Obras Públicas – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: title,
             filtros: `Status: ${status || "Todos"} | Ano: ${ano || "Todos"} | Busca: ${busca || "Nenhuma"}`,
@@ -279,8 +279,8 @@ function ObrasPublicasContent() {
             Preco_Total: Number(it.precoTotal || 0),
         }));
         const slug = selectedObra.numeroContrato || selectedObra.id.slice(0, 8);
-        const filename = `planilha_obra_${slug}_10_2`;
-        const title = `Planilha Orçamentária Contratada (10.2) — ${selectedObra.titulo}`;
+        const filename = `planilha_obra_${slug}`;
+        const title = `Planilha Orçamentária Contratada — ${selectedObra.titulo}`;
         if (format === "csv") exportToCSV(rows, filename);
         else if (format === "json") exportToJSON(rows, filename);
         else if (format === "xlsx") exportToXLSX(rows, filename);
@@ -298,8 +298,8 @@ function ObrasPublicasContent() {
             Ordem_Bancaria: m.ordemBancaria || "-",
         }));
         const slug = selectedObra.numeroContrato || selectedObra.id.slice(0, 8);
-        const filename = `medicoes_obra_${slug}_10_3`;
-        const title = `Boletins de Medição e Pagamentos (10.3) — ${selectedObra.titulo}`;
+        const filename = `medicoes_obra_${slug}`;
+        const title = `Boletins de Medição e Pagamentos — ${selectedObra.titulo}`;
         if (format === "csv") exportToCSV(rows, filename);
         else if (format === "json") exportToJSON(rows, filename);
         else if (format === "xlsx") exportToXLSX(rows, filename);
@@ -365,7 +365,7 @@ function ObrasPublicasContent() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Acompanhamento de Obras Públicas"
-                subtitle="Transparência sobre obras públicas, quantitativos e preços contratados (10.2), medições executadas e pagas (10.3) e obras paralisadas (10.4)."
+                subtitle="Transparência sobre obras públicas, quantitativos e preços contratados, medições executadas e pagas e obras paralisadas."
                 icon={<FaHammer />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },
@@ -399,7 +399,7 @@ function ObrasPublicasContent() {
                                         : "text-slate-600 hover:text-slate-900"
                                 }`}
                             >
-                                Todas as Obras (10.1–10.3)
+                                Todas as Obras
                             </button>
                             <button
                                 type="button"
@@ -411,7 +411,7 @@ function ObrasPublicasContent() {
                                 }`}
                             >
                                 <FaExclamationTriangle size={11} />
-                                Obras Paralisadas (10.4)
+                                Obras Paralisadas
                             </button>
                         </div>
 
@@ -516,7 +516,7 @@ function ObrasPublicasContent() {
                                 </span>
                             )}
                         </div>
-                        <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-[#e2e8f0]">Critérios PNTP 10.1–10.4</p>
+                        <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-[#e2e8f0]">Acompanhamento físico e financeiro</p>
                     </div>
                 </motion.div>
 
@@ -872,9 +872,6 @@ function ObrasPublicasContent() {
                                                 <FaExclamationTriangle />
                                             </div>
                                             <div>
-                                                <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 bg-rose-200/80 px-2 py-0.5 rounded-full">
-                                                    Critério PNTP 10.4
-                                                </span>
                                                 <h4 className="text-sm font-black text-rose-900 uppercase">
                                                     Detalhamento Oficial da Inexecução Temporária
                                                 </h4>
@@ -998,7 +995,7 @@ function ObrasPublicasContent() {
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                                             <FaListOl className="text-indigo-600" />
-                                            Planilha Orçamentária Contratada (Critério 10.2)
+                                            Planilha Orçamentária Contratada
                                         </h3>
                                         {itensContratadosModal.length > 0 && (
                                             <div className="flex items-center gap-1.5">
@@ -1059,7 +1056,7 @@ function ObrasPublicasContent() {
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                                             <FaMoneyCheckAlt className="text-emerald-600" />
-                                            Boletins de Medição, Executados e Pagos (Critério 10.3)
+                                            Boletins de Medição, Executados e Pagos
                                         </h3>
                                         {medicoesModal.length > 0 && (
                                             <div className="flex items-center gap-1.5">

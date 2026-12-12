@@ -10,7 +10,7 @@ import ConselhosClient, { ConselhoPublico } from "@/components/transparencia/Con
 export const metadata: Metadata = {
     title: "Conselhos Municipais | Portal da Transparência",
     description:
-        "Composição atualizada, mandatos, regimentos, contatos e atas dos Conselhos Municipais de Saúde (18.6), FUNDEB (19.3) e Assistência Social (19.4).",
+        "Composição atualizada, mandatos, regimentos, contatos e atas dos Conselhos Municipais de Saúde, FUNDEB e Assistência Social.",
 };
 
 export default async function ConselhosPage() {
@@ -50,7 +50,7 @@ export default async function ConselhosPage() {
         <div className="bg-[#f4fbff] min-h-screen pb-16">
             <PageHeader
                 title="Conselhos Municipais e Controle Social"
-                subtitle="Composição atualizada por segmentos, atas de reunião, calendários e regimentos do Conselho Municipal de Saúde (18.6), Conselho do FUNDEB (19.3) e Assistência Social (19.4)."
+                subtitle="Composição atualizada por segmentos, atas de reunião, calendários e regimentos do Conselho Municipal de Saúde, Conselho do FUNDEB e Assistência Social."
                 icon={<FaUsers />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },

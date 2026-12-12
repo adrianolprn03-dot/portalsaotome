@@ -96,7 +96,7 @@ export default function EstagiariosPage() {
             {/* Banner PNTP */}
             <div className="bg-[#01b0ef]/10 py-5 border-b border-blue-100">
                 <div className="site-container flex flex-wrap items-center justify-center gap-6 text-[#01b0ef] text-[10px] font-black uppercase tracking-widest">
-                    {["Lei de Diretrizes e Bases", "Lei do Estágio", "PNTP 2026"].map((item) => (
+                    {["Lei de Diretrizes e Bases", "Lei do Estágio", "Lei de Acesso à Informação"].map((item) => (
                         <span key={item} className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-blue-100">
                             <span className="text-[#50B749]">✓</span> {item}
                         </span>
@@ -240,7 +240,7 @@ export default function EstagiariosPage() {
 
                         <div className="space-y-6 text-slate-600 font-medium leading-relaxed mb-12">
                             <p>
-                                Em atendimento à <strong>Lei de Diretrizes e Bases da Educação</strong> e às normas de transparência pública (PNTP 2026), esta seção disponibiliza informações sobre estudantes que mantenham vínculo de estágio com a administração municipal.
+                                Em atendimento à <strong>Lei de Diretrizes e Bases da Educação</strong> e às normas de transparência pública, esta seção disponibiliza informações sobre estudantes que mantenham vínculo de estágio com a administração municipal.
                             </p>
                             <p>
                                 O estágio é um ato educativo escolar supervisionado, desenvolvido no ambiente de trabalho, que visa à preparação para o trabalho produtivo de educandos. O município zela pelo cumprimento de todos os direitos e deveres previstos na Lei do Estágio.

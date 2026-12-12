@@ -42,13 +42,13 @@ export interface ConselhoPublico {
     atas: ConselhoAtaPublica[];
 }
 
-function getBadgePNTP(tipo: string) {
+function getBadgeArea(tipo: string) {
     const t = normalizeText(tipo);
-    if (t.includes("saude")) return { code: "PNTP 18.6", label: "Saúde", color: "bg-emerald-50 text-emerald-800 border-emerald-200" };
-    if (t.includes("fundeb")) return { code: "PNTP 19.3", label: "FUNDEB", color: "bg-blue-50 text-[#01b0ef] border-blue-200" };
-    if (t.includes("social")) return { code: "PNTP 19.4", label: "Assistência Social", color: "bg-purple-50 text-purple-800 border-purple-200" };
-    if (t.includes("educa")) return { code: "Educação", label: "Educação", color: "bg-indigo-50 text-indigo-800 border-indigo-200" };
-    return { code: "Controle Social", label: tipo, color: "bg-slate-100 text-slate-700 border-slate-200" };
+    if (t.includes("saude")) return { label: "Saúde", color: "bg-emerald-50 text-emerald-800 border-emerald-200" };
+    if (t.includes("fundeb")) return { label: "FUNDEB", color: "bg-blue-50 text-[#01b0ef] border-blue-200" };
+    if (t.includes("social")) return { label: "Assistência Social", color: "bg-purple-50 text-purple-800 border-purple-200" };
+    if (t.includes("educa")) return { label: "Educação", color: "bg-indigo-50 text-indigo-800 border-indigo-200" };
+    return { label: tipo || "Controle Social", color: "bg-slate-100 text-slate-700 border-slate-200" };
 }
 
 function isRealUrl(val: string | null | undefined): boolean {
@@ -146,7 +146,7 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
             return {
                 Conselho: c.nome,
                 Sigla: c.sigla || "-",
-                Area_PNTP: `${getBadgePNTP(c.tipo).label} (${getBadgePNTP(c.tipo).code})`,
+                Area: getBadgeArea(c.tipo).label,
                 Presidente: c.presidente || "-",
                 Contato_Email: c.email || "-",
                 Mandato_Vigencia: c.mandatoVigencia || "-",
@@ -159,9 +159,9 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
             };
         });
 
-        const filename = `conselhos_municipais_composicao_atas_pntp_${anoAtasFiltro.toLowerCase()}`;
+        const filename = `conselhos_municipais_composicao_atas_${anoAtasFiltro.toLowerCase()}`;
         const meta = {
-            titulo: "Conselhos Municipais - Composição e Funcionamento (PNTP 18.6, 19.3 e 19.4)",
+            titulo: "Conselhos Municipais - Composição e Funcionamento",
             fonte: "Controle Social Municipal",
             filtros: `Tipo=${tipoFiltro} | AnoAtas=${anoAtasFiltro}${busca ? ` | Busca=${busca}` : ""}`,
         };
@@ -202,13 +202,13 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
             >
                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 w-full">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-                        Área / Critério PNTP:
+                        Área de Atuação:
                     </span>
                     {[
                         { id: "todos", label: `Todos (${conselhos.length})` },
-                        { id: "saude", label: "Saúde (PNTP 18.6)" },
-                        { id: "fundeb", label: "FUNDEB (PNTP 19.3)" },
-                        { id: "social", label: "Assistência Social (PNTP 19.4)" },
+                        { id: "saude", label: "Saúde" },
+                        { id: "fundeb", label: "FUNDEB" },
+                        { id: "social", label: "Assistência Social" },
                         { id: "educacao", label: "Educação" },
                     ].map((tab) => (
                         <button
@@ -238,7 +238,7 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
             ) : (
                 <div className="space-y-8">
                     {filtrados.map((c) => {
-                        const badge = getBadgePNTP(c.tipo);
+                        const badge = getBadgeArea(c.tipo);
                         const atasDoConselho =
                             anoAtasFiltro === "TODOS"
                                 ? c.atas
@@ -259,7 +259,7 @@ export default function ConselhosClient({ conselhos }: { conselhos: ConselhoPubl
                                     <div className="space-y-2">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className={`px-3 py-1 rounded-full border text-xs font-black ${badge.color}`}>
-                                                {badge.label} • {badge.code}
+                                                {badge.label}
                                             </span>
                                             {c.sigla && (
                                                 <span className="px-2.5 py-1 rounded-full bg-slate-800 text-white text-xs font-mono font-bold">

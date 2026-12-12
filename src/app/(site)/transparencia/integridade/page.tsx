@@ -116,7 +116,7 @@ export default function IntegridadePage() {
                                 <div className="px-4 py-2 bg-[#fdb913] rounded-2xl shadow-sm">
                                     <div className="flex items-center gap-2">
                                         <div className="w-2 h-2 rounded-full bg-slate-900 animate-pulse" />
-                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">PNTP 2026 Conformidade</span>
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">Integridade Pública</span>
                                     </div>
                                 </div>
                                 <div className="px-4 py-2 bg-white/20 rounded-2xl border border-white/30 backdrop-blur-md">
@@ -288,7 +288,7 @@ export default function IntegridadePage() {
                     <div className="mt-20 text-center">
                         <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em] leading-[2] max-w-2xl mx-auto">
                             PROGRAMA DE INTEGRIDADE • PREFEITURA DE SÃO TOMÉ/RN <br/>
-                            <span className="opacity-40 font-bold italic">Cultura da transparência em conformidade com o Programa Nacional de Transparência Pública.</span>
+                            <span className="opacity-40 font-bold italic">Compromisso permanente com a ética, a integridade e a transparência pública.</span>
                         </p>
                     </div>
                 </motion.div>

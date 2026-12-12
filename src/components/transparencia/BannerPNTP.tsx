@@ -30,19 +30,11 @@ export default function BannerPNTP({
                         <div className="space-y-1">
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <h2 className="font-heading text-lg md:text-xl font-extrabold text-white">
-                                    Transparência Ativa Certificada
+                                    Transparência Pública
                                 </h2>
-                                <span className="px-2.5 py-0.5 bg-[#fdb913] text-slate-900 rounded-full text-[11px] font-mono font-extrabold">
-                                    PNTP 2026
-                                </span>
-                                {criterio && (
-                                    <span className="px-2.5 py-0.5 bg-white/20 text-white rounded-full text-[11px] font-mono font-bold">
-                                        Critério {criterio}
-                                    </span>
-                                )}
                             </div>
                             <p className="text-white/95 text-xs sm:text-sm leading-relaxed max-w-2xl">
-                                Dados públicos disponibilizados em conformidade com o Programa Nacional de Transparência Pública (ATRICON), Lei de Responsabilidade Fiscal e Lei de Acesso à Informação (Lei nº 12.527/2011).
+                                Informações públicas disponibilizadas em atendimento à Lei de Responsabilidade Fiscal (LC nº 101/2000) e à Lei de Acesso à Informação (Lei nº 12.527/2011).
                             </p>
                         </div>
                     </div>
@@ -56,11 +48,11 @@ export default function BannerPNTP({
                             <span>Solicitar via e-SIC</span>
                         </Link>
                         <Link
-                            href="/transparencia/radar"
+                            href="/transparencia"
                             className="flex-1 lg:flex-initial inline-flex items-center justify-center gap-2 bg-white hover:bg-[#eefaff] text-[#01b0ef] px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm whitespace-nowrap"
                         >
                             <BarChart3 size={15} />
-                            <span>Radar PNTP</span>
+                            <span>Portal da Transparência</span>
                         </Link>
                     </div>
                 </div>

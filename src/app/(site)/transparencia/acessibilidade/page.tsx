@@ -124,7 +124,7 @@ export default function AcessibilidadePage() {
                                     </div>
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Método de Avaliação</p>
-                                        <p className="font-bold text-gray-700 text-sm">Avaliação interna + auditoria PNTP 2026</p>
+                                        <p className="font-bold text-gray-700 text-sm">Avaliação interna contínua de acessibilidade</p>
                                     </div>
                                     <div>
                                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Próxima Revisão</p>

@@ -107,7 +107,7 @@ const categoriasDeModulos = [
             { icon: FileText, titulo: "Plano de Contratação Anual", desc: "Planejamento anual de contratações públicas municipais (Lei 14.133).", href: "/transparencia/plano-contratacao", badge: "PCA", tipoCriterio: "RECOMENDADO" },
             { icon: Handshake, titulo: "Convênios Celebrados", desc: "Parcerias, convênios estaduais, federais e transferências de recursos.", href: "/transparencia/convenios", badge: "PARCERIAS", tipoCriterio: "ESSENCIAL" },
             { icon: Construction, titulo: "Obras Públicas", desc: "Contratos de obras, medições, relatórios físicos e andamento das construções.", href: "/transparencia/obras", badge: "EXECUÇÃO", tipoCriterio: "ESSENCIAL" },
-            { icon: ShieldAlert, titulo: "Sanções Administrativas", desc: "Relação de fornecedores sancionados ou declaração oficial de inexistência de penalidades.", href: "/transparencia/sancoes-administrativas", badge: "PNTP", tipoCriterio: "OBRIGATÓRIO" },
+            { icon: ShieldAlert, titulo: "Sanções Administrativas", desc: "Relação de fornecedores sancionados ou declaração oficial de inexistência de penalidades.", href: "/transparencia/sancoes-administrativas", badge: "SANÇÕES", tipoCriterio: "OBRIGATÓRIO" },
             { icon: Handshake, titulo: "Acordos Firmados", desc: "Acordos de cooperação técnica e ajustes sem repasse financeiro.", href: "/transparencia/acordos-firmados", badge: "ACORDOS", tipoCriterio: "RECOMENDADO" },
             { icon: Link2, titulo: "Associações e Parcerias", desc: "Repasses e parcerias firmadas com entidades de classe e consórcios.", href: "/transparencia/associacoes", badge: "ENTIDADES", tipoCriterio: "RECOMENDADO" },
         ],
@@ -186,7 +186,7 @@ const categoriasDeModulos = [
             { icon: Heart, titulo: "Plano de Saúde", desc: "Diretrizes, metas e metas estratégicas de saúde do município.", href: "/transparencia/plano-saude", badge: "PLANO", tipoCriterio: "OBRIGATÓRIO" },
             { icon: Calendar, titulo: "Programação Anual de Saúde", desc: "Programação anual de ações, metas e alocação de recursos do SUS (PAS).", href: "/transparencia/programacao-anual-saude", badge: "PAS", tipoCriterio: "OBRIGATÓRIO" },
             { icon: FileCheck, titulo: "Relatório Anual de Gestão", desc: "Relatório de prestação de contas comprovando a execução da PAS e parecer CMS (RAG).", href: "/transparencia/relatorio-anual-gestao", badge: "RAG", tipoCriterio: "OBRIGATÓRIO" },
-            { icon: GraduationCap, titulo: "Painel da Educação e A. Social", desc: "Portal centralizado da Educação e Assistência Social (Dimensão 19 PNTP 2026).", href: "/transparencia/educacao", badge: "EDUCAÇÃO", tipoCriterio: "OBRIGATÓRIO" },
+            { icon: GraduationCap, titulo: "Painel da Educação e A. Social", desc: "Portal centralizado da Educação e Assistência Social.", href: "/transparencia/educacao", badge: "EDUCAÇÃO", tipoCriterio: "OBRIGATÓRIO" },
             { icon: Building, titulo: "Unidades Escolares", desc: "Escolas e creches municipais, etapas de ensino, equipes e vagas.", href: "/unidades-escolares", badge: "UNIDADES", tipoCriterio: "OBRIGATÓRIO" },
             { icon: Calendar, titulo: "Fila de Creches e Critérios", desc: "Declaração de vagas, lista de espera nominal e critérios de priorização.", href: "/transparencia/fila-creches", badge: "CRECHES", tipoCriterio: "OBRIGATÓRIO" },
             { icon: FileCheck, titulo: "Plano de Educação e Relatórios", desc: "Diretrizes, metas e relatório de monitoramento do Plano Municipal de Educação.", href: "/transparencia/plano-educacao", badge: "ENSINO", tipoCriterio: "OBRIGATÓRIO" },
@@ -228,7 +228,6 @@ const categoriasDeModulos = [
             { icon: ShieldCheck, titulo: "LGPD & Privacidade", desc: "Encarregado pelo tratamento de dados pessoais (DPO) e requisições de privacidade.", href: "/transparencia/lgpd", badge: "PRIVACIDADE", tipoCriterio: "ESSENCIAL" },
             { icon: Shield, titulo: "Integridade Pública", desc: "Código de conduta ética, plano de integridade, conformidade e governança.", href: "/transparencia/integridade", badge: "GOVERNANÇA", tipoCriterio: "OBRIGATÓRIO" },
             { icon: Presentation, titulo: "Dados Abertos", desc: "Arquivos e catálogos em formatos abertos e estruturados (CSV, JSON, XML).", href: "/transparencia/dados-abertos", badge: "FORMATO-ABERTO", tipoCriterio: "RECOMENDADO" },
-            { icon: Search, titulo: "Radar de Transparência", desc: "Notas de avaliação do município no Radar Nacional de Transparência Pública (PNTP).", href: "/transparencia/radar", badge: "PNTP", tipoCriterio: "RECOMENDADO" },
         ],
     },
 ];
@@ -237,7 +236,6 @@ export default function TransparenciaPage() {
     const [linksExternos, setLinksExternos] = useState<any[]>([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string>("TODAS");
-    const [selectedCriterio, setSelectedCriterio] = useState<string>("TODOS");
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
     const modulesGridRef = useRef<HTMLDivElement>(null);
@@ -354,13 +352,9 @@ export default function TransparenciaPage() {
                         !cleanSearch ||
                         m.titulo.toLowerCase().includes(cleanSearch) ||
                         m.desc.toLowerCase().includes(cleanSearch) ||
-                        m.badge.toLowerCase().includes(cleanSearch) ||
-                        m.tipoCriterio.toLowerCase().includes(cleanSearch);
+                        m.badge.toLowerCase().includes(cleanSearch);
 
-                    const matchesCriterio =
-                        selectedCriterio === "TODOS" || m.tipoCriterio === selectedCriterio;
-
-                    return matchesSearch && matchesCriterio;
+                    return matchesSearch;
                 });
 
                 return {
@@ -369,7 +363,7 @@ export default function TransparenciaPage() {
                 };
             })
             .filter((cat) => cat.modulos.length > 0);
-    }, [selectedCategory, searchTerm, selectedCriterio]);
+    }, [selectedCategory, searchTerm]);
 
     const totalResultados = useMemo(() => {
         return filteredCategories.reduce((acc, cat) => acc + cat.modulos.length, 0);
@@ -513,37 +507,21 @@ export default function TransparenciaPage() {
                 </section>
 
                 {/* =====================================================================
-                    2. BARRA DE FILTROS POR ÁREA TEMÁTICA E CRITÉRIO
+                    2. BARRA DE FILTROS POR ÁREA TEMÁTICA
                    ===================================================================== */}
                 <section className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e2e8f0] shadow-sm space-y-4">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        {/* Pílulas de Critério Unificadas no Padrão Principal */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-extrabold text-slate-600 mr-1">
-                                Filtrar por classificação:
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-extrabold text-slate-600">
+                                Áreas Temáticas da Transparência
                             </span>
-                            {[
-                                { id: "TODOS", label: "Todos os Módulos" },
-                                { id: "ESSENCIAL", label: "Essenciais" },
-                                { id: "OBRIGATÓRIO", label: "Obrigatórios" },
-                                { id: "RECOMENDADO", label: "Recomendados" },
-                            ].map((crit) => (
-                                <button
-                                    key={crit.id}
-                                    type="button"
-                                    onClick={() => setSelectedCriterio(crit.id)}
-                                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#01b0ef] ${selectedCriterio === crit.id
-                                        ? "bg-[#01b0ef] text-white shadow-sm"
-                                        : "bg-[#f4fbff] hover:bg-slate-200/70 text-slate-700"
-                                        }`}
-                                >
-                                    {crit.label}
-                                </button>
-                            ))}
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#e6f8ff] text-[#01b0ef]">
+                                {totalResultados} {totalResultados === 1 ? "módulo" : "módulos"}
+                            </span>
                         </div>
 
                         {/* Seletor rápido de área */}
-                        <div className="w-full lg:w-72">
+                        <div className="w-full sm:w-80">
                             <select
                                 value={selectedCategory}
                                 onChange={(e) => setSelectedCategory(e.target.value)}
@@ -666,18 +644,13 @@ export default function TransparenciaPage() {
                     </div>
 
                     {/* Feedback quando algum filtro estiver ativo */}
-                    {(searchTerm || selectedCategory !== "TODAS" || selectedCriterio !== "TODOS") && (
+                    {(searchTerm || selectedCategory !== "TODAS") && (
                         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-semibold text-slate-600">Filtros ativos:</span>
                                 {selectedCategory !== "TODAS" && (
                                     <span className="bg-[#e6f8ff] border border-[#01b0ef]/25 text-[#01b0ef] px-3 py-1 rounded-full font-bold">
                                         Área: {selectedCategory}
-                                    </span>
-                                )}
-                                {selectedCriterio !== "TODOS" && (
-                                    <span className="bg-[#e6f8ff] border border-[#01b0ef]/25 text-[#01b0ef] px-3 py-1 rounded-full font-bold">
-                                        Classificação: {selectedCriterio}
                                     </span>
                                 )}
                                 {searchTerm && (
@@ -694,7 +667,6 @@ export default function TransparenciaPage() {
                                 onClick={() => {
                                     setSearchTerm("");
                                     setSelectedCategory("TODAS");
-                                    setSelectedCriterio("TODOS");
                                 }}
                                 className="text-[#01b0ef] hover:underline font-extrabold cursor-pointer"
                             >
@@ -747,7 +719,7 @@ export default function TransparenciaPage() {
                                     {/* Grade de Módulos */}
                                     <div className="p-6 sm:p-7">
                                         <motion.div
-                                            key={`${categoria.tituloCategoria}-${selectedCriterio}-${searchTerm}`}
+                                            key={`${categoria.tituloCategoria}-${searchTerm}`}
                                             initial="hidden"
                                             animate="visible"
                                             variants={containerVariants}
@@ -787,9 +759,6 @@ export default function TransparenciaPage() {
                                                                         <ModIcon size={18} />
                                                                     </div>
                                                                     <div className="flex items-center gap-1.5">
-                                                                        <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-[#e6f8ff] text-[#01b0ef] border border-[#01b0ef]/20">
-                                                                            {m.tipoCriterio}
-                                                                        </span>
                                                                         <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#f4fbff] border border-[#e2e8f0] text-slate-600">
                                                                             {m.badge}
                                                                         </span>
@@ -847,7 +816,6 @@ export default function TransparenciaPage() {
                                 onClick={() => {
                                     setSearchTerm("");
                                     setSelectedCategory("TODAS");
-                                    setSelectedCriterio("TODOS");
                                 }}
                                 className="bg-[#01b0ef] hover:bg-[#0098d4] text-white px-5 py-2.5 rounded-full font-extrabold text-xs transition-all shadow-md cursor-pointer"
                             >

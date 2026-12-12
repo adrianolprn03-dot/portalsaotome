@@ -21,7 +21,7 @@ import { getUnidadesEducacaoAtivas } from "@/lib/unidades-server";
 export const metadata: Metadata = {
     title: "Educação e Assistência Social | Portal da Transparência",
     description:
-        "Central de transparência da Educação Municipal e Assistência Social de São Tomé/RN (Cartilha PNTP 2026 - Dimensão 19: Itens 19.1 a 19.4).",
+        "Central de transparência da Educação Municipal e Assistência Social de São Tomé/RN.",
 };
 
 export default async function TransparenciaEducacaoHubPage() {
@@ -57,7 +57,7 @@ export default async function TransparenciaEducacaoHubPage() {
         <div className="bg-[#f4fbff] min-h-screen pb-16">
             <PageHeader
                 title="Transparência da Educação e Assistência Social"
-                subtitle="Plano Municipal de Educação (PME) e Relatório de Resultados, Lista de Espera e Critérios em Creches, Rede Escolar Municipal, Conselho do FUNDEB e Assistência Social (Cartilha PNTP 2026 - Dimensão 19)."
+                subtitle="Plano Municipal de Educação (PME) e Relatório de Resultados, Lista de Espera e Critérios em Creches, Rede Escolar Municipal, Conselho do FUNDEB e Assistência Social."
                 icon={<FaGraduationCap />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },
@@ -80,7 +80,7 @@ export default async function TransparenciaEducacaoHubPage() {
                                     <FaBookOpen size={20} />
                                 </div>
                                 <span className="px-3 py-1 rounded-full bg-blue-50 text-[#01b0ef] text-xs font-black">
-                                    PNTP Item 19.1 • Recomendado
+                                    Planejamento Educacional
                                 </span>
                             </div>
                             <h2 className="text-xl font-black text-slate-900">
@@ -114,7 +114,7 @@ export default async function TransparenciaEducacaoHubPage() {
                                     <FaBabyCarriage size={20} />
                                 </div>
                                 <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-black">
-                                    PNTP Item 19.2 • Obrigatório
+                                    Educação Infantil
                                 </span>
                             </div>
                             <h2 className="text-xl font-black text-slate-900">
@@ -152,7 +152,7 @@ export default async function TransparenciaEducacaoHubPage() {
                                     <FaUsers size={20} />
                                 </div>
                                 <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-black">
-                                    PNTP Item 19.3 • Obrigatório
+                                    Controle Social
                                 </span>
                             </div>
                             <h2 className="text-xl font-black text-slate-900">
@@ -202,7 +202,7 @@ export default async function TransparenciaEducacaoHubPage() {
                         </div>
                         <div>
                             <span className="text-[11px] font-black uppercase tracking-wider text-purple-700">
-                                PNTP Item 19.4 • Assistência Social
+                                Assistência Social
                             </span>
                             <h3 className="text-lg font-bold text-slate-900">
                                 Conselho Municipal de Assistência Social (CMAS)
@@ -216,7 +216,7 @@ export default async function TransparenciaEducacaoHubPage() {
                         href="/transparencia/conselhos?tipo=social"
                         className="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center gap-2 shrink-0 transition"
                     >
-                        Acessar CMAS (19.4) <FaArrowRight size={11} />
+                        Acessar CMAS <FaArrowRight size={11} />
                     </Link>
                 </div>
             </div>

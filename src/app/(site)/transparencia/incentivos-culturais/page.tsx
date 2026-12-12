@@ -7,7 +7,7 @@ import IncentivosClient, {
 
 export const metadata: Metadata = {
     title: "Incentivos Culturais e Esportivos | Portal da Transparência – Prefeitura de São Tomé",
-    description: "Projetos aprovados, beneficiários e valores de fomento e incentivo à cultura e ao esporte no município (PNTP 16.4).",
+    description: "Projetos aprovados, beneficiários e valores de fomento e incentivo à cultura e ao esporte no município.",
 };
 
 export const revalidate = 300;
@@ -30,7 +30,7 @@ export default async function IncentivosCulturaisPage() {
     const title = customData.title || "Incentivos Culturais e Esportivos";
     const subtitle =
         customData.subtitle ||
-        "Projetos aprovados, beneficiários e recursos destinados ao fomento cultural e esportivo municipal (Critério PNTP 16.4).";
+        "Projetos aprovados, beneficiários e recursos destinados ao fomento cultural e esportivo municipal.";
 
     const programas: ProgramaFomento[] = Array.isArray(customData.programas)
         ? customData.programas.map((p: any, idx: number) => ({

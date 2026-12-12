@@ -288,7 +288,7 @@ export default function AtasRegistroClient() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Atas de Registro de Preços e Adesões (SRP)"
-                subtitle="Íntegra das Atas de Registro de Preços próprias e Adesões a Atas de outros órgãos (Carona) — Critério PNTP 8.5."
+                subtitle="Íntegra das Atas de Registro de Preços próprias e Adesões a Atas de outros órgãos (Carona)."
                 variant="premium"
                 icon={<FaFileSignature />}
                 breadcrumbs={[

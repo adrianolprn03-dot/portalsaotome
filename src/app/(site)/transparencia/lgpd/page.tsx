@@ -50,7 +50,7 @@ const DOCUMENTOS_LGPD: DocumentoPrivacidade[] = [
     {
         id: "3",
         titulo: "Relatório de Impacto à Proteção de Dados Pessoais (RIPD)",
-        subtitulo: "Ciclo de Conformidade 2026 / PNTP",
+        subtitulo: "Proteção de Dados Pessoais — LGPD",
         desc: "Documento técnico contendo a descrição dos processos de tratamento de dados pessoais que podem gerar riscos às liberdades civis, bem como medidas e mecanismos de mitigação de riscos.",
         tipo: "Relatório de Impacto",
         ano: 2026,

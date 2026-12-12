@@ -204,9 +204,9 @@ export default function CentralRegulacaoClient({
                       },
                   ];
 
-        const filename = "central_regulacao_lista_espera_pntp_18_3";
+        const filename = "central_regulacao_lista_espera";
         const meta = {
-            titulo: "Central de Regulação em Saúde - Lista de Espera (PNTP 18.3)",
+            titulo: "Central de Regulação em Saúde - Lista de Espera",
             fonte: "Secretaria Municipal de Saúde",
             filtros: `Categoria=${tipoFiltro}${busca ? `, Busca=${busca}` : ""}`,
         };

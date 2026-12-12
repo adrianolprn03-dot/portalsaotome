@@ -14,7 +14,7 @@ import CentralRegulacaoClient, {
 export const metadata: Metadata = {
     title: "Central de Regulação | Portal da Transparência",
     description:
-        "Transparência das listas de espera para acesso a consultas especializadas, exames e procedimentos médicos no SUS (Cartilha PNTP 2026 - Item 18.3).",
+        "Transparência das listas de espera para acesso a consultas especializadas, exames e procedimentos médicos no SUS.",
 };
 
 function parseProtocolos(raw: string | null | undefined): ProtocoloRegulacaoPublico[] {
@@ -92,7 +92,7 @@ export default async function CentralRegulacaoPage() {
                 title={config.titulo}
                 subtitle={
                     config.subtitulo ||
-                    "Lista de espera da regulação para acesso a consultas, exames e serviços médicos (Cartilha PNTP 2026 - Item 18.3)."
+                    "Lista de espera da regulação para acesso a consultas, exames e serviços médicos."
                 }
                 icon={<FaHeartbeat />}
                 breadcrumbs={[

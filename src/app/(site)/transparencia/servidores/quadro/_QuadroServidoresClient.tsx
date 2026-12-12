@@ -216,8 +216,7 @@ export default function QuadroServidoresClient({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <p className="text-slate-500 font-medium leading-relaxed">
                                 O Quadro Geral de Pessoal apresenta o demonstrativo de cargos criados por lei,
-                                as vagas legalmente instituídas e o status de ocupação. Esta divulgação cumpre os requisitos
-                                de transparência ativa previstos na matriz de avaliação do <strong>PNTP 2026</strong>.
+                                as vagas legalmente instituídas e o status de ocupação. Esta divulgação assegura o acesso público às informações funcionais previstas na legislação vigente.
                             </p>
                             <p className="text-slate-500 font-medium leading-relaxed">
                                 Os dados são extraídos do sistema de gestão de recursos humanos da Prefeitura de São Tomé,

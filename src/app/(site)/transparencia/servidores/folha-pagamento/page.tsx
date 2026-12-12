@@ -280,8 +280,8 @@ export default function FolhaPagamentoPage() {
                             {loading ? "..." : `${servidores.length} Agentes`}
                         </div>
                         <div className="mt-3 flex items-center justify-between text-xs text-slate-600 pt-3 border-t border-[#e2e8f0]">
-                            <span>Transparência Ativa</span>
-                            <span className="text-slate-900 bg-[#fff4d4] px-2 py-0.5 rounded font-semibold">LAI 12.527 / PNTP</span>
+                            <span>Transparência Pública</span>
+                            <span className="text-slate-900 bg-[#fff4d4] px-2 py-0.5 rounded font-semibold">Lei nº 12.527/2011 (LAI)</span>
                         </div>
                     </div>
                 </motion.div>

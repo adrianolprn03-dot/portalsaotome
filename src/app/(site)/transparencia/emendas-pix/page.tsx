@@ -130,7 +130,7 @@ export default function PublicEmendasPixPage() {
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "17.2 / 17.3 — Transferências Especiais (Emendas PIX)",
+                          "Assunto": "Transferências Especiais (Emendas PIX)",
                           "Situação": "Sem registros para os filtros selecionados",
                           "Última Conferência": ultimaAtualizacao
                               ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
@@ -139,7 +139,7 @@ export default function PublicEmendasPixPage() {
                   ];
 
         const filename = `emendas_pix_saotome_${selectedAno.toLowerCase()}`;
-        const title = `Transferências Especiais (Emendas PIX) – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 17.2/17.3)`;
+        const title = `Transferências Especiais (Emendas PIX) – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: title,
             fonte: "Secretaria Municipal de Finanças / Transferegov",

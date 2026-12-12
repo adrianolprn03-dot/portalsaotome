@@ -284,7 +284,7 @@ export default function FilaCrechesPage() {
                                         </div>
                                         <div>
                                             <span className="text-[11px] font-black uppercase tracking-widest text-amber-300 block">
-                                                Programa Nacional de Transparência Pública • Critério PNTP
+                                                Secretaria Municipal de Educação • Declaração Oficial
                                             </span>
                                             <h2 className="text-xl sm:text-2xl font-black text-white">
                                                 Declaração Oficial de Inexistência de Fila de Espera
@@ -334,7 +334,7 @@ export default function FilaCrechesPage() {
                                     <ExportButtons
                                         data={declaracaoExportRows}
                                         filename="declaracao_oficial_fila_creches_saotome"
-                                        title="Declaração Oficial de Fila de Espera em Creches - São Tomé/RN (PNTP 19.2)"
+                                        title="Declaração Oficial de Fila de Espera em Creches - São Tomé/RN"
                                     />
                                 </div>
                             </div>
@@ -366,7 +366,7 @@ export default function FilaCrechesPage() {
                                 </div>
                                 <h3 className="font-bold text-gray-900 text-base">Controle e Auditoria</h3>
                                 <p className="text-xs text-gray-600 leading-relaxed">
-                                    A conformidade é monitorada em tempo real pela Controladoria Geral do Município e auditada pelo PNTP (Atricon / TCE-RN).
+                                    Informações acompanhadas e atualizadas pela Secretaria Municipal de Educação e pela Controladoria Geral do Município.
                                 </p>
                             </div>
                         </div>

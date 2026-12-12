@@ -115,7 +115,7 @@ export default function RenunciasClientPage({ initialData }: { initialData: Renu
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "16.2 — Renúncias de Receita Prevista e Realizada",
+                          "Assunto": "Renúncias de Receita Prevista e Realizada",
                           "Situação": "Sem registros para os filtros selecionados",
                           "Última Conferência": ultimaAtualizacao
                               ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
@@ -144,7 +144,7 @@ export default function RenunciasClientPage({ initialData }: { initialData: Renu
         <div className="min-h-screen bg-[#f8fafc]">
             <PageHeader
                 title="Renúncias de Receitas"
-                subtitle="Demonstrativo de valores previstos e realizados de isenções, reduções de alíquotas, anistias e benefícios fiscais (PNTP 16.2)."
+                subtitle="Demonstrativo de valores previstos e realizados de isenções, reduções de alíquotas, anistias e benefícios fiscais."
                 variant="premium"
                 icon={<FaHandHoldingDollar />}
                 breadcrumbs={[
@@ -162,7 +162,7 @@ export default function RenunciasClientPage({ initialData }: { initialData: Renu
                         </div>
                         <div className="space-y-4">
                             <h2 className="text-xl font-black text-gray-900 tracking-tighter uppercase">
-                                Obrigação Legal <span className="text-orange-600">– Art. 14 da LRF & Critério 16.2 PNTP</span>
+                                Obrigação Legal <span className="text-orange-600">– Art. 14 da LRF</span>
                             </h2>
                             <p className="text-gray-600 leading-relaxed font-medium text-sm">
                                 A concessão de incentivos ou benefícios tributários deve apresentar estimativa de impacto orçamentário-financeiro (renúncia prevista) e acompanhamento dos valores efetivamente renunciados (renúncia realizada) por espécie de benefício.

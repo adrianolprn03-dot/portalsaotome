@@ -362,7 +362,7 @@ function ContratosContent() {
         <div className="min-h-screen bg-[#f4fbff]">
             <PageHeader
                 title="Contratos Administrativos & Fiscais"
-                subtitle="Íntegra dos instrumentos contratuais, termos aditivos (Critério 9.2) e relação de fiscais de contratos vigentes e encerrados (Critério 9.3)."
+                subtitle="Íntegra dos instrumentos contratuais, termos aditivos e relação de fiscais de contratos vigentes e encerrados."
                 variant="premium"
                 icon={<FaFileContract />}
                 breadcrumbs={[
@@ -379,7 +379,7 @@ function ContratosContent() {
                     variant="banner"
                 />
 
-                {/* Abas Principais PNTP 9.1/9.2 e 9.3 */}
+                {/* Abas Principais */}
                 <div className="flex flex-wrap gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm w-fit">
                     <button
                         type="button"
@@ -391,7 +391,7 @@ function ContratosContent() {
                         }`}
                     >
                         <FaFileContract size={14} />
-                        Contratos & Inteiro Teor (9.1 / 9.2)
+                        Contratos e Documentos
                     </button>
                     <button
                         type="button"
@@ -403,7 +403,7 @@ function ContratosContent() {
                         }`}
                     >
                         <FaUserShield size={14} />
-                        Relação de Fiscais — Vigentes e Encerrados (9.3)
+                        Relação de Fiscais
                     </button>
                 </div>
 
@@ -508,7 +508,7 @@ function ContratosContent() {
                                     Relação Nominal de Fiscais de Contratos (Vigentes e Encerrados)
                                 </h3>
                                 <p className="text-xs text-slate-600">
-                                    Atendimento ao Critério 9.3 do PNTP 2026 e Art. 117 da Lei nº 14.133/2021.
+                                    Fiscais designados nos termos do Art. 117 da Lei nº 14.133/2021.
                                 </p>
                             </div>
                             <button
@@ -796,7 +796,7 @@ function ContratosContent() {
                             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
                                 <div>
                                     <span className="text-[11px] font-black uppercase tracking-wider text-[#00557d] block mb-1">
-                                        Instrumento Contratual • Critérios PNTP 9.2 e 9.3
+                                        Instrumento Contratual
                                     </span>
                                     <h3 className="text-2xl font-black text-slate-900">Contrato Nº {selectedContrato.numero}</h3>
                                 </div>
@@ -846,7 +846,7 @@ function ContratosContent() {
                             {/* Fiscais (9.3) */}
                             <div>
                                 <h4 className="text-xs font-black text-slate-600 uppercase mb-2">
-                                    Fiscais Designados (Critério 9.3)
+                                    Fiscais Designados
                                 </h4>
                                 {selectedFiscais.length > 0 ? (
                                     <div className="space-y-2">
@@ -874,7 +874,7 @@ function ContratosContent() {
                             {/* Termos Aditivos Locais + PNCP (9.2) */}
                             <div>
                                 <h4 className="text-xs font-black text-slate-600 uppercase mb-2">
-                                    Termos Aditivos e Apostilamentos (Critério 9.2)
+                                    Termos Aditivos e Apostilamentos
                                 </h4>
                                 {selectedAditivos.length > 0 || selectedPncpTermos.length > 0 ? (
                                     <div className="space-y-2">
@@ -920,7 +920,7 @@ function ContratosContent() {
 
                             {/* Inteiro Teor e Documentos Anexos (9.2) */}
                             <div className="space-y-3">
-                                <h4 className="text-xs font-black text-slate-600 uppercase">Inteiro Teor e Documentos Anexos (Critério 9.2)</h4>
+                                <h4 className="text-xs font-black text-slate-600 uppercase">Inteiro Teor e Documentos Anexos</h4>
                                 <div className="flex flex-wrap gap-2">
                                     {(selectedContrato.instrumentoIntegralUrl || selectedContrato.arquivo) && (
                                         <a

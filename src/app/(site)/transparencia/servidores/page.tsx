@@ -150,8 +150,8 @@ export default function ServidoresHub() {
                                 </div>
                                 <div className="w-px h-12 bg-white/25 hidden md:block" />
                                 <div className="flex flex-col">
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80 mb-2">Padrão</span>
-                                    <span className="text-2xl font-black tracking-tight uppercase text-white">Federal <span className="text-[#fdb913] font-bold">PNTP</span></span>
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80 mb-2">Base Legal</span>
+                                    <span className="text-2xl font-black tracking-tight uppercase text-white">Lei <span className="text-[#fdb913] font-bold">12.527/11</span></span>
                                 </div>
                             </div>
                         </div>

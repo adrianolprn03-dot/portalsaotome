@@ -82,7 +82,7 @@ export default function ConcursosClient({
     initialData,
     typeFilter = "concurso",
     title = "Concursos e Seleções",
-    subtitle = "Acompanhe os editais, listas de aprovados, classificações, homologações e nomeações (Critérios 6.6 e 6.7).",
+    subtitle = "Acompanhe os editais, listas de aprovados, classificações, homologações e nomeações.",
     declaracaoModulo,
     declaracaoCriterio,
     declaracaoFallbackTexto,
@@ -164,7 +164,7 @@ export default function ConcursosClient({
             Situação: i.status === "aberto" ? "Aberto" : "Encerrado",
             Vagas: i.vagas || "N/A",
             Data_Publicacao: new Date(i.dataPublicacao).toLocaleDateString("pt-BR"),
-            Atos_Complementares_6_7: safeParseAtos(i.fasesAtos).length,
+            Atos_Complementares: safeParseAtos(i.fasesAtos).length,
             Link_Edital: i.linkEdital || "Não disponível",
         }));
 
@@ -377,7 +377,7 @@ export default function ConcursosClient({
                     <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                         <div>
                             <h2 className="text-lg font-black text-slate-900">
-                                Demais Atos dos Certames — Aprovados, Classificações, Homologações e Nomeações (Critério 6.7)
+                                Demais Atos dos Certames — Aprovados, Classificações, Homologações e Nomeações
                             </h2>
                             <p className="text-xs text-slate-600 mt-1">
                                 Atos complementares, listas de classificação e convocações vinculadas aos editais publicados.

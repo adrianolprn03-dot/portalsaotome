@@ -154,9 +154,9 @@ export default function PlanoEducacaoClientPage({
             Link_Documento: resolveLink(d) || "-",
         }));
 
-        const filename = "plano_educacao_relatorio_resultados_pntp_19_1";
+        const filename = "plano_educacao_relatorio_resultados";
         const meta = {
-            titulo: "Plano Municipal de Educação (PME) e Relatório de Resultados (PNTP 19.1)",
+            titulo: "Plano Municipal de Educação (PME) e Relatório de Resultados",
             fonte: "Secretaria Municipal de Educação",
             filtros: `Tipo=${tipoFiltro}, Ano=${anoFiltro || "Todos"}${busca ? `, Busca=${busca}` : ""}`,
         };
@@ -180,8 +180,8 @@ export default function PlanoEducacaoClientPage({
             dataPublicacao: d.criadoEm,
             linkDocumento: resolveLink(d) || null,
         }));
-        exportToJSON(rows, "plano_educacao_relatorio_resultados_pntp_19_1", {
-            titulo: "Plano Municipal de Educação (PME) e Relatório de Resultados (PNTP 19.1)",
+        exportToJSON(rows, "plano_educacao_relatorio_resultados", {
+            titulo: "Plano Municipal de Educação (PME) e Relatório de Resultados",
             fonte: "Secretaria Municipal de Educação",
         });
     };
@@ -333,7 +333,7 @@ export default function PlanoEducacaoClientPage({
                         )}
                     </div>
                     <p className="text-xs text-slate-600">
-                        Acompanhamento de metas e indicadores exigido pelo Critério 19.1 da Cartilha PNTP 2026.
+                        Acompanhamento periódico das metas e indicadores educacionais do município.
                     </p>
                 </div>
             </div>
@@ -344,7 +344,7 @@ export default function PlanoEducacaoClientPage({
     return (
         <LRFDocumentCatalog
             title="Plano Municipal de Educação e Relatórios de Resultados"
-            subtitle="Acompanhamento das metas, estratégias decenais do PME e respectivos relatórios de monitoramento e avaliação educacional (Critério 19.1 PNTP 2026)."
+            subtitle="Acompanhamento das metas, estratégias decenais do PME e respectivos relatórios de monitoramento e avaliação educacional."
             icon={<FaGraduationCap />}
             breadcrumbs={[
                 { label: "Início", href: "/" },
@@ -370,7 +370,7 @@ export default function PlanoEducacaoClientPage({
                     label: `Relatório de Resultados (${relatorios.length})`,
                 },
             ]}
-            tabsLabel="Tipo de Instrumento (Critério 19.1)"
+            tabsLabel="Tipo de Instrumento"
             activeTab={tipoFiltro}
             onTabChange={setTipoFiltro}
             searchValue={busca}

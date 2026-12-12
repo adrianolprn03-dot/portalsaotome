@@ -186,7 +186,7 @@ export function exportToPDF(data: any[], filename: string, title?: string, meta?
                 doc.setFontSize(7);
                 doc.setTextColor(100, 116, 139);
                 doc.text(
-                    `Portal da Transparência – ${MUNICIPIO.nome}/${MUNICIPIO.uf}. Lei de Acesso à Informação (Lei nº 12.527/2011) e Diretrizes PNTP 2026.`,
+                    `Portal da Transparência – ${MUNICIPIO.nome}/${MUNICIPIO.uf}. Lei de Acesso à Informação (Lei nº 12.527/2011).`,
                     14,
                     doc.internal.pageSize.height - 10
                 );

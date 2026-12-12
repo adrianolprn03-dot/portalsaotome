@@ -96,7 +96,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
                       {
                           "Entidade": MUNICIPIO.nomeCompleto,
                           "CNPJ": MUNICIPIO.cnpj,
-                          "Critério PNTP": "16.3 — Beneficiários de Desonerações Tributárias",
+                          "Assunto": "Beneficiários de Desonerações Tributárias",
                           "Situação": "Sem beneficiários cadastrados para o filtro selecionado",
                           "Última Conferência": ultimaAtualizacao
                               ? new Date(ultimaAtualizacao).toLocaleDateString("pt-BR")
@@ -105,7 +105,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
                   ];
 
         const filename = `desoneracoes_fiscais_saotome_${ano.toLowerCase()}`;
-        const title = `Beneficiários de Desonerações Tributárias – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 16.3)`;
+        const title = `Beneficiários de Desonerações Tributárias – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`;
         const meta = {
             titulo: title,
             fonte: "Secretaria Municipal de Finanças e Tributação",
@@ -125,7 +125,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
         <div className="min-h-screen bg-[#f8fafc]">
             <PageHeader
                 title="Desonerações e Beneficiários Fiscais"
-                subtitle="Identificação dos beneficiários, fundamentação legal e valores previstos e realizados de isenções, anistias e incentivos fiscais (PNTP 16.3)."
+                subtitle="Identificação dos beneficiários, fundamentação legal e valores previstos e realizados de isenções, anistias e incentivos fiscais."
                 variant="premium"
                 icon={<TrendingDown />}
                 breadcrumbs={[
@@ -141,7 +141,7 @@ export default function DesoneracoesClientPage({ initialData }: { initialData: D
                         <FaInfoCircle className="text-teal-600 mt-1 shrink-0" size={20} />
                         <div>
                             <p className="font-black text-teal-900 text-sm uppercase tracking-wide mb-1">
-                                Base Legal – LRF / LAI / Critério 16.3 PNTP
+                                Base Legal – LRF / LAI
                             </p>
                             <p className="text-teal-800 text-xs sm:text-sm font-medium leading-relaxed">
                                 Identificação individualizada dos beneficiários de desonerações tributárias concedidas pelo município, contendo CPF/CNPJ, fundamentação legal e valores renunciados.

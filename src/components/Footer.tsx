@@ -42,7 +42,6 @@ const footerLinks = [
             { label: "Servidores e Folha", href: "/transparencia/servidores" },
             { label: "Legislação Municipal", href: "/transparencia/legislacao" },
             { label: "Dados Abertos (CSV/JSON)", href: "/transparencia/dados-abertos" },
-            { label: "Radar PNTP 2026", href: "/transparencia/radar" },
         ],
     },
     {

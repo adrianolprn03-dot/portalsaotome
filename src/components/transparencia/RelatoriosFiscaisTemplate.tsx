@@ -495,7 +495,7 @@ export default function RelatoriosFiscaisTemplate({
                     </div>
                     <div>
                         <span className="text-[10px] font-black text-slate-900 bg-[#fff4d4] px-2.5 py-0.5 rounded-full uppercase tracking-widest inline-block mb-1">
-                            Declaração de Transparência Pública (PNTP)
+                            Declaração de Transparência Pública
                         </span>
                         <h3 className="text-xl font-black text-slate-800 tracking-tight">
                             {typeof declaracao === "object" && declaracao !== null && "exercicios" in declaracao

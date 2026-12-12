@@ -289,7 +289,7 @@ export const DEFAULT_ORIENTACOES_MEDICAMENTOS: OrientacoesMedicamentosSUS = {
         linkRenameOficial: "https://www.gov.br/saude/pt-br/composicao/sectics/rename",
         linkPcdtOficial: "https://www.gov.br/saude/pt-br/assuntos/protocolos-clinicos-e-diretrizes-terapeuticas-pcdt",
         fundamentacaoLegal:
-            "Transparência Ativa de Assistência Farmacêutica em conformidade com a Lei Federal nº 12.527/2011 (LAI), Lei nº 8.080/1990 (SUS), Portaria de Consolidação GM/MS nº 2/2017 e Diretrizes PNTP / ATRICON.",
+            "Transparência Ativa de Assistência Farmacêutica em conformidade com a Lei Federal nº 12.527/2011 (LAI), Lei nº 8.080/1990 (SUS) e Portaria de Consolidação GM/MS nº 2/2017.",
     },
 };
 

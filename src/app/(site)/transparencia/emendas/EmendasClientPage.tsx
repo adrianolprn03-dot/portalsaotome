@@ -255,11 +255,8 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                             <div className="flex items-start justify-between mb-8">
                                 <div>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <span className="px-3 py-1 bg-blue-50 text-[#01b0ef] rounded-full text-[10px] font-black uppercase tracking-wider border border-blue-200 flex items-center gap-1.5">
-                                            <FaFileInvoiceDollar /> Critério PNTP
-                                        </span>
-                                        <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-bold uppercase">
-                                            {detalhe.esfera || "Federal"}
+                                        <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-bold uppercase flex items-center gap-1.5">
+                                            <FaFileInvoiceDollar className="text-[#01b0ef]" /> {detalhe.esfera || "Federal"}
                                         </span>
                                     </div>
                                     <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-none">
@@ -394,11 +391,6 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                 <div className="p-6 sm:p-8 space-y-6 border-b border-[#e2e8f0]">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
-                            <div className="flex items-center gap-2 mb-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-[#01b0ef] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                                    Critério PNTP
-                                </span>
-                            </div>
                             <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                                 Consulta de Emendas Parlamentares
                             </h3>
@@ -466,7 +458,7 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                             <ExportButtons
                                 data={exportPayload}
                                 filename={`emendas_parlamentares_saotome_${filtroAno || "todos"}`}
-                                title={`Execução Orçamentária e Financeira de Emendas Parlamentares – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 17.3)`}
+                                title={`Execução Orçamentária e Financeira de Emendas Parlamentares – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`}
                                 meta={{
                                     fonte: "Portal da Transparência / Transferegov",
                                     periodo: filtroAno ? `Exercício ${filtroAno}` : "Série Histórica",
@@ -510,7 +502,7 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                                 }`}
                             >
-                                Próprias / Impositivas Municipais (17.3)
+                                Próprias / Impositivas Municipais
                             </button>
                         </div>
 
@@ -913,7 +905,7 @@ export default function EmendasClientPage({ initialData }: { initialData: Emenda
                             </div>
                         </div>
                         <p className="text-[11px] text-slate-300 italic text-center sm:text-right max-w-sm">
-                            * Recorte dinâmico conforme diretrizes da Matriz PNTP 2026.
+                            * Valores consolidados conforme o recorte selecionado.
                         </p>
                     </div>
                 )}

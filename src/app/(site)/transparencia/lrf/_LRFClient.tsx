@@ -29,7 +29,7 @@ function LRFContent() {
                                 Consulta Oficial em Tempo Real e Série Histórica — SICONFI / Tesouro Nacional
                             </h2>
                             <p className="text-xs text-slate-600 font-medium">
-                                Atendimento complementar aos Critérios Essenciais 11.5 (RGF) e 11.6 (RREO) diretamente da base homologada pela STN.
+                                Demonstrativos fiscais (RGF e RREO) consultados diretamente na base oficial da Secretaria do Tesouro Nacional (STN).
                             </p>
                         </div>
                     </div>

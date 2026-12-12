@@ -221,7 +221,7 @@ export default async function LicitacaoDetalhePage({ params }: { params: { id: s
                 {/* Documentos por Fase (Critérios 8.2, 8.3 e 8.4) */}
                 <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                     <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                        <FaFileAlt className="text-[#01b0ef]" /> Documentos das Fases Interna e Externa, Editais e Anexos (8.2–8.4)
+                        <FaFileAlt className="text-[#01b0ef]" /> Documentos das Fases Interna e Externa, Editais e Anexos
                     </h2>
                     {lic.editalUrl && (
                         <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">

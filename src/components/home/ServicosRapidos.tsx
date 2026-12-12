@@ -18,7 +18,7 @@ const servicos = [
         desc: "Acompanhe receitas, despesas, licitações, contratos e atos oficiais em tempo real.",
         href: "/transparencia",
         icon: ShieldCheck,
-        badge: "PNTP 2026",
+        badge: "Acesso Público",
         iconBg: "bg-[#01b0ef]/10 text-[#01b0ef] group-hover:bg-[#01b0ef] group-hover:text-white",
         badgeClass: "bg-[#fdb913] text-slate-900 border-[#fdb913]",
     },

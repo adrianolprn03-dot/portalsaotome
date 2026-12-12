@@ -77,7 +77,7 @@ export async function getDadosEducacaoPublica(): Promise<DadosEducacaoPublica> {
                       textoDeclaracao: declaracao.textoDeclaracao,
                       fundamentoLegal:
                           declaracao.fundamentoLegal ||
-                          "Art. 208, IV da CF/88 e Cartilha PNTP 2026 (Item 19.2)",
+                          "Art. 208, IV da Constituição Federal de 1988",
                       orgaoResponsavel: declaracao.orgaoResponsavel,
                       responsavelNome: declaracao.responsavelNome,
                       dataAtualizacao: new Date(

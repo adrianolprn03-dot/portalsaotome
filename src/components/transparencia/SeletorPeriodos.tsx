@@ -56,7 +56,7 @@ export default function SeletorPeriodos({
         {
             id: "atual" as const,
             label: "2026 em diante",
-            sublabel: "Portal Atual • PNTP 2026",
+            sublabel: "Portal Atual • Gestão Vigente",
             href: "/transparencia",
             isExternal: false,
             badge: "Atual",

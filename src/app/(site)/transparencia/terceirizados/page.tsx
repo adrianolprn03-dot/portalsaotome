@@ -94,7 +94,7 @@ export default function TerceirizadosPage() {
             {/* Banner PNTP */}
             <div className="bg-[#01b0ef]/10 py-5 border-b border-blue-100">
                 <div className="site-container flex flex-wrap items-center justify-center gap-6 text-[#01b0ef] text-[10px] font-black uppercase tracking-widest">
-                    {["Lei de Licitações", "Transparência Pública", "PNTP 2026"].map((item) => (
+                    {["Lei de Licitações", "Transparência Pública", "Lei de Acesso à Informação"].map((item) => (
                         <span key={item} className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-blue-100">
                             <span className="text-[#50B749]">✓</span> {item}
                         </span>

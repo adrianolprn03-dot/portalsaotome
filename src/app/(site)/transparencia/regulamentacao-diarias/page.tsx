@@ -187,7 +187,7 @@ export default function RegulamentacaoDiariasPage() {
                         <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <FaBalanceScale size={20} />
                         </div>
-                        <h3 className="font-black text-slate-900 text-base">3. Transparência e Controle (PNTP)</h3>
+                        <h3 className="font-black text-slate-900 text-base">3. Transparência e Controle</h3>
                         <p className="text-xs text-slate-600 leading-relaxed">
                             Todas as portarias e concessões de diárias são publicadas nominalmente com cargo, destino, período, motivo e valor concedido.
                         </p>

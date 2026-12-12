@@ -10,7 +10,7 @@ import { getDadosEducacaoPublica } from "@/lib/unidades-server";
 export const metadata: Metadata = {
     title: "Unidades Escolares e Creches | Portal da Transparência",
     description:
-        "Rede pública municipal de ensino (escolas e creches), etapas ofertadas, horários, fila de espera e critérios de priorização (PNTP 2026 - Item 19.2).",
+        "Rede pública municipal de ensino (escolas e creches), etapas ofertadas, horários, fila de espera e critérios de priorização.",
 };
 
 export default async function UnidadesEscolaresPage() {
@@ -20,7 +20,7 @@ export default async function UnidadesEscolaresPage() {
         <div className="bg-[#f4fbff] min-h-screen pb-16">
             <PageHeader
                 title="Unidades Escolares, Creches e Lista de Espera"
-                subtitle="Relação completa de escolas e creches municipais, etapas de ensino, horários, critérios de priorização de vagas e situação da fila de espera em creches públicas (PNTP 2026 - Item 19.2)."
+                subtitle="Relação completa de escolas e creches municipais, etapas de ensino, horários, critérios de priorização de vagas e situação da fila de espera em creches públicas."
                 icon={<FaSchool />}
                 breadcrumbs={[
                     { label: "Início", href: "/" },

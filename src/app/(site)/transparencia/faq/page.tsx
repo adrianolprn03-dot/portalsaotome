@@ -10,7 +10,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
     title: "Perguntas Frequentes | Transparência Premium — São Tomé",
-    description: "Respostas para as dúvidas mais comuns dos cidadãos de São Tomé – RN, em conformidade com o PNTP 2026.",
+    description: "Respostas para as dúvidas mais comuns dos cidadãos de São Tomé – RN.",
 };
 
 export default async function FAQPage() {

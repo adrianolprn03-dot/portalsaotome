@@ -240,11 +240,6 @@ export default function DeclaracaoInexistenciaCard({
                             <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-black uppercase tracking-wider">
                                 Pendente de Publicação
                             </span>
-                            {(criterioPntp || modelo.criterioPntp) && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[10px] font-bold uppercase">
-                                    Critério {criterioPntp || modelo.criterioPntp}
-                                </span>
-                            )}
                         </div>
                         <h3 className="text-base sm:text-lg font-black text-slate-900">
                             {tituloFallback || modelo.titulo} — Informação pendente de publicação
@@ -261,7 +256,6 @@ export default function DeclaracaoInexistenciaCard({
     // ESTADO 2 — INEXISTÊNCIA FORMALMENTE DECLARADA (somente registro aprovado no banco)
     const anoRef = declaracaoValida.exercicio;
     const competenciaRef = declaracaoValida.competencia || "Exercício Anual";
-    const criterioEfetivo = declaracaoValida.criterioPntp || criterioPntp || modelo.criterioPntp;
     const orgaoRef = declaracaoValida.orgaoResponsavel;
     const responsavelRef = declaracaoValida.responsavelNome;
     const cargoRef = declaracaoValida.responsavelCargo;
@@ -290,10 +284,6 @@ export default function DeclaracaoInexistenciaCard({
             {
                 "Referência": "Módulo / Assunto",
                 "Informação Oficial": `${declaracaoValida.modulo} — ${tituloFallback || modelo.titulo}`,
-            },
-            {
-                "Referência": "Critério PNTP 2026",
-                "Informação Oficial": criterioEfetivo ? `Critério ${criterioEfetivo}` : "PNTP 2026",
             },
             {
                 "Referência": "Exercício / Período de Abrangência",
@@ -357,13 +347,8 @@ export default function DeclaracaoInexistenciaCard({
                         <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fdb913] text-slate-900 text-[10px] font-black uppercase tracking-wider">
-                                    {tipoLabel} • PNTP 2026
+                                    {tipoLabel}
                                 </span>
-                                {criterioEfetivo && (
-                                    <span className="px-2.5 py-1 rounded-full bg-[#eefaff] text-[#0284c7] border border-[#bae6fd] text-[10px] font-black uppercase">
-                                        Critério {criterioEfetivo}
-                                    </span>
-                                )}
                                 <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                                     Exercício {anoRef}
                                     {competenciaRef && competenciaRef !== String(anoRef)

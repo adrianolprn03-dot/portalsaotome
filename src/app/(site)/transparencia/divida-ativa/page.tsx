@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
     title: "Dívida Ativa | Portal da Transparência",
-    description: "Informações sobre a Dívida Ativa do Município de São Tomé/RN, em conformidade com o PNTP 2026.",
+    description: "Informações sobre a Dívida Ativa do Município de São Tomé/RN.",
 };
 
 interface DividaAtivaRow {

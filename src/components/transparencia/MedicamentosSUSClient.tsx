@@ -455,7 +455,7 @@ export default function MedicamentosSUSClient({
         <div className="space-y-10">
             <DataAtualizacao
                 dataAtualizacao={ultimaAtualizacaoEstoque}
-                fonte={`CAF / Farmácia Básica Municipal · Periodicidade PNTP: ${MUNICIPIO.periodicidadesPntpDias.estoqueMedicamentos} dias`}
+                fonte={`CAF / Farmácia Básica Municipal · Atualização prevista a cada ${MUNICIPIO.periodicidadesPntpDias.estoqueMedicamentos} dias`}
                 variant="inline"
             />
 
@@ -521,7 +521,7 @@ export default function MedicamentosSUSClient({
                             <ExportButtons
                                 data={exportPayload}
                                 filename="medicamentos_estoques_sus_saotome"
-                                title={`Catálogo REMUME e Estoques de Medicamentos SUS – ${MUNICIPIO.nome}/${MUNICIPIO.uf} (PNTP 18.4/18.5)`}
+                                title={`Catálogo REMUME e Estoques de Medicamentos SUS – ${MUNICIPIO.nome}/${MUNICIPIO.uf}`}
                                 meta={{
                                     fonte: "Secretaria Municipal de Saúde / Assistência Farmacêutica",
                                     filtros: `Componente=${componenteFiltro} | Unidade=${unidadeFiltro} | Status=${statusFiltro}`,

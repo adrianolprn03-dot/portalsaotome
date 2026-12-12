@@ -12,7 +12,7 @@ import LeiEstruturaButtons from "@/components/transparencia/LeiEstruturaButtons"
 
 export const metadata: Metadata = {
     title: "Dados Institucionais | Portal da Transparência – São Tomé/RN",
-    description: "Informações oficiais da Prefeitura Municipal de São Tomé – RN: CNPJ, endereço, organograma, competências e símbolos municipais, em conformidade com a PNTP 2026.",
+    description: "Informações oficiais da Prefeitura Municipal de São Tomé – RN: CNPJ, endereço, organograma, competências e símbolos municipais.",
 };
 
 async function getConfig(chave: string, padrao: string) {
@@ -113,25 +113,24 @@ export default async function InstitucionalPage() {
 
             <div className="site-container py-12 space-y-12">
 
-                {/* Banner PNTP */}
+                {/* Banner Institucional */}
                 <div className="bg-gradient-to-r from-[#01b0ef] via-[#1dc0fa] to-[#0098d4] border-b-4 border-[#fdb913] rounded-[2.5rem] p-8 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden shadow-xl shadow-[#01b0ef]/20">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-white/15 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none" />
                     <div className="w-14 h-14 bg-[#fdb913] text-slate-900 rounded-2xl flex items-center justify-center shadow-lg shrink-0">
                         <Shield size={26} />
                     </div>
                     <div className="flex-1">
-                        <p className="text-[10px] font-black text-slate-900 bg-[#fdb913] px-3 py-1 rounded-full w-fit uppercase tracking-widest mb-2">PNTP 2026 — Conformidade</p>
+                        <p className="text-[10px] font-black text-slate-900 bg-[#fdb913] px-3 py-1 rounded-full w-fit uppercase tracking-widest mb-2">Transparência Pública</p>
                         <p className="text-white font-bold text-sm leading-relaxed">
-                            Esta página atende ao <strong>Art. 8º, §1º da Lei nº 12.527/2011 (LAI)</strong> e aos critérios do
-                            Programa Nacional de Transparência Pública (PNTP 2026), publicando os dados de identificação
+                            Esta página atende ao <strong>Art. 8º, §1º da Lei nº 12.527/2011 (LAI)</strong>, publicando os dados de identificação
                             institucional, competências, estrutura e localização da entidade.
                         </p>
                     </div>
                     <Link
-                        href="/transparencia/radar"
+                        href="/transparencia"
                         className="shrink-0 flex items-center gap-2 px-6 py-3 bg-[#fdb913] text-slate-900 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#e5a60d] transition-all shadow-md"
                     >
-                        <Award size={14} /> Ver Radar PNTP
+                        <Landmark size={14} /> Central da Transparência
                     </Link>
                 </div>
 

@@ -20,25 +20,25 @@ export default async function ServicosSaudePage() {
         {
             href: "/transparencia/medicamentos-sus",
             titulo: "Medicamentos SUS (REMUME) & Estoques",
-            desc: "Lista de medicamentos fornecidos pelo SUS, alto custo (CEAF) e estoque atualizado (PNTP 18.4 e 18.5).",
+            desc: "Lista de medicamentos fornecidos pelo SUS, alto custo (CEAF) e estoque atualizado.",
             icon: FaCapsules,
         },
         {
             href: "/transparencia/central-regulacao",
             titulo: "Central de Regulação (Filas e Exames)",
-            desc: "Listas de espera para consultas especializadas, exames e cirurgias (PNTP 18.3).",
+            desc: "Listas de espera para consultas especializadas, exames e cirurgias.",
             icon: FaHeartbeat,
         },
         {
             href: "/transparencia/plano-saude",
             titulo: "Plano de Saúde, PAS e Relatório Anual (RAG)",
-            desc: "Instrumentos de planejamento e gestão do SUS aprovados pelo Conselho (PNTP 18.1).",
+            desc: "Instrumentos de planejamento e gestão do SUS aprovados pelo Conselho.",
             icon: FaFileMedical,
         },
         {
             href: "/transparencia/conselhos",
             titulo: "Conselho Municipal de Saúde (CMS)",
-            desc: "Composição atualizada, regimento, atas e deliberações do controle social (PNTP 18.6).",
+            desc: "Composição atualizada, regimento, atas e deliberações do controle social.",
             icon: FaUsers,
         },
     ];
